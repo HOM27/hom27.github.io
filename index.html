@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612030016"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612030055"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -2555,7 +2555,7 @@ function cardClick(a){const c=clubs[slot];if(!card||card.market)return false;
 function quickTap(c){const m=MK[lang];payDay(c);const num=card.num,p=clubSquad(c).find(q=>q.num===num);if(card.team||!p||transfersShut(c)||!canList(c,num)){delete card.quick;squadSig='';paintClub();return true;}
  if(wallet<QUICK_COINS){delete card.quick;paintCard(c);toast(m.quickNeed(QUICK_COINS-wallet));}
  else if(!card.quick){card.quick=true;paintCard(c);}
- else{const sale=sellNow(c,num);if(sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(m.quickDone(surname(p),shortPrice(sale.price)));return true;}}
+ else{coinPay('quick',0,QUICK_COINS,()=>{const q2=clubSquad(c).find(q=>q.num===num);if(!q2||card?.num!==num){return;}const sale=sellNow(c,num);if(sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(m.quickDone(surname(q2),shortPrice(sale.price)));}});return true;}
  $('caCard').querySelector('[data-act=quick]')?.focus({preventScroll:true});return true;}
 const BUY={en:{buy:'Buy for ',sure:'Tap again to buy',short:'Not enough money: you need ',more:' more',done:' bought and added to your squad',limit:(n,m)=>`Buy limit for this match day: ${n} of ${m}`,after:'Resets after the 20:00 match',left:(n,m)=>`Bought this match day: ${n} of ${m}`},
 ru:{buy:'Купить за ',sure:'Точно купить? Нажмите ещё раз',short:'Не хватает денег: нужно ещё ',more:'',done:' теперь в составе команды',limit:(n,m)=>`Лимит покупок на тур исчерпан: ${n} из ${m}`,after:'Обновится после матча в 20:00',left:(n,m)=>`Куплено за этот тур: ${n} из ${m}`}};
@@ -2637,7 +2637,7 @@ function stopAd(){clearInterval(adTimer);adTimer=null;$('caAd').hidden=true;try{
 function startAd(reward=null){stopAd();adFor=reward;adLeft=AD_SEC;$('caAd').hidden=false;paintAd();try{const v=$('adV');v.currentTime=0;v.play().catch(()=>{});}catch(e){}
  adTimer=setInterval(()=>{if(document.hidden||$('club').hidden)return;adLeft--;if(adLeft<=0){adLeft=0;clearInterval(adTimer);}paintAd();},1000);}
 /* closing early gives nothing */
-function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){boost(reward);return;}if(!adsLeft())return;countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
+function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){boost(reward);return;}if(!adsLeft())return;if(netReady()){coinEarn('ad','',()=>{countAd();paintShop();},null,e=>{if(e==='limit'){while(adLog().length<AD_MAX)countAd();toast(DL[lang].adsOut(adWait()));paintShop();}else toast(WL[lang].err);});return;}countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
 /* a new club in the open slot */
 function bornClub(d){clubs[slot]={...d,look:2};clubs[slot].rule87=clubs[slot].rule89=srvNow();clubs[slot].rule93=clubs[slot].rule94=clubs[slot].money=START_MONEY;clubs[slot].budget=2;clubs[slot].fair=clubs[slot].rule104=clubs[slot].rule102=clubs[slot].rule101=clubs[slot].rule99=clubs[slot].rule111=1;clubs[slot].seen=srvNow();delete clubs[slot].born;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);if(TEST_ROUNDS)startRounds(clubs[slot]);ensureTactics(clubs[slot]);freshStart(clubs[slot]);setLineup(clubs[slot],autoLineup(clubs[slot]),true);paintSlots();sure=false;show('club');paintClub();}
 function openSlot(i){slot=i;adviceOpen=false;leaveSure=false;closeLive();sweepOver();views=[];mktab='list';offerSure=null;deal=null;rules=false;sure=false;view='home';hub=null;card=null;info=null;tspot=null;coach=null;staffer=null;jspot=null;scoutNat=false;unit='l0';spot=null;zone='attack';sub='lineup';squadSig='';sortKey='rating';sortDir=-1;stopAd();if(clubs[i]){show('club');enterClub();}else{draftC={name:'',shape:0,sym:0,col:1};tab='emb';gridSig='';$('crInput').value='';openLeague();paintClub();}}
@@ -3704,7 +3704,7 @@ function coinSkip(id){const c=clubs[slot],j=jobOf(c,id);if(!coinsAllowed(c)||!j|
  if(wallet<cost){coinAsk=null;paintClub();toast(MT[lang].need(cost-wallet));return;}
  clearTimeout(coinTimer);
  if(coinAsk!==id){coinAsk=id;coinTimer=setTimeout(()=>{coinAsk=null;if(!$('club').hidden)paintClub();},4000);paintClub();$('club').querySelector(`[data-coin="${id}"]`)?.focus({preventScroll:true});return;}
- coinAsk=null;setWallet(wallet-cost);j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);}
+ coinAsk=null;coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
 setInterval(()=>{if($('club').hidden)return;for(const b of $('club').querySelectorAll('[data-cend]')){const cost=String(coinCost(+b.dataset.cend));if(b.dataset.cost!==cost){b.dataset.cost=cost;b.innerHTML=coinLabel(b.dataset.coin,+b.dataset.cend);}}},1000);
 /* ---- lines for any squad: the strongest first by the rating that matters for the unit ---- */
 function fillLines(all,score){const out={};
@@ -3762,7 +3762,7 @@ const FR={en:{pick:'Opponent',play:'Play',again:'Next match',game:n=>'Match '+n,
 ru:{pick:'Соперник',play:'Играть',again:'Следующий матч',game:n=>'Матч '+n,next:'Играть',hint:'Товарищеский матч не влияет на таблицу, статистику, форму и мораль. Матч стоит 3 Puck Coins. После него 4 ваших игрока становятся сильнее. 5 матчей за тур.',need:'Сначала заполните состав: вратарь и минимум 5 полевых',up:'Прокачка',win:'Победа',loss:'Поражение',none:'Без голов',r:'5×5',pp:'Большинство',pk:'Меньшинство',maxed:'У всех в составе максимум'}};
 let frFoe=1,frTab=null;
 const hundredth=v=>v.toLocaleString(lang,{minimumFractionDigits:2,maximumFractionDigits:2});
-const FR_MAX=5,FR_COST=3;
+const FR_MAX=5,FR_COST=3;let frPaid=false;
 /* a season of its own for a match that counts nowhere */
 const trialSeason=(S,seed)=>({seed,botSeed:S.seed,teams:S.teams,from:S.from,taken:S.taken,mood:S.mood,fair:S.fair,out:S.out,bought:S.bought,nextFrom:S.nextFrom,players:new Map(),special:S.teams.map(()=>({ppo:0,ppg:0,sh:0,ppga:0}))});
 /* c.friendly {m: the next match, list: the games of this round} */
@@ -3772,7 +3772,7 @@ function playFriendly(c){payDay(c);const S=seasonOf(c),set=lineupOf(c),groups={}
  for(const k in set)if(k!=='G2')(groups[set[k]]||(groups[set[k]]=new Set())).add(group(k));
  const dressed=clubSquad(c).filter(p=>groups[p.num]);
  const short=entryNote(c);if(short){toast(short);return;}
- if(wallet<FR_COST){toast(MT[lang].need(FR_COST-wallet));return;}
+ if(!frPaid){if(wallet<FR_COST){toast(MT[lang].need(FR_COST-wallet));return;}coinPay('fr',0,FR_COST,()=>{frPaid=true;try{playFriendly(c);}finally{frPaid=false;}});return;}
  const foe=frFoe<S.teams.length&&frFoe>0?frFoe:1,
  T={...trialSeason(S,`friendly:${srvNow()}:${Math.random()}:${day.list.length}`),mine:dressed,now:mySnapshot(c)},
  m=playGame(T,S.played,0,0,foe);
@@ -3780,7 +3780,6 @@ function playFriendly(c){payDay(c);const S=seasonOf(c),set=lineupOf(c),groups={}
  const can=dressed.map(p=>({p,stats:[...groups[p.num]].map(g=>g==='l'?'r':g).filter(k=>exact(c,p,k)<TOP)})).filter(q=>q.stats.length),ups=[];
  while(ups.length<4&&can.length){const q=can.splice(Math.floor(Math.random()*can.length),1)[0],k=q.stats[Math.floor(Math.random()*q.stats.length)],add=addGain(c,q.p,k,ageStep(q.p.age));
   ups.push({num:q.p.num,k,add,to:exact(c,q.p,k)});}
- setWallet(wallet-FR_COST);
  if(m.score[0]>m.score[1]&&typeof passWinFriendly==='function')passWinFriendly();
  day.list.push({foe,score:m.score,end:m.end,so:m.so,ups,sheet:m.sheet()});achCount('fr');frTab=day.list.length-1;saveClubs();squadSig='';paintClub();}
 function friendlyHtml(c,S){const x=FR[lang],list=friendliesOf(c).list,n=list.length;if(frFoe<1||frFoe>=S.teams.length)frFoe=nextFoe(S)?.foe||1;
@@ -3813,7 +3812,7 @@ function packSub(c,p){const q=clubSquad(c).find(r=>r.num===p.num);return `<dl>${
 function packTap(pack){const x=PK[lang],price=PACKS[pack][1];clearTimeout(packTimer);
  if(wallet<price){packAsk=null;paintShop();toast(x.need(price-wallet));return;}
  if(packAsk!==pack){packAsk=pack;packTimer=setTimeout(()=>{packAsk=null;if(!$('shop').hidden)paintShop();},4000);paintShop();$('shBody').querySelector(`[data-pack="${pack}"]`).focus({preventScroll:true});return;}
- packAsk=null;setWallet(wallet-price);paintShop();giveItem('pack'+pack);}
+ packAsk=null;coinPay('pack'+pack,0,price,()=>{paintShop();giveItem('pack'+pack);});}
 /* new people for the club of slot i (the slot is lent by the bag) */
 function openPack(pack,i){const c=clubs[i];if(transfersShut(c)||clubSquad(c).length+PACKS[pack][4]>SQUAD_MAX)return;
  const players=packPlayers(c,pack);
@@ -3912,9 +3911,9 @@ function listPlayer(c,num,price){const p=clubSquad(c).find(q=>q.num===num);if(!p
 function unlist(c,num){delete listedOf(c)[num];saveClubs();if(c.net)setTimeout(()=>mkSync(clubs.indexOf(c),true),0);}
 /* sold at once for exactly the value on his card, for 5 Puck Coins */
 const QUICK_COINS=5;
-function sellNow(c,num){const p=clubSquad(c).find(q=>q.num===num);if(!p||wallet<QUICK_COINS)return null;
+function sellNow(c,num){const p=clubSquad(c).find(q=>q.num===num);if(!p)return null;
  const old=listedOf(c)[num],price=p.price;if(!listPlayer(c,num,price))return null;
- const sale=sellPlayer(c,num,'market',srvNow());if(!sale){if(old)c.listed[num]=old;return null;}setWallet(wallet-QUICK_COINS);return sale;}
+ const sale=sellPlayer(c,num,'market',srvNow());if(!sale){if(old)c.listed[num]=old;return null;}return sale;}
 /* takes a player out of everything the club does and pays for him */
 function sellPlayer(c,num,to,at){const l=listedOf(c)[num];if(!l)return null;const o=officeOf(c),t=trainOf(c);delete c.listed[num];
  c.sold=[...(c.sold||[]),{num,at}];/* his places are marked empty (0): auto-replacement fills them, and a newcomer with his number does not inherit them */
@@ -4029,10 +4028,10 @@ function editClick(c,a){const x=ED[lang],p=editedPlayer(c);if(!p)return true;
   name===p.name.en&&num===shirt(p)&&d.nat===p.nat?x.none:wallet<EDIT_COINS?x.need:'';
  if(error){toast(error);return true;}
  const raw=[...baseSquad(c),...(c.bought||[])].find(q=>q.num===p.num&&q.name.en===(p.was||p.name.en));if(!raw)return true;
- setWallet(wallet-EDIT_COINS);(c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat:d.nat};
+ coinPay('edit',0,EDIT_COINS,()=>{(c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat:d.nat};
  /* a player waiting for a buyer is sold as he is now */
  const l=listedOf(c)[p.num];if(l){const now=clubSquad(c).find(q=>q.num===p.num);l.p={...keep(now),sid:l.p.sid};}
- saveClubs();back();toast(x.done);return true;}
+ saveClubs();back();toast(x.done);});return true;}
 $('caCard').addEventListener('input',e=>{const el=e.target,k=el.dataset?.ed;if(!k||!card?.edit)return;
  if(k!=='nat'){const bad=k==='first'?FIRST_BAD:k==='last'?PLAYER_BAD:/\D/g,v=el.value.replace(bad,'');if(v!==el.value){el.value=v;if(k==='first'||k==='last')toast(ED[lang].latin);}}
  card.edit[k]=el.value;});
@@ -4592,7 +4591,10 @@ let bagData={items:{},fresh:0};
 try{const v=JSON.parse(localStorage.getItem('hom-bag'));if(v&&typeof v.items==='object'&&v.items)bagData={items:Object.fromEntries(Object.entries(v.items).filter(([k,n])=>itemOf(k)&&Number.isInteger(n)&&n>0)),fresh:+v.fresh||0};}catch(e){}
 const saveBag=()=>{try{localStorage.setItem('hom-bag',JSON.stringify(bagData));gSeal();}catch(e){}paintBagBtn();};
 function paintBagBtn(){$('bag').setAttribute('aria-label',BG[lang].bag);$('bagN').textContent=bagData.fresh>99?'99+':bagData.fresh;$('bagN').hidden=!bagData.fresh;}
-function giveItem(k,n=1,quiet){if(!itemOf(k))return;bagData.items[k]=(bagData.items[k]||0)+n;bagData.fresh+=n;saveBag();if(typeof bagAt!=='undefined'&&bagAt&&!packShow)paintBag();if(!quiet)toast(BG[lang].put(BG[lang].names[k]));}
+/* an account's bag is the server's: it only copies what the server says */
+function bagSet(m,quiet){const it={};let add=0;for(const k in m)if(itemOf(k)&&Number.isInteger(m[k])&&m[k]>0){it[k]=m[k];add+=Math.max(0,m[k]-(bagData.items[k]||0));}
+ bagData.items=it;if(!quiet)bagData.fresh+=add;saveBag();try{if(typeof bagAt!=='undefined'&&bagAt&&!packShow)paintBag();}catch(e){}}
+function giveItem(k,n=1,quiet){if(!itemOf(k))return;if(netReady()){if(!quiet)toast(BG[lang].put(BG[lang].names[k]));return;}bagData.items[k]=(bagData.items[k]||0)+n;bagData.fresh+=n;saveBag();if(typeof bagAt!=='undefined'&&bagAt&&!packShow)paintBag();if(!quiet)toast(BG[lang].put(BG[lang].names[k]));}
 /* ---- using things. Everything a club does depends on its slot, so the slot is lent for the time (withSlot) ---- */
 /* twice as fast while a booster works: a job of the given length begun now takes this long */
 const rushed=(c,kind,ms)=>{const w=Math.max(0,(c.rush?.[kind]||0)-srvNow());return ms/2<=w?ms/2:ms-w;};
@@ -4634,10 +4636,12 @@ function applyItem(i,k,num,pos){return withSlot(i,c=>{if(!c)return false;payDay(
 /* ---- the bag on the screen: the things, then one thing: the slot, the player, the button ---- */
 let bagAt=null;
 function useItem(){const {item,club,num,pos}=bagAt,x=BG[lang];if(!bagData.items[item])return;
+ const done=()=>{squadSig='';
+  if(itemOf(item)[1]==='k'){bagAt={item:null};paintBag();$('pkOpen').querySelector('button')?.focus({preventScroll:true});return;}
+  bagAt={item:null};paintBag();toast(x.done+': '+x.names[item]);};
+ if(netReady()){if(whyNot(club,item)){paintBag();return;}bagUse(item,()=>{if(!applyItem(club,item,num,pos)){paintBag();return;}done();});return;}
  if(!applyItem(club,item,num,pos)){paintBag();return;}
- if(!--bagData.items[item])delete bagData.items[item];saveBag();squadSig='';
- if(itemOf(item)[1]==='k'){bagAt={item:null};paintBag();$('pkOpen').querySelector('button')?.focus({preventScroll:true});return;}
- bagAt={item:null};paintBag();toast(x.done+': '+x.names[item]);}
+ if(!--bagData.items[item])delete bagData.items[item];saveBag();done();}
 function bagDetail(){const x=BG[lang],{item:k,club:i,num,pos}=bagAt,kind=itemOf(k)[1];
  const side=`<div class="bgItem"><span class="bgArt">${itemArt(k)}</span><b>${x.names[k]}</b><p>${x.text[k]}</p><small>${x.have(bagData.items[k])}</small></div>`;
  let main;
@@ -4728,10 +4732,10 @@ const PS={en:{tab:'Battle pass',name:'Welcome',season:'Battle pass · Season 1',
  lockE:'Эта эмблема — из боевого пропуска',lockC:'Эти цвета — из боевого пропуска',empty:'Забрать',nothing:'Пока нечего забирать'}};
 function passLockedToast(kind,v){const x=PS[lang],lv=(kind==='sym'?PASS_EMB:PASS_COL).find(q=>q[1]===v)?.[0];toast((kind==='sym'?x.lockE:x.lockC)+(lv?' · '+x.reach(lv):''));}
 /* ---- taking a reward ---- */
-function passGive(r){if(r.t==='item')giveItem(r.k,r.n,true);else if(r.t==='coins')setWallet(wallet+r.n);else if(r.t==='emb'){if(!pass.own.sym.includes(r.id))pass.own.sym.push(r.id);}else if(!pass.own.col.includes(r.id))pass.own.col.push(r.id);}
-function passTake(L,prem){if(!passCan(L,prem))return false;(prem?pass.cp:pass.cf).push(L);passGive(passReward(L,prem));savePass();return true;}
+function passGive(r,L,prem){if(r.t==='item'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else giveItem(r.k,r.n,true);}else if(r.t==='coins'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else setWallet(wallet+r.n);}else if(r.t==='emb'){if(!pass.own.sym.includes(r.id))pass.own.sym.push(r.id);}else if(!pass.own.col.includes(r.id))pass.own.col.push(r.id);}
+function passTake(L,prem){if(!passCan(L,prem))return false;(prem?pass.cp:pass.cf).push(L);passGive(passReward(L,prem),L,prem);savePass();return true;}
 function passTakeAll(){let n=0;for(let L=1;L<=passLevel();L++){if(passTake(L,false))n++;if(passTake(L,true))n++;}return n;}
-function passBuy(){const x=PS[lang];if(pass.prem)return;if(wallet<PASS_PRICE){toast(x.need(PASS_PRICE-wallet));return;}setWallet(wallet-PASS_PRICE);pass.prem=true;savePass();toast(x.bought);}
+function passBuy(){const x=PS[lang];if(pass.prem)return;if(wallet<PASS_PRICE){toast(x.need(PASS_PRICE-wallet));return;}coinPay('pass',0,PASS_PRICE,()=>{pass.prem=true;savePass();toast(x.bought);try{paintShop();}catch(e){}},e=>{if(e==='own'){pass.prem=true;savePass();try{paintShop();}catch(q){}}else toast(e==='poor'?x.need(1):WL[lang].err);});}
 /* ---- the pictures ---- */
 const passEmbArt=(id,col)=>emblem({shape:0,sym:id,col});
 const passColArt=id=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${COLS[id][0]}" stroke="#fff6" stroke-width="3"/><path d="M82 18A46 46 0 0 1 18 82Z" fill="${COLS[id][1]}"/></svg>`;
@@ -4762,6 +4766,43 @@ function passClick(b){const x=PS[lang],v=b.dataset.ps;
  if(L>passLevel()){toast(x.reach(L));return;}
  if(prem&&!pass.prem){toast(x.premOnly);return;}
  if(passTake(L,prem)){const r=passReward(L,prem);toast(r.t==='emb'?x.emb(x.names.emb[PASS_EMB.findIndex(q=>q[1]===r.id)]):r.t==='col'?x.col(x.names.col[PASS_COL.findIndex(q=>q[1]===r.id)]):r.t==='coins'?x.coins(r.n):BG[lang].put(BG[lang].names[r.k]));passPaint();}}
+/* v120: Puck Coins kept by the server (server/wallet.sql) for signed-in accounts. The phone only shows a copy of the number;
+   every spend and every reward goes through the server, which knows the prices and pays each reward once.
+   Guests (no account) keep the old local, guarded wallet. */
+let walletBusy=false,walletOn=null,walletQ=Promise.resolve();
+const WL={en:{busy:'One moment…',err:'Could not reach the server. Try again',poor:n=>`Not enough Puck Coins`,again:'Already taken'},ru:{busy:'Секунду…',err:'Нет связи с сервером. Попробуйте ещё раз',poor:n=>'Не хватает Puck Coins',again:'Уже получено'}};
+const walletTaken=()=>{const t=[];for(const id in achData.got)t.push('ach:'+id);for(const L of pass.cf)t.push('pass:f'+L);for(const L of pass.cp)t.push('pass:p'+L);if(pass.prem)t.push('pass');return t;};
+/* the first call of an account moves the old coins over (the server cuts them to a ceiling); every call brings the true number */
+function walletSync(){if(!netReady())return Promise.resolve(false);
+ return walletOn||(walletOn=netCall('wallet_get',{p_local:wallet,p_taken:walletTaken(),p_dn:daily.n,p_dday:daily.day,p_bag:bagData.items}).then(r=>{
+  if(typeof r?.coins!=='number')return false;setWallet(r.coins);
+  if(r.bag&&typeof r.bag==='object')bagSet(r.bag,true);
+  if(Number.isInteger(r.dn)&&Number.isInteger(r.dday)){daily.n=r.dn;daily.day=r.dday;keepObj('hom-daily',daily);}
+  if(Array.isArray(r.taken)){for(const k of r.taken){if(k.startsWith('ach:')&&!achData.got[k.slice(4)])achData.got[k.slice(4)]=srvNow();}keepObj('hom-ach',achData);}
+  try{paintDots();}catch(e){}return true;}).catch(()=>{walletOn=null;return false;}).finally(()=>{setTimeout(()=>{walletOn=null;},60000);}));}
+const walletErr=e=>toast(WL[lang].err);
+/* pay: guests spend at once; accounts ask the server first. ok() runs only after the coins are gone */
+function coinPay(kind,n,cost,ok,bad){
+ if(!netReady()){if(wallet<cost)return false;setWallet(wallet-cost);ok();return true;}
+ if(walletBusy){toast(WL[lang].busy);return false;}walletBusy=true;
+ (walletOn||Promise.resolve()).then(()=>netCall('wallet_spend',{p_kind:kind,p_n:n||0})).then(async r=>{
+  if(r?.err==='start'){await walletSync();r=await netCall('wallet_spend',{p_kind:kind,p_n:n||0});}
+  if(typeof r?.coins==='number')setWallet(r.coins);if(r?.bag)bagSet(r.bag);
+  if(r?.err){if(bad)bad(r.err);else toast(r.err==='poor'?WL[lang].poor():WL[lang].err);return;}
+  ok(r);}).catch(walletErr).finally(()=>{walletBusy=false;});return true;}
+/* earn: the server says how much; ok(answer) runs after it was paid. Guests: local(), the old way */
+function coinEarn(kind,key,ok,local,bad){
+ if(!netReady()){local();return;}
+ walletQ=walletQ.then(()=>walletOn||0).then(()=>netCall('wallet_earn',{p_kind:kind,p_key:key||''})).then(async r=>{
+  if(r?.err==='start'){await walletSync();r=await netCall('wallet_earn',{p_kind:kind,p_key:key||''});}
+  if(typeof r?.coins==='number')setWallet(r.coins);if(r?.bag)bagSet(r.bag);
+  if(r?.err){if(bad)bad(r.err);else toast(WL[lang].err);return;}
+  ok(r);}).catch(walletErr);}
+/* a signed-in phone asks for its number when the game opens, comes back to the screen and after signing in */
+setTimeout(()=>{walletSync();},1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)walletSync();});
+/* using a thing from the bag: the server takes it out first; ok() then does what the thing does */
+function bagUse(item,ok){if(walletBusy){toast(WL[lang].busy);return;}walletBusy=true;
+ (walletOn||Promise.resolve()).then(()=>netCall('bag_use',{p_item:item})).then(r=>{if(r?.bag)bagSet(r.bag,true);if(r?.err){paintBag();toast(WL[lang].again);return;}ok();}).catch(walletErr).finally(()=>{walletBusy=false;});}
 /* achievements and daily rewards. Both belong to the manager, not to a club.
    hom-ach {clubs:{season key:numbers of that club}, count:{train,fr}, done:{id:when}, got:{id:when}}
    hom-daily {n: rewards taken so far, day: the day the last one was taken} */
@@ -4828,9 +4869,12 @@ function achCount(k){achData.count[k]=(achData.count[k]||0)+1;achCheck();}
 const achWaiting=()=>ACH.filter(([id])=>achData.done[id]&&!achData.got[id]).length;
 /* ---- a new reward every day by the clock of the game (Minsk midnight); a missed day loses nothing ---- */
 const rewardDay=()=>Math.floor((rawNow()+GAME_TZ)/864e5),dailyReady=()=>rewardDay()>daily.day,untilNext=()=>(rewardDay()+1)*864e5-GAME_TZ-rawNow();
-function takeDaily(){if(!dailyReady())return;const gift=DAILY[daily.n%DAILY.length];daily.n++;daily.day=rewardDay();keepObj('hom-daily',daily);
+function takeDaily(){if(!dailyReady())return;if(netReady())return takeDailyNet();const gift=DAILY[daily.n%DAILY.length];daily.n++;daily.day=rewardDay();keepObj('hom-daily',daily);
  if(typeof gift==='number'){setWallet(wallet+gift);toast(AW[lang].got(gift));}else giveItem(gift,1);achCheck();paintAwards();}
-function takeAch(id){const a=ACH.find(q=>q[0]===id);if(!a||!achData.done[id]||achData.got[id])return;achData.got[id]=srvNow();keepObj('hom-ach',achData);setWallet(wallet+a[5]);toast(AW[lang].got(a[5]));paintDots();paintAwards();}
+/* an account takes it from the server: the amount, the day and the gift are the server's */
+function takeDailyNet(){if(!dailyReady())return;coinEarn('daily','',r=>{daily.n=r.dn;daily.day=r.dday;keepObj('hom-daily',daily);
+ if(typeof r.gift==='number')toast(AW[lang].got(r.gift));else giveItem(r.gift,1);achCheck();paintAwards();},null,e=>{if(e==='wait'){walletSync().then(()=>paintAwards());}else toast(WL[lang].err);});}
+function takeAch(id){const a=ACH.find(q=>q[0]===id);if(!a||!achData.done[id]||achData.got[id])return;if(netReady()){coinEarn('ach',id,()=>{achData.got[id]=srvNow();keepObj('hom-ach',achData);toast(AW[lang].got(a[5]));paintDots();paintAwards();},null,e=>{if(e==='twice'){achData.got[id]=srvNow();keepObj('hom-ach',achData);paintDots();paintAwards();}else toast(WL[lang].err);});return;}achData.got[id]=srvNow();keepObj('hom-ach',achData);setWallet(wallet+a[5]);toast(AW[lang].got(a[5]));paintDots();paintAwards();}
 /* ---- the red dot on the two buttons of the menu ---- */
 function paintDots(){for(const [n,on] of [['Achievements',achWaiting()>0],['Daily Rewards',dailyReady()]]){const b=document.querySelector(`#menu [data-n="${n}"]`);if(!b)continue;
   let d=b.querySelector('.awDot');if(!d){d=document.createElement('i');d.className='awDot';b.append(d);}d.hidden=!on;}}
