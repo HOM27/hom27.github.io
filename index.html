@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612021342"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612021624"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -741,6 +741,9 @@ svg.ic{width:1.1em!important;height:1.1em!important;vertical-align:-.18em;flex:n
 /* v116: the manager's nickname under the club name */
 .mgr{display:block;font-size:.66em;font-weight:500;color:#7fe0f2;letter-spacing:.02em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr.me .mgr{color:#ffd23f}
+#caLg{display:none!important}
+#n1 .mgr,#n2 .mgr{font-size:1.5cqw;margin-top:.2cqw;text-transform:none;white-space:nowrap}
+.lvTeam .mgr{font-size:1.2cqw;text-transform:none}
 #coins{pointer-events:auto!important;padding-left:3.6cqw!important;cursor:pointer;outline-offset:2px}#coins::after{content:"";position:absolute;inset:-.4cqw -1cqw -1.4cqw}#coins i{font-style:normal;background:#2fae4e;color:#fff;border-radius:50%;width:1.9cqw;height:1.9cqw;display:flex;align-items:center;justify-content:center}#coins:focus-visible{outline:3px solid var(--ice)}
 #shTabs{position:absolute;left:2%;right:2%;top:18%;height:9%;display:flex;gap:1cqw}#shTabs button{flex:1;border:.2cqw solid #5f93bd;border-radius:.9cqw;background:#0d2342;font-size:2.3cqw;font-weight:800;text-transform:uppercase}#shTabs button[aria-pressed=true]{background:linear-gradient(#35d0e6,#127c96);border-color:#c9f8ff}
 #shBody{position:absolute;left:2%;right:2%;top:30%;bottom:8%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:1.4cqw}
@@ -848,9 +851,8 @@ svg.ic{width:1.1em!important;height:1.1em!important;vertical-align:-.18em;flex:n
 #game #bag svg{width:4.5cqw;height:3.6cqw}
 #game #bag i{min-width:2.2cqw;height:2.2cqw;font-size:1.5cqw;line-height:2.2cqw;left:-1cqw;bottom:-.7cqw}
 /* v116: the battle pass tab of the shop */
-#shBody.pass{display:flex;flex-direction:column;gap:1cqw;grid-template-columns:none;top:28.5%;bottom:3%}
-#shTabs button{font-size:min(2.3cqw,2.05cqw);padding:0 .4cqw;position:relative}
-#shTabs button.dot::after{content:"";position:absolute;right:-.5cqw;top:-.5cqw;width:1.5cqw;height:1.5cqw;border-radius:50%;background:#e0202a;border:.2cqw solid #fff}
+#shBody.pass{display:flex;flex-direction:column;gap:1cqw;grid-template-columns:none;top:19%;bottom:3.5%}
+#menu button.dot::after{content:"";position:absolute;right:6%;top:6%;width:9%;aspect-ratio:1;border-radius:50%;background:#e0202a;border:.3cqw solid #fff;box-shadow:0 0 1.2cqw #e0202a}
 .psHead{display:flex;align-items:center;gap:1.6cqw;padding:.8cqw 1.4cqw;background:linear-gradient(100deg,#2a1b66,#12285a 60%,#0d3a5c);border:.2cqw solid #8fc4e8;border-radius:1.2cqw;flex:none}
 .psLv{flex:none;width:7cqw;height:7cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe27a,#ff9d3c 70%);color:#2a1200;display:flex;flex-direction:column;align-items:center;justify-content:center;border:.3cqw solid #fff;box-shadow:0 0 1.6cqw #ffb84d88}
 .psLv small{font-size:1.05cqw;font-weight:800;text-transform:uppercase;line-height:1}.psLv b{font-size:3.4cqw;line-height:1;font-weight:900}
@@ -1071,7 +1073,7 @@ function run(){$('awards').hidden=true;$('trophies').hidden=true;$('shop').hidde
  const wait=!clockReady&&now-start<8000,k=Math.max(0,Math.min(wait?.97:1,(now-start)/3200)),x=354+675*(1-Math.pow(1-k,1.6));
  $('fill').setAttribute('points',`354,647 ${x},647 ${x-21},682 333,682`);
  if(k<1)raf=requestAnimationFrame(step);else{show('menu');welcome();$('load').style.opacity=0;setTimeout(()=>{if($('load').style.opacity==='0')$('load').hidden=true},550);}})(start);}
-$('game').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('#settings')||b.closest('#board')||b.closest('#avGrid')||b.id==='avSave'||b.closest('.own'))return;if(b.dataset.open==='slot'){openSlot(+b.dataset.s);return;}if(b.dataset.open==='trophies'){openTrophies();return;}if(b.dataset.open==='ach'||b.dataset.open==='daily'){openAwards(b.dataset.open);return;}if(b.dataset.open==='avatars'){chosen=saved??0;show('avatars');paintAv();return;}if(b.dataset.open){$('toast').hidden=true;$('settings').hidden=false;paintSettings();return;}if(b.dataset.go)return show(b.dataset.go);const p=b.parentElement.id,k=b.dataset.k;if((p==='myclan'&&k==='members')||(p==='leaders'&&k==='leaders'))return;
+$('game').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('#settings')||b.closest('#board')||b.closest('#avGrid')||b.id==='avSave'||b.closest('.own'))return;if(b.dataset.open==='slot'){openSlot(+b.dataset.s);return;}if(b.dataset.open==='trophies'){openTrophies();return;}if(b.dataset.n==='Battle Pass'){openPass();return;}if(b.dataset.open==='ach'||b.dataset.open==='daily'){openAwards(b.dataset.open);return;}if(b.dataset.open==='avatars'){chosen=saved??0;show('avatars');paintAv();return;}if(b.dataset.open){$('toast').hidden=true;$('settings').hidden=false;paintSettings();return;}if(b.dataset.go)return show(b.dataset.go);const p=b.parentElement.id,k=b.dataset.k;if((p==='myclan'&&k==='members')||(p==='leaders'&&k==='leaders'))return;
  $('toast').textContent=label(b)+T[lang].soon;$('toast').hidden=false;clearTimeout(t);t=setTimeout(()=>$('toast').hidden=true,2000);});
 /* the save as one object, and how it was when the page opened — before the game's own start writes anything */
 const CLOUD_SKIP=/^hom-(cloud|clock$|.*-test)/;
@@ -1514,7 +1516,7 @@ function netQuit(c){const id=c.net.id;try{if(!netGone(id))localStorage.setItem('
 function netLeaveGone(){if(!netReady())return;for(const l of netList())if(netGone(l.id))netCall('league_leave',{p_id:l.id}).then(()=>{netSeq++;net.list=net.list.filter(q=>q.id!==l.id);netKeep();paintSlots();}).catch(()=>{});}
 function netBorn(l,i,mine,first){const club=netClub(mine.club),rules=netRules(l);
  withSlot(i,()=>{const c=clubs[i]={name:club.name,shape:club.shape,sym:club.sym,col:club.col,league:'net:'+l.id,look:2,
-   net:{id:l.id,uid:cloud.uid,me:mine.n,first,members:l.members.map(m=>({n:m.n,club:netClub(m.club)})),own:{name:String(l.name),closed:!!l.pass,pass:String(l.pass||''),...rules}},
+   net:{id:l.id,uid:cloud.uid,me:mine.n,first,members:l.members.map(m=>({n:m.n,club:netClub(m.club),manager:String(m.manager||'').slice(0,24)})),own:{name:String(l.name),closed:!!l.pass,pass:String(l.pass||''),...rules}},
    rule87:1,rule89:1,rule93:1,rule94:1,rule99:1,rule101:1,rule102:1,rule104:1,rule111:1,fair:1,money:START_MONEY,budget:2,seen:srvNow(),season:{from:first},paid:first-864e5};
   clubs[i]=c;Object.assign(c,netTactics(l.id,mine.n));freshStart(c);c.lineup=autoLineup(c);saveClubs();});
  paintSlots();}
@@ -2584,8 +2586,8 @@ function paintHome(c){const x=HM[lang],u=HU[lang];paintHub(c);if(view!=='home'||
  $('caMatch').classList.toggle('over',over);$('caMatch').classList.toggle('gone',!over&&!myGame(S,S.played)&&!stillIn(S));
  $('m1').parentElement.dataset.team=0;if(g)$('m2').parentElement.dataset.team=g.foe;else delete $('m2').parentElement.dataset.team;
  for(const id of ['m1','m2']){const e=$(id).parentElement,on=e.dataset.team!==undefined;e.toggleAttribute('tabindex',on);if(on){e.setAttribute('role','button');e.tabIndex=0;}else e.removeAttribute('role');}
- $('m1').innerHTML=emblem(c);$('n1').textContent=c.name;$('m2').innerHTML=g?emblem(S.teams[g.foe].crest):'';/* a day without my match: a day off, or the playoffs go on without me */
- const gone=!over&&!g&&!stillIn(S),idle=over||gone;$('n2').textContent=g?teamName(S,g.foe):over?'':gone?(S.po.ids.indexOf(0)<S.po.rules.playoff+S.po.playin.length?x.out:x.miss):u.off;
+ $('m1').innerHTML=emblem(c);$('n1').innerHTML=safe(c.name)+teamMgr(S,0);$('m2').innerHTML=g?emblem(S.teams[g.foe].crest):'';/* a day without my match: a day off, or the playoffs go on without me */
+ const gone=!over&&!g&&!stillIn(S),idle=over||gone;$('n2').innerHTML=g?safe(teamName(S,g.foe))+teamMgr(S,g.foe):safe(over?'':gone?(S.po.ids.indexOf(0)<S.po.rules.playoff+S.po.playin.length?x.out:x.miss):u.off);
  const empty=idle?0:gaps(c),note=idle?'':entryNote(c)||(empty?x.warn(empty):'');$('mxWarn').hidden=!note;$('mxWarnT').textContent=note;$('mxWarnB').textContent=x.fix;$('caMatch').classList.toggle('short',!!note);
  paintMatchExtra(c,S,g);$('f1').innerHTML=formDots(mine.form);$('f2').innerHTML=g?formDots(S.table.find(t=>t.id===g.foe).form):'';
  paintClock();}
@@ -2708,10 +2710,10 @@ const BUNDLES=[[100,'0.99'],[550,'4.99'],[1200,'9.99',1],[2600,'19.99'],[7000,'4
 /* [colour, price in Puck Coins, chance of 60-69 / 70-79 / 80-89 / 90-99 for each player, faces, players, chances kept secret] */
 const PACKS=[['#c98a4b',50,[70,25,4,1],[2,23,45],3],['#c4d4e4',100,[0,80,15,5],[11,43,27],3],['#ffc928',300,[0,0,90,10],[5,44,21],3],
  ['#9b5de5',200,[30,30,30,10],[],1,true],['#ff4d5e',500,[0,0,75,25],[17],1]];
-const SH={en:{t:'Shop',tabs:['Puck Coins','Offers','Player packs','Battle pass'],tag:[,'Popular','Best value'],offers:[['Starter set','500 Puck Coins and 1 silver pack','2.99','One time'],['Weekend deal','1,500 Puck Coins and 2 silver packs','9.99','Offer'],['No ads','Removes adverts for good','3.99']],packs:['Bronze pack','Silver pack','Gold pack','Mystery pack','Star pack'],three:'3 players · chance per player',one:'1 player',skill:'Skill',note:'Pack prices are in Puck Coins; the dollar amount is at the rate of the 100-coin bundle. Payments are not connected yet.',soon:'Payments are not connected yet',coins:n=>`Puck Coins: ${n}. Open the shop`},
-ru:{t:'Магазин',tabs:['Puck Coins','Акции','Паки с игроками','Боевой пропуск'],tag:[,'Популярно','Выгодно'],offers:[['Набор новичка','500 Puck Coins и 1 серебряный пак','2.99','Один раз'],['Акция выходных','1 500 Puck Coins и 2 серебряных пака','9.99','Акция'],['Без рекламы','Отключает рекламу навсегда','3.99']],packs:['Бронзовый пак','Серебряный пак','Золотой пак','Mystery Pack','Звёздный пак'],three:'3 игрока · шанс на каждого',one:'1 игрок',skill:'Мастерство',note:'Паки стоят Puck Coins; сумма в долларах считается по курсу набора из 100 монет. Оплата пока не подключена.',soon:'Оплата пока не подключена',coins:n=>`Puck Coins: ${n}. Открыть магазин`}};
+const SH={en:{t:'Shop',tabs:['Puck Coins','Offers','Player packs'],tag:[,'Popular','Best value'],offers:[['Starter set','500 Puck Coins and 1 silver pack','2.99','One time'],['Weekend deal','1,500 Puck Coins and 2 silver packs','9.99','Offer'],['No ads','Removes adverts for good','3.99']],packs:['Bronze pack','Silver pack','Gold pack','Mystery pack','Star pack'],three:'3 players · chance per player',one:'1 player',skill:'Skill',note:'Pack prices are in Puck Coins; the dollar amount is at the rate of the 100-coin bundle. Payments are not connected yet.',soon:'Payments are not connected yet',coins:n=>`Puck Coins: ${n}. Open the shop`},
+ru:{t:'Магазин',tabs:['Puck Coins','Акции','Паки с игроками'],tag:[,'Популярно','Выгодно'],offers:[['Набор новичка','500 Puck Coins и 1 серебряный пак','2.99','Один раз'],['Акция выходных','1 500 Puck Coins и 2 серебряных пака','9.99','Акция'],['Без рекламы','Отключает рекламу навсегда','3.99']],packs:['Бронзовый пак','Серебряный пак','Золотой пак','Mystery Pack','Звёздный пак'],three:'3 игрока · шанс на каждого',one:'1 игрок',skill:'Мастерство',note:'Паки стоят Puck Coins; сумма в долларах считается по курсу набора из 100 монет. Оплата пока не подключена.',soon:'Оплата пока не подключена',coins:n=>`Puck Coins: ${n}. Открыть магазин`}};
 let shopTab=0,shopFrom='menu';
-function paintShop(){const x=SH[lang];$('shBody').className=shopTab===2?'packs':shopTab===3?'pass':'';$('shNote').hidden=shopTab===3;$('coins').setAttribute('aria-label',x.coins(wallet));$('shTitle').textContent=x.t;$('shNote').textContent=shopTab===2?PK[lang].note:x.note;document.querySelector('#shop .back').setAttribute('aria-label',C[lang].back);
+function paintShop(){const x=SH[lang];$('shBody').className=shopTab===2?'packs':shopTab===3?'pass':'';$('shNote').hidden=shopTab===3;$('coins').setAttribute('aria-label',x.coins(wallet));$('shTitle').textContent=shopTab===3?PS[lang].tab:x.t;$('shTabs').hidden=shopTab===3;$('shNote').textContent=shopTab===2?PK[lang].note:x.note;document.querySelector('#shop .back').setAttribute('aria-label',C[lang].back);
  $('shTabs').innerHTML=x.tabs.map((n,i)=>`<button data-tab="${i}" aria-pressed="${i===shopTab}">${n}</button>`).join('');if(typeof paintShopDot==='function')paintShopDot();
  if(shopTab===3){passPaint();return;}
  const usd=n=>'≈ $'+(n*0.0099).toFixed(2),money=p=>`<button class="buy" data-buy>$${p}</button>`;
@@ -3366,7 +3368,7 @@ function seasonOf(c){officeOf(c);
  const bought=c.bought||[],sold=c.sold||[],taken=c.taken||[],absent=Object.values(c.absent||{}),moves=c.moves,dressed=c.dressed||{},setup=c.setup||{},rules=seasonRules(c),from=seasonStart(c,rules),clock=Math.max(0,Math.round((nextMatch()-from)/864e5)),
 /* an online league goes no further than the entries had from the server */
 elapsed=c.net?Math.min(clock,netData(c.net.id).upto):clock,
-seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.born:''),sig=[typeof nick==='string'?nick:'',seed,rules.teams,rules.total,elapsed,Object.values(rules.cup),c.rule89,c.rule93,c.rule94,c.rule99,c.rule101,c.rule102,c.rule111,from,c.shape,c.sym,c.col,c.net&&[c.net.me,netData(c.net.id).ver,mkData(c.net.id).sqVer,slot],bought.map(p=>p.num+'@'+p.at),sold.map(p=>p.num+'@'+p.at),taken.map(p=>p.team+':'+p.num+'@'+p.at),absent.map(a=>a.n+'@'+a.from+'x'+a.g),JSON.stringify(dressed),JSON.stringify(setup),JSON.stringify(moves),JSON.stringify(c.edits),Math.floor(srvNow()/36e5)].join('|');
+seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.born:''),sig=[typeof nick==='string'?nick:'',c.net?c.net.members.map(m=>m.manager||'').join('|'):'',seed,rules.teams,rules.total,elapsed,Object.values(rules.cup),c.rule89,c.rule93,c.rule94,c.rule99,c.rule101,c.rule102,c.rule111,from,c.shape,c.sym,c.col,c.net&&[c.net.me,netData(c.net.id).ver,mkData(c.net.id).sqVer,slot],bought.map(p=>p.num+'@'+p.at),sold.map(p=>p.num+'@'+p.at),taken.map(p=>p.team+':'+p.num+'@'+p.at),absent.map(a=>a.n+'@'+a.from+'x'+a.g),JSON.stringify(dressed),JSON.stringify(setup),JSON.stringify(moves),JSON.stringify(c.edits),Math.floor(srvNow()/36e5)].join('|');
  if(seasonCache?.sig===sig)return seasonCache;
  const S={sig,seed,rule:c.rule87,hurtFrom:c.rule89,longFrom:c.rule101,engineFrom:c.rule93,nextFrom:c.rule111,fair:!!c.rule94,from,played:0,reg:rules.total,sched:[],po:null,out:new Map(),bought:bought.map(p=>seasonLook(c,p)),sold,taken,absent,moves,dressed,setup,...rules,teams:buildTeams(c,rules.teams,seed),players:new Map(),poPlayers:new Map(),next:new Map(),results:[],...c.net&&{net:c.net.id}};
  if(c.net){S.canon=S.teams.map(t=>t.k);S.local=[];S.canon.forEach((k,i)=>S.local[k]=i);}
@@ -3452,7 +3454,7 @@ ru:{nav:{table:'Таблица',cal:'Календарь',stats:'Статисти
 const loc=()=>lang==='ru'?'ru-RU':'en-GB',dayText=(d,o={day:'numeric',month:'long'})=>d.toLocaleDateString(loc(),{...o,timeZone:'Etc/GMT-3'}),
  /* a date of the game's time zone: read it with the UTC getters */
  gameDate=d=>new Date(+d+GAME_TZ),noon=(y,m,d)=>new Date(Date.UTC(y,m,d,12)),dayKey=d=>{const g=gameDate(d);return g.getUTCFullYear()*10000+g.getUTCMonth()*100+g.getUTCDate();};
-const teamName=(S,id)=>S.teams[id].name[lang],teamMgr=(S,id)=>{const m=S.teams[id]?.mgr;return m?`<small class="mgr">${safe(m)}</small>`:'';},teamIcon=(S,id)=>`<span class="emb">${emblem(S.teams[id].crest)}</span>`;
+const teamName=(S,id)=>S.teams[id].name[lang],teamMgr=(S,id)=>{const m=S.teams[id]?.mgr;return m?`<em class="mgr">${safe(m)}</em>`:'';},teamIcon=(S,id)=>`<span class="emb">${emblem(S.teams[id].crest)}</span>`;
 const shortName=p=>{const [f,...l]=p.name.en.trim().split(' ');return l.length?f[0]+'. '+l.join(' '):f;};
 const formDots=(f,n=5)=>{const x=HU[lang];return `<span class="fm">${f.slice(-n).map(r=>`<i class="${r}" role="img" aria-label="${x.formT[r]}" title="${x.formT[r]}">${x.form[r]}</i>`).join('')}</span>`;};
 /* what a day of the season is called: a round, or a match of a knockout stage */
@@ -3755,11 +3757,11 @@ function friendlyHtml(c,S){const x=FR[lang],list=friendliesOf(c).list,n=list.len
  const tabs=`<div class="frTabs">${Array.from({length:FR_MAX},(_,i)=>{const m=list[i];return `<button data-frtab="${i}" aria-pressed="${i===frTab}"${i>n?' disabled':''} class="${m?(m.score[0]>m.score[1]?'w':'l'):''}"><small>${x.game(i+1)}</small><b>${m?m.score.join(':'):i===n?x.next:'—'}</b></button>`;}).join('')}</div>`;
  const m=list[frTab];
  if(m){const [a,b]=m.score,mine=new Map(clubSquad(c).map(p=>[p.num,p]));
-  return `${tabs}<div class="frDone"><div class="frScore done ${a>b?'w':'l'}"><div${tap('team',0)}>${teamIcon(S,0)}<b>${safe(c.name)}</b></div><strong>${a} : ${b}${m.end?`<small>${HU[lang][m.end]}</small>`:''}</strong><div${tap('team',m.foe)}>${teamIcon(S,m.foe)}<b>${safe(teamName(S,m.foe))}${teamMgr(S,m.foe)}</b></div></div>
+  return `${tabs}<div class="frDone"><div class="frScore done ${a>b?'w':'l'}"><div${tap('team',0)}>${teamIcon(S,0)}<b>${safe(c.name)}${teamMgr(S,0)}</b></div><strong>${a} : ${b}${m.end?`<small>${HU[lang][m.end]}</small>`:''}</strong><div${tap('team',m.foe)}>${teamIcon(S,m.foe)}<b>${safe(teamName(S,m.foe))}${teamMgr(S,m.foe)}</b></div></div>
    <p class="frWord">${a>b?x.win:x.loss}</p><h4>${x.up}</h4><div class="frUps">${m.ups.map(u=>{const p=mine.get(u.num);return p?`<div${tap('pl','0:'+p.num)}><i>${SQ[lang].pos[p.pos]}</i><b>${shortName(p)}</b><small>${x[u.k]}</small><u>+${hundredth(u.add/100)} → ${hundredth(u.to)}</u></div>`:'';}).join('')||`<p>${x.maxed}</p>`}</div>
    <div class="frBtns"><button class="frSheet" data-match="f:${frTab}">${VW[lang].sheet}</button>${frTab<FR_MAX-1&&frTab===n-1?`<button class="frGo" data-frtab="${n}">${x.again}</button>`:''}</div></div>`;}
  const teams=`<div class="frList" role="group" aria-label="${x.pick}">${S.table.filter(t=>t.id).map(t=>`<button data-foe="${t.id}" aria-pressed="${t.id===frFoe}">${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b><small>${AN[lang].place}: ${S.rank(t.id)} · ${AN[lang].pts.toLowerCase()}: ${t.pts}</small></button>`).join('')}</div>`;
- return `${tabs}<div class="frPick">${teams}<div class="frSide"><div class="frScore"><div${tap('team',0)}>${teamIcon(S,0)}<b>${safe(c.name)}</b></div><strong>VS</strong><div${tap('team',frFoe)}>${teamIcon(S,frFoe)}<b>${safe(teamName(S,frFoe))}${teamMgr(S,frFoe)}</b></div></div><p class="frHint">${x.hint}</p><button class="frGo" data-act="frPlay">${x.play} · ${FR_COST} ${coin()}</button></div></div>`;}
+ return `${tabs}<div class="frPick">${teams}<div class="frSide"><div class="frScore"><div${tap('team',0)}>${teamIcon(S,0)}<b>${safe(c.name)}${teamMgr(S,0)}</b></div><strong>VS</strong><div${tap('team',frFoe)}>${teamIcon(S,frFoe)}<b>${safe(teamName(S,frFoe))}${teamMgr(S,frFoe)}</b></div></div><p class="frHint">${x.hint}</p><button class="frGo" data-act="frPlay">${x.play} · ${FR_COST} ${coin()}</button></div></div>`;}
 /* player packs: paid with Puck Coins, one or three players go straight into the club */
 const BANDS=[[60,69],[70,79],[80,89],[90,99]],PACK_SPOTS=['C','C','LW','LW','RW','RW','LD','LD','LD','RD','RD','RD','G','G'];
 const PK={en:{sure:'Open?',need:n=>`Not enough Puck Coins: ${n} more needed`,noClub:'Create a club first',full:(n)=>`No room: the squad has ${n} of ${SQUAD_MAX}`,which:'Which club gets the players?',cancel:'Cancel',take:'Take the players',take1:'Take the player',got1:'New player',skip:'Tap to skip',got:'New players',note:'The odds apply to each player. A bought pack goes to your bag.',y:'y.o.'},
@@ -4017,9 +4019,9 @@ function myLast(S){for(let r=S.played-1;r>=0;r--){const g=myGame(S,r);if(g?.resu
 function openLive(key){const c=clubs[slot],S=seasonOf(c),m=matchOf(c,S,key);if(!m?.sheet?.minutes)return;
  views=[];paintView(c);card=null;$('caCard').hidden=true;$('toast').hidden=true;
  /* a copy, so the 20:00 match arriving meanwhile cannot change the story being told */
- live={key,mode:null,ids:m.ids,end:m.end,so:m.so,score:m.score,sheet:m.sheet,step:0,teams:m.ids.map(id=>({name:teamName(S,id),icon:teamIcon(S,id)}))};
+ live={key,mode:null,ids:m.ids,end:m.end,so:m.so,score:m.score,sheet:m.sheet,step:0,teams:m.ids.map(id=>({name:teamName(S,id),mgr:S.teams[id].mgr||'',icon:teamIcon(S,id)}))};
  buildChoice();}
-const liveTeam=s=>`<div class="lvTeam s${s}">${live.teams[s].icon}<b>${safe(live.teams[s].name)}</b></div>`;
+const liveTeam=s=>`<div class="lvTeam s${s}">${live.teams[s].icon}<b>${safe(live.teams[s].name)}${live.teams[s].mgr?`<em class="mgr">${safe(live.teams[s].mgr)}</em>`:''}</b></div>`;
 /* before anything is shown: how to watch. No score here */
 function buildChoice(){const x=LV[lang],box=$('caLive'),way=m=>`<button class="lvWay ${m}" data-lv="${m}"><i aria-hidden="true">${LV_ART[m]}</i><b>${x[m]}</b><small>${x[m+'Sub']}</small></button>`;
  box.hidden=false;box.innerHTML=`<div class="lv choose" role="dialog" aria-modal="true" aria-labelledby="lvAsk">
@@ -4661,7 +4663,7 @@ paintBagBtn();
 /* v116: the battle pass of season 1, «Welcome». Every win (league, cup, playoffs, friendly matches) is one level, 100 levels.
    Free rewards for everybody, the premium track for PASS_PRICE Puck Coins; emblems 100-104 and colours 20-24 are given by it.
    hom-pass {wins, prem, cf:[levels taken on the free track], cp:[…premium], last:{season seed: last round counted}, own:{sym:[], col:[]}} */
-const PASS_MAX=100,PASS_PRICE=20;
+const PASS_MAX=100,PASS_PRICE=100;
 const PASS_EMB=[[10,100],[30,101],[50,102],[75,103],[100,104]],PASS_COL=[[20,20],[40,21],[60,22],[85,23],[95,24]];
 const FREE_CYCLE=['cash','energy','party','rub','medkit','rushT','whistle','appeal'],PREM_CYCLE=['cash3','pp','pk','ot','so','cash5','ovr','rushS','watch','party'];
 function passReward(L,prem){
@@ -4718,7 +4720,9 @@ function passPaint(){const x=PS[lang],L=passLevel(),body=$('shBody'),old=body.qu
  <div class="psTracks"><div class="psRows"><span>${x.free}</span><span class="pm">${x.prem}</span></div><div class="psScroll">${Array.from({length:PASS_MAX},(_,i)=>i+1).map(n=>`<div class="psCol${n===L?' now':''}"><i>${n}</i>${passCell(n,false)}${passCell(n,true)}</div>`).join('')}</div></div>`;
  const sc=body.querySelector('.psScroll');sc.scrollLeft=psX===null?Math.max(0,(Math.max(L,1)-2)*sc.scrollWidth/PASS_MAX):psX;paintShopDot();}
 let psAsk=false;
-function paintShopDot(){const b=document.querySelector('#shTabs [data-tab="3"]');if(b)b.classList.toggle('dot',passReady()>0);}
+function paintShopDot(){const b=document.querySelector('#menu [data-n="Battle Pass"]');if(b)b.classList.toggle('dot',passReady()>0);}
+function openPass(){shopFrom=['menu','friends','clan','myclan','leaders','findc','topc','avatars','league','create','club','trophies','awards'].find(id=>!$(id).hidden)||'menu';shopTab=3;psX=null;show('shop');paintShop();}
+setTimeout(paintShopDot,0);
 function passClick(b){const x=PS[lang],v=b.dataset.ps;
  if(v==='buy'){if(!psAsk){psAsk=true;passPaint();setTimeout(()=>{if(psAsk){psAsk=false;if(shopTab===3&&!$('shop').hidden)passPaint();}},3000);return;}psAsk=false;passBuy();passPaint();return;}
  if(v==='all'){const n=passTakeAll();toast(n?x.got:x.nothing);passPaint();return;}
