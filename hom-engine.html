@@ -1603,6 +1603,14 @@ function startAd(reward=null){stopAd();adFor=reward;adLeft=AD_SEC;$('caAd').hidd
 function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){boost(reward);return;}if(!adsLeft())return;if(netReady()){coinEarn('ad','',()=>{countAd();paintShop();},null,e=>{if(e==='limit'){while(adLog().length<AD_MAX)countAd();toast(DL[lang].adsOut(adWait()));paintShop();}else toast(WL[lang].err);});return;}countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
 /* a new club in the open slot */
 function bornClub(d){clubs[slot]={...d,look:2};clubs[slot].rule87=clubs[slot].rule89=srvNow();clubs[slot].rule93=clubs[slot].rule94=clubs[slot].money=START_MONEY;clubs[slot].budget=2;clubs[slot].fair=clubs[slot].rule104=clubs[slot].rule102=clubs[slot].rule101=clubs[slot].rule99=clubs[slot].rule111=1;clubs[slot].seen=srvNow();delete clubs[slot].born;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);if(TEST_ROUNDS)startRounds(clubs[slot]);ensureTactics(clubs[slot]);freshStart(clubs[slot]);setLineup(clubs[slot],autoLineup(clubs[slot]),true);paintSlots();sure=false;show('club');paintClub();}
+/* an account: the server makes the club (squad, ratings, money) and the phone shows what came back */
+let bornBusy=false;
+async function bornClubNet(d){if(bornBusy)return;bornBusy=true;
+ try{const r=await homCall({op:'create',slot,name:d.name,shape:d.shape,sym:d.sym,col:d.col,league:d.league});
+  if(r?.err==='name'){toast(C[lang].latin);return;}
+  if(!r?.club){toast(CL[lang].err.net||'…');return;}
+  clubs[slot]=r.club;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);saveClubs();paintSlots();sure=false;show('club');paintClub();}
+ catch(e){toast(CL[lang].err.net||'…');}finally{bornBusy=false;}}
 function openSlot(i){slot=i;adviceOpen=false;leaveSure=false;closeLive();sweepOver();views=[];mktab='list';offerSure=null;deal=null;rules=false;sure=false;view='home';hub=null;card=null;info=null;tspot=null;coach=null;staffer=null;jspot=null;scoutNat=false;unit='l0';spot=null;zone='attack';sub='lineup';squadSig='';sortKey='rating';sortDir=-1;stopAd();if(clubs[i]){show('club');enterClub();}else{draftC={name:'',shape:0,sym:0,col:1};tab='emb';gridSig='';$('crInput').value='';openLeague();paintClub();}}
 $('club').addEventListener('keydown',e=>{if(e.key==='Escape'){if(card){closeCard();return;}if(views.length){closeView();return;}if(live){closeLive();return;}if(deal){closeDeal();return;}if(rules){rules=false;paintRules(clubs[slot]);$('caLg').focus({preventScroll:true});return;}if(view==='home'&&hub){hubClick({dataset:{act:'hubBack'}});return;}if(card){closeCard();return;}if(staffer&&!jspot&&!info){if(scoutNat){scoutNat=false;paintStaff();return;}closeRole();return;}closeJob();if(coach&&!tspot&&!info){closeCoach();return;}closeCard();closeInfo();closeTrain();if(spot)closePick(clubs[slot]);return;}const row=e.target.closest('.sqRow');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(row);}});
 const NAME_BAD=/[^A-Za-z0-9 .'&-]/g;
@@ -1665,7 +1673,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(a==='secBack'){sectionBack();return;}
  if(a==='toLineup'){view='squad';sub='lineup';unit='l0';squadSig='';$('toast').hidden=true;paintClub();$('caTabs').querySelector('[data-sub=lineup]')?.focus({preventScroll:true});return;}
  if(a==='simRound'){playRound();return;}if(a==='lgRules'||a==='lgRulesX'){rules=a==='lgRules';$('toast').hidden=true;paintRules(clubs[slot]);$('club').querySelector(rules?'#caRules button':'#caLg')?.focus({preventScroll:true});return;}if(a==='lgBack'){show('league');paintLeague();return;}
- if(a==='make'){const name=draftC.name.replace(NAME_BAD,'').trim();if(!goodName(name))return;keepLeague(draftC.league);bornClub({...draftC,name});return;}
+ if(a==='make'){const name=draftC.name.replace(NAME_BAD,'').trim();if(!goodName(name))return;keepLeague(draftC.league);if(netReady()){bornClubNet({...draftC,name});return;}bornClub({...draftC,name});return;}
  if(a==='del'){if(!sure){sure=true;paintClub();return;}if(clubs[slot].net)netQuit(clubs[slot]);clubs[slot]=null;saveClubs();paintSlots();show('menu');return;}
 });
 /* clubs made by earlier versions get theirs now */
@@ -4181,6 +4189,9 @@ const netReady=()=>CLOUD_ON&&signedIn();
 const netList=()=>netReady()&&net.uid===cloud.uid?net.list:[];
 const netKeep=()=>{try{net.uid?localStorage.setItem('hom-cloud-mine',JSON.stringify(net)):localStorage.removeItem('hom-cloud-mine');}catch(e){}};
 LG.en.needTeams=NET_ON?'Players: a number from 2 to 64':LG.en.needTeams;LG.ru.needTeams=NET_ON?'Игроки: число от 2 до 64':LG.ru.needTeams;
+/* the game server (function hom): it checks who asks and does the work itself */
+const homCall=async body=>{let r;try{r=await fetch(SB_URL+'/functions/v1/hom',{method:'POST',cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+await cloudToken()},body:JSON.stringify(body)});}catch(e){throw cloudError('net');}
+ return r.json().catch(()=>({err:'server'}));};
 const netCall=(fn,body={})=>cloudRest('rpc/'+fn,{method:'POST',body});
 const netProblem=code=>{const x=NL[lang];return code==='net'?x.off:code==='PGRST202'||code==='table'?x.sql:code==='gone'?CL[lang].gone:x.err[code]||x.other;};
 const netOk=()=>{try{return localStorage.getItem('hom-netok')==='1';}catch(e){return false;}};
