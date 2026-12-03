@@ -4555,6 +4555,12 @@ function homDo(op,a,state){
       if(transfersShut(c)||cashOf(c)<price||squadFull(c)||buyBlocked(c))return {err:'cant'};return {ok:true};}
     if(op==='mkApply'){if(!Array.isArray(a.sold)||!Number.isInteger(a.me))return {err:'bad'};mkApply(c,{me:a.me,sold:a.sold});return {club:clean(c)};}
     if(op==='mkTake'){const s=a.s;if(!s||!Number.isInteger(s.id)||!mkPrice(s.price))return {err:'bad'};const p=mkTake(c,s);return {club:clean(c),got:p?clean(p):null};}}
+  if(op==='adopt'){
+    /* a club the phone hands over once: it is looked at before the server keeps it */
+    if(!state)return {err:'none'};clubs[S]=clean(state);const c=clubs[S],sq=clubSquad(c);
+    if(sq.length>SQUAD_MAX||sq.some(p=>!(p.rating>=1&&p.rating<=99)))return {err:'bad'};
+    if(c.money!==undefined&&!(c.money<=START_MONEY*100))c.money=START_MONEY;
+    return {club:clean(c)};}
   if(op==='get'){if(!state)return {err:'none'};clubs[S]=clean(state);return {club:clean(clubs[S])};}
   /* the numbers behind the achievements, counted from the club the server keeps: one season of it, and the place if the season is over */
   if(op==='ach'){if(!state)return {err:'none'};clubs[S]=clean(state);const c=clubs[S];if(c.net){cloud={uid:c.net.uid};}payDay(c);
