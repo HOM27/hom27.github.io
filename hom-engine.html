@@ -408,12 +408,12 @@ const netSeed=(id,n)=>'net:'+id+':'+n;
 const netSquadMemo=new Map();
 function netSquad(id,n){const seed=netSeed(id,n);let v=netSquadMemo.get(seed);
  if(!v){v=makeSquad(seed,fairRoster(seed)).map(p=>({...p,sid:seed+':'+p.name.en}));netSquadMemo.set(seed,v);}return v.map(p=>({...p}));}
-function netTactics(id,n){const rnd=seeded('tactics:'+netSeed(id,n)),tac={};for(const z of ZONES){const list=PLAYS[z].list;tac[z]=list[Math.floor(rnd()*list.length)].id;}return tac;}
+function netTactics(id,n){const rnd=seeded('tactics:'+netSeed(id,n)),tac={};for(const z of CHOSEN){const list=oldList(z);tac[z]=list[Math.floor(rnd()*list.length)].id;}return tac;}
 /* ---- an entry that came from the server is checked: it was written by somebody else's phone ---- */
 const netInt=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
 const netText=(v,max)=>String(v??'').replace(/[<>&"`\\\u0000-\u001f]/g,'').trim().slice(0,max);
 function netEntry(d,id,n,r){try{if(!netInt(r,0,1000)||d?.v!==1||!Array.isArray(d.ro)||d.ro.length>60)return null;
- const base=netTactics(id,n),tac={};ZONES.forEach((z,i)=>tac[z]=PLAYS[z].list.some(t=>t.id===d.t?.[i])?d.t[i]:base[z]);
+ const base=netTactics(id,n),tac={};ZONES.forEach((z,i)=>{const v=PLAYS[z].list.some(t=>t.id===d.t?.[i])?d.t[i]:base[z];if(v!==undefined)tac[z]=v;});
  const massaged=new Set(Array.isArray(d.b)?d.b:[]),p={},players=[],have=new Set();
  for(const q of d.ro){if(!Array.isArray(q))continue;const [num,pos,rating,age,nat,name,no,face]=q,en=netText(name,40);
   if(!netInt(num,1,99)||have.has(num)||!['LW','C','RW','LD','RD','G'].includes(pos)||!netInt(rating,1,99)||!netInt(age,15,60)||!Object.hasOwn(NATIONS,nat)||!en)continue;have.add(num);
@@ -800,7 +800,15 @@ const ATTACK=[
 {id:'blue',en:'Load the blue line',ru:'Насыщение синей линии',p:[[51,60],[22,64],[80,60],[28,41],[69,25]],
  a:[['both',0,1],['both',0,2],['pass',0,3],['pass',0,4],['shot',0,[50,25]]]},
 {id:'net',en:'Crash the net',ru:'Все на ворота',p:[[32,34],[50,36],[68,30],[36,59],[64,58]],
- a:[['move',0,[43,23]],['move',1,[50,23]],['move',2,[57,21]],['move',3,[43,42]],['move',4,[59,41]]]}];
+ a:[['move',0,[43,23]],['move',1,[50,23]],['move',2,[57,21]],['move',3,[43,42]],['move',4,[59,41]]]},
+{id:'cycle',en:'Cycle along the boards',ru:'Карусель вдоль борта',p:[[14,26],[17,48],[34,38],[30,66],[70,66]],
+ a:[['pass',0,1],['pass',1,2],['pass',2,0],['shot',2,[45,21]]]},
+{id:'behind',en:'Play from behind the net',ru:'Игра из-за ворот',p:[[50,5.500],[34,32],[66,32],[27,62],[73,62]],
+ a:[['pass',0,1],['pass',0,2],['shot',1,[46,22]],['shot',2,[54,22]]]},
+{id:'tri',en:'Triangle at the net',ru:'Треугольник у ворот',p:[[20,27],[50,44],[82,40],[28,62],[70,64]],
+ a:[['pass',0,1],['pass',1,2],['pass',2,0],['shot',1,[50,24]]]},
+{id:'diag',en:'Diagonal pass',ru:'Диагональ',p:[[17,60],[84,27],[40,41],[60,57],[51,30]],
+ a:[['pass',0,1],['move',2,[34,33]],['shot',1,[57,20]]]}];
 const ATT_RINK=` <path d="M2 74V26Q2 2 28 2H72Q98 2 98 26V74Z" fill="#eaf6ff" stroke="#5f93bd" stroke-width="1.4"/>
  <path d="M5.500 14H94.500" stroke="#d9252f" stroke-width=".8" opacity=".75"/>
  <path d="M40 14Q40 23 50 23T60 14Z" fill="#9fd4f5" stroke="#d9252f" stroke-width=".8"/>
@@ -822,7 +830,12 @@ const DEFEND=[
 {id:'zone',en:'Zone defence',ru:'Зонная игра',p:[[27,29],[67,26],[50,44.500],[31,57],[69,57]],x:[[24,16],[80,13],[50,27],[19,54],[81,53]],a:[],
  z:['M45 3.500Q44 24 41 38','M55 3.500Q56 24 59 38','M37.500 48Q36 38.500 43 38H57Q64 38.500 62.500 48','M3 47Q20 42 37.500 48','M97 47Q80 42 62.500 48','M37.500 48Q36 60 38.500 72','M62.500 48Q64 60 61.500 72']},
 {id:'puck',en:'Puck swarm',ru:'Все на шайбу',p:[[28,18],[66,18],[47,29],[72,41],[52,44]],x:[[22,45]],puck:[29.500,48],
- a:[['move',0,[27.500,35]],['move',1,[53,28]],['move',2,[34,40]],['move',3,[59,42.500]],['move',4,[36,47]]]}].map(t=>({...t,def:true}));
+ a:[['move',0,[27.500,35]],['move',1,[53,28]],['move',2,[34,40]],['move',3,[59,42.500]],['move',4,[36,47]]]},
+{id:'diamond',en:'Diamond',ru:'Ромб',p:[[50,24],[34,38],[66,38],[50,50],[20,26]],x:[[22,12],[76,12],[50,14],[27,41],[74,43]],a:[]},
+{id:'trap',en:'Corner trap',ru:'Ловушка в углу',p:[[27,45],[31,56],[22,36],[50,40],[62,47]],x:[[16,50],[38,28],[72,26],[56,18],[80,44]],puck:[13.500,54],
+ a:[['move',0,[19,50]],['move',1,[20,55]],['move',2,[17,45]]]},
+{id:'tri2',en:'Triangle and two',ru:'Треугольник и двое',p:[[50,36],[37,52],[63,52],[25,15],[75,15]],x:[[22,28],[78,28],[50,20],[34,44],[68,44]],a:[]},
+{id:'wall',en:'Wall at the blue line',ru:'Стенка у синей',p:[[23,22],[50,22],[77,22],[40,45],[60,45]],x:[[18,10],[50,9],[84,10],[30,36],[70,36]],a:[]}].map(t=>({...t,def:true}));
 const ARROW={shot:'#d9252f',pass:'#12468f',both:'#12468f',move:'#e56a00'};
 function tacticSvg(t,fill,edge){
  const R=4.6,line=([kind,from,to])=>{const A=typeof from==='number'?t.p[from]:from,B=typeof to==='number'?t.p[to]:to,dx=B[0]-A[0],dy=B[1]-A[1],n=Math.hypot(dx,dy),ux=dx/n,uy=dy/n,
@@ -844,7 +857,24 @@ const NEUTRAL=[
 ['2-3',[[25,27],[49,27],[16,50],[37,46],[58,50]]],
 ['3-2',[[37,20],[20,30],[54,30],[28,48],[46,48]]],
 ['1-4',[[37,63],[13,75.500],[29,75.500],[45,75.500],[61,75.500]]],
-['0-5',[[11,74],[24,74],[37,74],[50,74],[63,74]]]].map(([name,p])=>({id:name,en:name,ru:name,p}));
+['0-5',[[11,74],[24,74],[37,74],[50,74],[63,74]]],
+['2-1-2',[[24,40],[50,40],[37,60],[22,82],[52,82]]],
+['2-2-1',[[26,34],[48,34],[20,60],[54,60],[37,86]]],
+['3-1-1',[[17,26],[37,22],[57,26],[37,52],[37,86]]],
+['4-1',[[12,26],[28,22],[46,22],[62,26],[37,66]]],
+['1-1-3',[[37,52],[37,70],[14,90],[37,92],[60,90]]]].map(([name,p])=>({id:name,en:name,ru:name,p}));
+/* power play and penalty kill: one tactic for each. The power play is drawn in the attacking half (they are five, the opponents four),
+   the penalty kill in our half (we are four, they are five). A club that has chosen none plays the usual way */
+const POWERPLAY=[
+{id:'umb',en:'Umbrella',ru:'Зонтик',p:[[24,57],[50,52],[76,57],[36,25],[64,25]],x:[[38,38],[62,38],[40,49],[60,49]],a:[['pass',0,1],['pass',1,2],['shot',1,[50,23]]]},
+{id:'p131',en:'1-3-1',ru:'1-3-1',p:[[50,24],[20,43],[50,43],[80,43],[50,62]],x:[[34,33],[66,33],[35,53],[65,53]],a:[['pass',4,2],['pass',2,0],['shot',0,[50,22]]]},
+{id:'over',en:'Overload',ru:'Перегруз',p:[[15,30],[14,53],[34,41],[31,62],[82,36]],x:[[26,36],[40,51],[23,57],[58,41]],a:[['pass',2,4],['shot',4,[56,21]]]},
+{id:'sides',en:'Both sides',ru:'Две стороны',p:[[18,31],[22,53],[82,31],[78,53],[50,35]],x:[[40,41],[62,41],[44,54],[58,54]],a:[['pass',0,4],['pass',2,4],['shot',4,[50,22]]]}];
+const PENKILL=[
+{id:'box',en:'Square box',ru:'Коробка',p:[[38,36],[62,36],[38,50],[62,50]],x:[[20,16],[50,12],[80,16],[18,47],[82,47]],a:[]},
+{id:'dia',en:'Diamond',ru:'Ромб',p:[[50,32],[34,42],[66,42],[50,52]],x:[[20,16],[50,12],[80,16],[18,47],[82,47]],a:[]},
+{id:'press',en:'Aggressive press',ru:'Агрессивный прессинг',p:[[21,44],[28,53],[50,34],[64,49]],x:[[16,46],[38,26],[58,22],[78,34],[70,50]],puck:[12.500,50],a:[['move',0,[16,48]],['move',1,[18,52]]]},
+{id:'tri1',en:'Triangle and one',ru:'Треугольник и один',p:[[50,40],[36,54],[64,54],[40,22]],x:[[20,14],[50,12],[80,14],[18,47],[82,47]],a:[['move',3,[27,17]]]}].map(t=>({...t,def:true}));
 function formationSvg(t,fill,edge){
  const R=5;
  return `<svg viewBox="0 0 74 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -857,7 +887,7 @@ function formationSvg(t,fill,edge){
  <circle cx="37" cy="60" r="10" fill="none" stroke="#1f6fd1" stroke-width=".9"/>
  ${t.p.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${R+.8}" fill="#0b1f3a"/><circle cx="${x}" cy="${y}" r="${R}" fill="${edge}"/><circle cx="${x}" cy="${y}" r="${R-1.6}" fill="${fill}"/>`).join('')}</svg>`;}
 /* training: every coach has two cells, a session lasts 8 hours.
-   A session adds 0.30, 0.15 or 0.10 by age; the hundredths are shown only in training and friendlies, everywhere else the rating is the whole number.
+   A session adds 0.40, 0.30 or 0.20 by age; the hundredths are shown only in training and friendlies, everywhere else the rating is the whole number.
    Saved in the club: slots {coach:[{n,end}|null,…]}, gain {number:{r,pp,pk}} in hundredths (cents: true once converted from the old sessions of 0.20) */
 const TRAIN_MS=8*3600*1000,BOOST_MS=2*3600*1000,TOP=99;
 const STAT={cf:'r',cd:'r',cg:'r',cpp:'pp',cpk:'pk',cfit:'form'};
@@ -1210,7 +1240,9 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'1.b',ru:['Анимация паков снова работает: пак открывается с анимацией, а игроки появляются по одному.','Реклама в тренировках: за просмотр видео теперь честно снимаются 2 часа, и сервер это запоминает.','Puck Coins списываются сразу, а не с задержкой.','Кнопки в персонале (массаж, психолог и другие) срабатывают сразу: «Готово» не ждёт ответа сервера.','Предметы из сумки (+1 к рейтингу и другие) снова применяются в любом слоте клуба.','Рынок: во вкладке «Список трансферов» теперь видны сделки всех менеджеров лиги, кого купили и кого продали.','В составе теперь можно держать до 36 игроков.','Рынок: длинные названия вкладок переносятся на вторую строку и помещаются в кнопки.'],
+const NEWS=[{v:'1.c',ru:['Новые тактики нападения: Карусель вдоль борта, Игра из-за ворот, Треугольник у ворот и Диагональ, каждая со схемой.','Новые тактики обороны: Ромб, Ловушка в углу, Треугольник и двое, Стенка у синей.','Новые построения средней зоны: 2-1-2, 2-2-1, 3-1-1, 4-1 и 1-1-3.','Две новые вкладки: «Большинство» (Зонтик, 1-3-1, Перегруз, Две стороны) и «Меньшинство» (Коробка, Ромб, Агрессивный прессинг, Треугольник и один). Выбор необязателен: если ничего не выбрано, играют как обычно. Нажмите на выбранную тактику ещё раз, чтобы снять её.','Все новые тактики влияют на ход матча и работают на сервере. Боты пока играют старыми тактиками.','Тактическая трансляция: игроки встают по новым схемам нападения, обороны и средней зоны, а в большинстве и меньшинстве играют по выбранной схеме.','Бонус к рейтингу от тренировок по возрасту: до 23 лет +0,40, 24–29 лет +0,30, 30 и старше +0,20.'],
+ en:['New attack tactics: Cycle along the boards, Play from behind the net, Triangle at the net and Diagonal pass, each with a diagram.','New defence tactics: Diamond, Corner trap, Triangle and two, Wall at the blue line.','New neutral-zone formations: 2-1-2, 2-2-1, 3-1-1, 4-1 and 1-1-3.','Two new tabs: “Power play” (Umbrella, 1-3-1, Overload, Both sides) and “Penalty kill” (Square box, Diamond, Aggressive press, Triangle and one). Choosing is optional: with nothing picked you play as usual. Tap a chosen tactic again to clear it.','All new tactics affect the match and work on the server. Bots still play the old tactics for now.','Tactical broadcast: players line up in the new attack, defence and neutral-zone schemes, and play the chosen scheme on the power play and penalty kill.','Training rating bonus by age: up to 23 +0.40, 24–29 +0.30, 30 and older +0.20.']},
+{v:'1.b',ru:['Анимация паков снова работает: пак открывается с анимацией, а игроки появляются по одному.','Реклама в тренировках: за просмотр видео теперь честно снимаются 2 часа, и сервер это запоминает.','Puck Coins списываются сразу, а не с задержкой.','Кнопки в персонале (массаж, психолог и другие) срабатывают сразу: «Готово» не ждёт ответа сервера.','Предметы из сумки (+1 к рейтингу и другие) снова применяются в любом слоте клуба.','Рынок: во вкладке «Список трансферов» теперь видны сделки всех менеджеров лиги, кого купили и кого продали.','В составе теперь можно держать до 36 игроков.','Рынок: длинные названия вкладок переносятся на вторую строку и помещаются в кнопки.'],
  en:['Pack animation is back: a pack opens with the show and the players appear one by one.','Videos in training: watching one now really takes 2 hours off, and the server remembers it.','Puck Coins are taken at once, with no delay.','Staff buttons (massage, psychologist and others) react at once: “Done” no longer waits for the server.','Items from the bag (+1 rating and others) work again in any club slot.','Market: the “Transfers” tab now shows the deals of every manager in the league: who signed and who sold.','A squad can now have up to 36 players.','Market: long tab names go onto a second line and fit their buttons.']},
 {v:'1.a',ru:['Товарищеские матчи: нельзя играть с командой, с которой у вас следующий матч тура.','Товарищеские матчи: с каждой командой можно сыграть только один матч за тур.','Рынок: новая вкладка «Продать игроков». В ней весь ваш состав, игрока можно выбрать и выставить на продажу.','Игроки, которых нельзя продать: с травмой или дисквалификацией.','Новый игрок (купленный или выпавший из пака) приходит в команду с формой 100 и моралью 100.','Магазин: вкладка «Промокод». Введите код и получите монеты или предметы. Один код можно использовать один раз.','Вратарь теперь влияет на победу так же, как остальные игроки. Это касается матчей, сыгранных с 4 декабря 2026 года.','Цена игрока при продаже и в предложении другой команде выбирается ползунком: тяните влево и вправо вместо плюса и минуса.','У предметов в сумке появился значок «i»: нажмите, и увидите, что делает предмет.','Весь список обновлений теперь в разделе «Новости».'],
  en:['Friendlies: you cannot play the team you face in your next league match.','Friendlies: only one match with each team per match day.','Market: a new tab, “Sell players”. It shows your whole squad; pick a player to put him on sale.','Players who cannot be sold: those who are injured or suspended.','A new player (bought or from a pack) joins the team with form 100 and morale 100.','Shop: a “Promo code” tab. Type a code to get coins or items. A code can be used once.','The goalie now affects the result like any other player. This applies to matches played from 4 December 2026.','The price of a player you sell, or offer to another team, is chosen with a slider: drag left and right instead of plus and minus.','Items in the bag have an “i” mark: tap it to see what the item does.','The whole list of updates is now in the News section.']}];
@@ -1360,13 +1392,15 @@ function buyPlayer(c,n,from){const p=offers(c,from).find(q=>q.num===n);if(!p)ret
  clubMarket(c);return p;}
 let squadSig='';
 /* tactics has three zones */
-const ZONES=['attack','neutral','defence'];let zone='attack';
-const ZONE={en:{attack:'Offence',neutral:'Neutral zone',defence:'Defence'},ru:{attack:'Нападение',neutral:'Средняя зона',defence:'Защита'}};
+const ZONES=['attack','neutral','defence','ppt','pkt'],TAC_BASE={attack:5,neutral:6,defence:5};let zone='attack';/* the first three are always chosen; power play and penalty kill are optional: nothing chosen = the usual way */
+const ZONE={en:{attack:'Offence',neutral:'Neutral zone',defence:'Defence',ppt:'Power play',pkt:'Penalty kill'},ru:{attack:'Нападение',neutral:'Средняя зона',defence:'Защита',ppt:'Большинство',pkt:'Меньшинство'}};
 const TAC={en:{chosen:'Selected',attack:'Attacking tactics',neutral:'Neutral zone tactics',defence:'Defensive tactics'},ru:{chosen:'Выбрана',attack:'Тактики нападения',neutral:'Тактики средней зоны',defence:'Тактики защиты'}};
 /* zones that already have tactics; each club keeps one choice per zone under the zone's name */
-const PLAYS={attack:{list:ATTACK,draw:tacticSvg,num:true},neutral:{list:NEUTRAL,draw:formationSvg},defence:{list:DEFEND,draw:tacticSvg,num:true}};
+const PLAYS={attack:{list:ATTACK,draw:tacticSvg,num:true},neutral:{list:NEUTRAL,draw:formationSvg},defence:{list:DEFEND,draw:tacticSvg,num:true},ppt:{list:POWERPLAY,draw:tacticSvg,num:true,opt:true},pkt:{list:PENKILL,draw:tacticSvg,num:true,opt:true}};
+/* the tactics chosen for the bots of old leagues come from the old lists only: a match played before never changes */
+const CHOSEN=['attack','neutral','defence'],oldList=z=>PLAYS[z].list.slice(0,TAC_BASE[z]||PLAYS[z].list.length);
 /* no club plays without tactics: a new one gets a random choice in every zone */
-function ensureTactics(c){let added=false;for(const z of ZONES){const list=PLAYS[z].list;if(!list.some(t=>t.id===c[z])){c[z]=list[Math.floor(Math.random()*list.length)].id;added=true;}}return added;}
+function ensureTactics(c){let added=false;for(const z of CHOSEN){const list=oldList(z);if(!PLAYS[z].list.some(t=>t.id===c[z])){c[z]=list[Math.floor(Math.random()*list.length)].id;added=true;}}return added;}
 function paintTactics(){const box=$('caTac'),c=clubs[slot],z=PLAYS[zone];box.hidden=!(view==='squad'&&sub==='tactics'&&z&&c);if(box.hidden)return;
  const x=TAC[lang],[a,b]=COLS[c.col];box.className=zone;box.setAttribute('aria-label',x[zone]);box.setAttribute('role','group');
  box.innerHTML=z.list.map((t,i)=>{const on=c[zone]===t.id;return `<button data-tac="${t.id}" aria-pressed="${on}"><span class="pic">${z.draw(t,a,b)}</span><b>${z.num?i+1+'. ':''}${t[lang]}</b>${on?`<i>✓ ${x.chosen}</i>`:''}</button>`;}).join('');}
@@ -1662,7 +1696,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(b.dataset.tpick!==undefined){pickTrain(clubs[slot],b.dataset.tpick);return;}
  if(b.dataset.act==='trainX'){closeTrain();return;}
  if(b.dataset.info){info=b.dataset.info;$('toast').hidden=true;paintInfo();$('caInfo').querySelector('.inX').focus({preventScroll:true});return;}
- if(b.dataset.tac){if(srvOn(clubs[slot]))srvDo(slot,'tactic',{zone,id:b.dataset.tac},1).then(()=>paintTactics());clubs[slot][zone]=b.dataset.tac;saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
+ if(b.dataset.tac){const pick=PLAYS[zone].opt&&clubs[slot][zone]===b.dataset.tac?'':b.dataset.tac;if(srvOn(clubs[slot]))srvDo(slot,'tactic',{zone,id:pick},1).then(()=>paintTactics());if(pick)clubs[slot][zone]=pick;else delete clubs[slot][zone];saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
  if(b.dataset.zone){zone=b.dataset.zone;$('toast').hidden=true;paintZones();$('caZones').querySelector(`[data-zone="${zone}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sub){sub=b.dataset.sub;$('toast').hidden=true;paintClub();$('caSquad').scrollTop=0;$('caTabs').querySelector(`[data-sub="${sub}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sort){setSort(b.dataset.sort);return;}
@@ -2068,23 +2102,36 @@ const GAP_TOP=14,OPEN_UP=.058,OPEN_DOWN=.09,COUNTER_K=.18,NEW_CEIL=15,SPEC_CEIL=
 const GOAL_FROM=Date.UTC(2026,11,4,12),GK_NEW=.2;
 const HOME=.04,GOALIE_DAY=3,CHASE=.05,EASE=[.82,.65],PULLED=[2.2,3.5],FIT_K=.25,FIT_TOP=1.5;
 /* rough tactics bring more penalties (per cent per minute), and the attack changes how many shots are taken */
-const TAC_PEN={defence:{man:.4,two:.7,puck:1.2,zone:-.5},neutral:{'3-2':.5,'2-3':.25,'1-4':-.2,'0-5':-.3}};
-const TAC_SHOTS={shoot:1.2,pass:.82,net:1.06},DMEN_GOAL=7.5;
+const TAC_PEN={defence:{man:.4,two:.7,puck:1.2,zone:-.5,diamond:-.1,trap:.2,tri2:-.2,wall:.15},neutral:{'3-2':.5,'2-3':.25,'1-4':-.2,'0-5':-.3,'2-2-1':.25,'3-1-1':.45,'4-1':.7,'1-1-3':-.2},pkt:{press:.3,box:-.1},ppt:{over:.1}};
+const TAC_SHOTS={shoot:1.2,pass:.82,net:1.06,cycle:.88,behind:.95,tri:1.1,diag:.9},DMEN_GOAL=7.5;
 /* legs in the third period by age */
 const ageLegs=age=>age>=35?-1.2:age>=32?-.6:age<=20?.4:0;
 /* how strongly the situation ratings move the special chances, and the usual gap between the units in equal teams */
 const SPEC_K=.045,PP_OFF=1.4,OT_OFF=0,SO_K=.9,SO_OFF=2.3;
 /* how open a tactic makes the game: its number is added to the chance of scoring AND of conceding */
-const TAC_PCT={attack:{shoot:0,pass:.45,dmen:0,blue:.45,net:1.05},neutral:{'1-3-1':-.45,'1-2-2':-.45,'2-3':.9,'3-2':1.575,'1-4':-.9,'0-5':-1.05},defence:{man:0,dice:-.45,two:.45,zone:0,puck:1.125}};
+const TAC_PCT={attack:{shoot:0,pass:.45,dmen:0,blue:.45,net:1.05,cycle:.15,behind:.3,tri:.6,diag:.75},neutral:{'1-3-1':-.45,'1-2-2':-.45,'2-3':.9,'3-2':1.575,'1-4':-.9,'0-5':-1.05,'2-1-2':.15,'2-2-1':.5,'3-1-1':1.2,'4-1':2,'1-1-3':-.8},defence:{man:0,dice:-.45,two:.45,zone:0,puck:1.125,diamond:-.3,trap:-.15,tri2:-.45,wall:.15}};
 const tacSum=t=>Object.keys(TAC_PCT).reduce((s,z)=>s+(TAC_PCT[z][t?.[z]]||0),0);
 /* tactics against tactics, in 5x5. My attack against his defence: +1 it works, -1 it is read.
    Every attack beats two defences and loses to two, so none is the best one */
-const ATT_VS={shoot:{man:-1,dice:1,two:1,zone:0,puck:-1},pass:{man:0,dice:-1,two:1,zone:-1,puck:1},dmen:{man:-1,dice:1,two:0,zone:-1,puck:1},
- blue:{man:1,dice:0,two:-1,zone:1,puck:-1},net:{man:1,dice:-1,two:-1,zone:1,puck:0}};
+const ATT_VS={shoot:{man:-1,dice:1,two:1,zone:0,puck:-1,diamond:1,trap:1,tri2:-1,wall:-1},
+ pass:{man:0,dice:-1,two:1,zone:-1,puck:1,diamond:-1,trap:-1,tri2:0,wall:1},
+ dmen:{man:-1,dice:1,two:0,zone:-1,puck:1,diamond:-1,trap:1,tri2:1,wall:-1},
+ blue:{man:1,dice:0,two:-1,zone:1,puck:-1,diamond:1,trap:-1,tri2:1,wall:-1},
+ net:{man:1,dice:-1,two:-1,zone:1,puck:0,diamond:-1,trap:1,tri2:-1,wall:1},
+ cycle:{man:1,dice:-1,two:-1,zone:1,puck:-1,diamond:1,trap:-1,tri2:1,wall:0},
+ behind:{man:-1,dice:1,two:1,zone:1,puck:1,diamond:-1,trap:-1,tri2:-1,wall:1},
+ tri:{man:1,dice:-1,two:1,zone:-1,puck:-1,diamond:-1,trap:0,tri2:1,wall:1},
+ diag:{man:-1,dice:1,two:-1,zone:1,puck:1,diamond:1,trap:1,tri2:-1,wall:-1}};
 /* the neutral zone: each formation beats two others */
-const NEU_BEATS={'3-2':['2-3','1-3-1'],'2-3':['1-3-1','1-2-2'],'1-3-1':['1-2-2','1-4'],'1-2-2':['1-4','0-5'],'1-4':['0-5','3-2'],'0-5':['3-2','2-3']};
+/* the six old formations keep their old pairs; the new ones are placed beside them (what an old match was played with never changes) */
+const NEU_BEATS={'3-2':['2-3','1-3-1','2-2-1'],'2-3':['1-3-1','1-2-2','2-1-2'],'1-3-1':['1-2-2','1-4','2-1-2','1-1-3'],'1-2-2':['1-4','0-5','1-1-3'],'1-4':['0-5','3-2','2-2-1','3-1-1','4-1'],'0-5':['3-2','2-3','3-1-1','4-1'],
+ '2-1-2':['1-4','0-5','3-1-1','1-1-3'],'2-2-1':['1-3-1','1-2-2','2-1-2','4-1'],'3-1-1':['2-3','1-3-1','2-2-1','1-1-3'],'4-1':['1-3-1','1-2-2','2-1-2','3-1-1'],'1-1-3':['3-2','2-3','2-2-1','4-1']};
 const neutralEdge=(a,b)=>NEU_BEATS[a]?.includes(b)?1:NEU_BEATS[b]?.includes(a)?-1:0;
 const ATT_EDGE=.5,NEU_EDGE=.4;
+/* power play against penalty kill (tactics chosen by the manager; nothing chosen = the usual way, every number below is then 1) */
+const PP_OWN={umb:1.04,p131:1,over:1.07,sides:.97},PP_RISK={umb:1,p131:.95,over:1.35,sides:.8},PK_ALLOW={box:.9,dia:.95,press:1.08,tri1:.94},PK_SH={box:.7,dia:1,press:1.6,tri1:1.1};
+const PPK_VS={umb:{box:1,dia:-1,press:-1,tri1:1},p131:{box:-1,dia:1,press:1,tri1:-1},over:{box:1,dia:1,press:-1,tri1:-1},sides:{box:-1,dia:-1,press:1,tri1:1}},PPK_EDGE=.06;
+const ppkMul=(X,Y,me,him)=>me>him?(PP_OWN[X.ppt]||1)*(PK_ALLOW[Y.pkt]||1)*(1+PPK_EDGE*(PPK_VS[X.ppt]?.[Y.pkt]||0)):me<him?(PK_SH[X.pkt]||1)*(PP_RISK[Y.ppt]||1):1;
 const counterEdge=(A,B)=>ATT_EDGE*(ATT_VS[A?.attack]?.[B?.defence]||0)+NEU_EDGE*neutralEdge(A?.neutral,B?.neutral);
 /* ---- the people: condition and position ---- */
 const HOLE=45,FORM_COST=8,MORALE_MID=70,MORALE_PT=.05,TIRE=[1,1.25,1.5];
@@ -2134,11 +2181,11 @@ function goalChance(me,him,T,s,A,B,q=0,old=false){const X=T[s],Y=T[1-s],stop=(u,
   const gap=GAP_TOP*Math.tanh((d+tacFit(X.tac,A))/GAP_TOP);
   return clamp(k.goal*openness(tacSum(X.tac)+tacSum(Y.tac))*Math.exp(k.rate*gap)*(1+COUNTER_K*counterEdge(X.tac,Y.tac)),GOAL_FLOOR,NEW_CEIL);}
  const base=specialChance(me,him,k.special),d=A.att[q]-stop(B,Y.gv[q],gk??.3),off=me>him?PP_OFF:me<him?-PP_OFF:OT_OFF,v=base*clamp(Math.exp(SPEC_K*(d-off)),.55,1.8);
- return old?v:Math.min(SPEC_CEIL,v*Math.sqrt(openness(tacSum(X.tac)+tacSum(Y.tac))));}
+ return old?v:Math.min(SPEC_CEIL,v*Math.sqrt(openness(tacSum(X.tac)+tacSum(Y.tac)))*ppkMul(X.tac,Y.tac,me,him));}
 /* the stronger side takes fewer penalties; low morale, tired legs and rough tactics bring more */
 const penChance=(T,s,old=false)=>{const k=old?OLD:NEW,gap=T[s].rating-T[1-s].rating,mood=MORALE_MID-T[s].morale,legs=100-T[s].form;
  if(old)return clamp(k.pen-k.ratePen*gap+mood*.03+legs*.02,3,22);
- return clamp(k.pen-k.ratePen*gap+mood*.02+legs*.015+(TAC_PEN.defence[T[s].tac.defence]||0)+(TAC_PEN.neutral[T[s].tac.neutral]||0),2,13);};
+ return clamp(k.pen-k.ratePen*gap+mood*.02+legs*.015+(TAC_PEN.defence[T[s].tac.defence]||0)+(TAC_PEN.neutral[T[s].tac.neutral]||0)+(TAC_PEN.pkt[T[s].tac.pkt]||0)+(TAC_PEN.ppt[T[s].tac.ppt]||0),2,13);};
 const shootChance=(p,k,q=2)=>clamp(SHOT_IN+SO_K*((p?value(p,'so',null,q):HOLE)-(k?value(k,'so',null,q):HOLE)-SO_OFF),22,78);
 /* injuries and match penalties: chances per team in one match, and how many matches a player then misses (chances in per cent) */
 const INJURY=.09,INJURY_GOALIE=.05,EJECT=.004,MAJOR=5;
@@ -2275,7 +2322,7 @@ function snapSide(snap,roster){const people=[];for(const q of roster){const v=sn
 function plainSide(roster,tac,seed){const set=fillLines(roster,p=>p.rating),on=new Set(Object.values(set));
  return {tac:tac||{},s:set,people:roster.filter(p=>on.has(p.num)).map(p=>athlete(p,rivalSubs(seed,p))),gk:null};}
 const withGoalie=side=>{side.gk=side.gk||side.people.find(p=>p.num===side.s.G)||null;return side;};
-const myTactics=c=>({attack:c.attack,neutral:c.neutral,defence:c.defence});
+const myTactics=c=>({attack:c.attack,neutral:c.neutral,defence:c.defence,...c.ppt&&{ppt:c.ppt},...c.pkt&&{pkt:c.pkt}});
 /* the team's strength as it would play now, a whole number */
 const sideRating=side=>Math.round(prepare(side).rating);
 /* shown: for a number on the screen, so without the massage */
@@ -2333,7 +2380,7 @@ function buildTeams(c,n,seed){if(c.net)return netTeams(c);
   const list=distinct(makeSquad('rival:'+i+':'+seed,c.rule94?fairRoster('rival:'+i+':'+seed):ROSTER),used,i+':'+seed);
   return {name:{en:club,ru:club},crest,str,roster:c.rule94?list:spread(list,str,i+':'+seed)};});}
 /* the tactics a rival club plays with, the same ones the analyst reports */
-function botTactics(S,id){if(S.net)return netSide(S,id,S.played).tac;const rnd=seeded(`tactics:${S.botSeed||S.seed}:${id}`),tac={};for(const z of ZONES){const list=PLAYS[z].list;tac[z]=list[Math.floor(rnd()*list.length)].id;}return tac;}
+function botTactics(S,id){if(S.net)return netSide(S,id,S.played).tac;const rnd=seeded(`tactics:${S.botSeed||S.seed}:${id}`),tac={};for(const z of CHOSEN){const list=oldList(z);tac[z]=list[Math.floor(rnd()*list.length)].id;}return tac;}
 /* a rival squad on a date: without those who left or were bought away, with those signed before it */
 const squadAt=(S,id,when)=>S.net?S.teams[id].now||S.teams[id].roster:(S.teams[id].all||S.teams[id].roster).filter(p=>!(p.from>=when)&&!(p.left<when)&&!S.taken?.some(q=>q.team===id&&q.num===p.num&&q.at<when));
 const gameMemo=new Map();
@@ -2704,7 +2751,7 @@ function sideline(c,S,r){const g=myGame(S,r),sheet=g?.result?.sheet();if(!sheet)
   if(!o[list].includes(n))o[list].push(n);o.terms[list][n]={g:q.g,from:at};delete o.care[list==='injured'?'doctor':'lawyer'][n];}
  serveTerms(c,o);}
 /* ---- ratings grow in hundredths, and the young learn faster ---- */
-const ageStep=age=>age<=23?30:age<=29?15:10;
+const ageStep=age=>age<=23?40:age<=29?30:20;
 const statExact=(c,p,k)=>exact(c,p,k);
 /* adds to one of the three ratings, never past 99; returns what was really added, in hundredths */
 function addGain(c,p,k,amount){const t=trainOf(c),from=k==='r'?p.base:subRatings(p.sid||`${slot}:${c.name}:${p.name.en}`,p.base)[k],g=t.gain[p.num]||(t.gain[p.num]={}),had=g[k]||0,add=Math.max(0,Math.min(amount,(TOP-from)*100-had));
@@ -2755,7 +2802,7 @@ function analystCollect(c){const a=analystOf(c);if(!a.job||!ended(a.job.end))ret
 /* the rival side: ratings, lines and a chosen tactic in every zone */
 function rivalSide(S,id){const t=S.net?{...S.teams[id],roster:squadAt(S,id)}:S.teams[id],subs=new Map(t.roster.map(p=>[p.num,S.net?rivalSubs(S.seed,p):subRatings(`rival:${S.seed}:${p.name.en}`,p.rating)])),
  lines=S.net?netSide(S,id,S.played).s:fillLines(t.roster,(p,g)=>g==='l'?p.rating:subs.get(p.num)[g]),ids=botTactics(S,id),tac={};
- for(const z of ZONES)tac[z]=PLAYS[z].list.find(q=>q.id===ids[z]);
+ for(const z of CHOSEN)tac[z]=PLAYS[z].list.find(q=>q.id===ids[z]);
  return {t,subs,lines,tac,by:new Map(t.roster.map(p=>[p.num,p]))};}
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
 function teamNumbers(S,id){const t=S.table.find(q=>q.id===id),sp=S.special[id],dec=(v,n)=>v.toLocaleString(lang,{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -2772,7 +2819,7 @@ function analystReport(c,S,a){const x=AN[lang],id=a.report.foe,R=rivalSide(S,id)
  else if(anTab==='lines'){const g=R.by.get(R.lines.G);
   body=[0,1,2,3].map(i=>{const keys=['LW','C','RW','LD','RD'].map(p=>i+':'+p);return `<div class="anLine"><h4>${x.line(i+1)} · ${Math.round(lineRating(R.by,R.lines,keys,p=>p.rating))}</h4><div>${keys.map(k=>{const p=R.by.get(R.lines[k]);return man(p,p?.rating);}).join('')}</div></div>`;}).join('')+`<div class="anLine"><h4>${x.goalie}</h4><div>${man(g,g?.rating)}</div></div>`;}
  else if(anTab==='spec'){body=[['pp',2,LINE_POS,x.ppn],['pk',3,['F1','F2'],x.pkn]].map(([g,n,spots,title])=>Array.from({length:n},(_,i)=>{const keys=spots.map(p=>g+i+':'+p),rate=p=>R.subs.get(p.num)[g];return `<div class="anLine"><h4>${title(i+1)} · ${Math.round(lineRating(R.by,R.lines,keys,rate))}</h4><div>${keys.map(k=>{const p=R.by.get(R.lines[k]);return man(p,p&&rate(p));}).join('')}</div></div>`;}).join('')).join('');}
- else if(anTab==='tac'){const [f,e]=COLS[tm.crest.col];body=`<div class="anTac">${ZONES.map(z=>`<figure><figcaption>${ZONE[lang][z]}</figcaption><span class="pic">${PLAYS[z].draw(R.tac[z],f,e)}</span><b>${R.tac[z][lang]}</b></figure>`).join('')}</div>`;}
+ else if(anTab==='tac'){const [f,e]=COLS[tm.crest.col];body=`<div class="anTac">${CHOSEN.map(z=>`<figure><figcaption>${ZONE[lang][z]}</figcaption><span class="pic">${PLAYS[z].draw(R.tac[z],f,e)}</span><b>${R.tac[z][lang]}</b></figure>`).join('')}</div>`;}
  else body=`<div class="anList">${[...tm.roster].sort((m,n)=>POS_ORDER.indexOf(m.pos)-POS_ORDER.indexOf(n.pos)||n.rating-m.rating).map(p=>{const s=S.career(id,p.num),sub=R.subs.get(p.num);return `<div${tap('pl',id+':'+p.num)}><i>${P[p.pos]}</i><b>${p.name.en}</b><small>${p.age} · ${NATIONS[p.nat][0]}</small><small>${p.pos==='G'?'':`${s?.g||0} + ${s?.a||0}`}</small><u class="${rcls(p.rating)}">${p.rating}</u><small>${p.pos==='G'?'':`${TR[lang].pp} ${sub.pp} · ${TR[lang].pk} ${sub.pk}`}</small></div>`;}).join('')}</div>`;
  return `<div class="anHead">${teamIcon(S,id)}<div${tap('team',id)}><b>${safe(teamName(S,id))}${teamMgr(S,id)}</b><small>${dayLabel(S,r)} · ${dayText(roundDate(S.from,r))}${old?' · '+x.old:''}</small></div>${formDots(S.table.find(q=>q.id===id).form)}${old||!a.report?`<button class="sGo" data-act="anGo">${x.again}</button>`:''}</div>
   <div class="anTabs">${Object.entries(x.tabs).map(([k,v])=>`<button data-an="${k}" aria-pressed="${k===anTab}">${v}</button>`).join('')}</div><div class="anBody" tabindex="0">${body}</div>`;}
@@ -3166,10 +3213,17 @@ let tcSpeed=1;
 const tcRnd=(a,b)=>a+Math.random()*(b-a),tcClamp=(v,a,b)=>v<a?a:v>b?b:v,tcTime=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 /* a spot given for the side that attacks to the right, turned round for the other one; how far up the ice a side is */
 const tcSide=(s,x,y)=>s?[200-x,100-y]:[x,y],tcProg=(s,x)=>s?200-x:x;
-function tcAttack(id,i,s){const p=(ATTACK.find(t=>t.id===id)||ATTACK[0]).p[i]||[50,48];return tcSide(s,186-(p[1]-14),p[0]);}
+function tcAttack(id,i,s,pp){const p=((pp?POWERPLAY:ATTACK).find(t=>t.id===id)||(pp?POWERPLAY:ATTACK)[0]).p[i]||[50,48];return tcSide(s,186-(p[1]-14),p[0]);}
 /* "two on one" draws only the pair, the other three guard the front of the net */
-function tcDefend(id,i,s){const t=DEFEND.find(t=>t.id===id)||DEFEND[0],p=t.p.concat(id==='two'?[[50,45],[68,30],[64,52]]:[])[i]||[50,32];return tcSide(s,14+(60-p[1]),p[0]);}
+function tcDefend(id,i,s,pk){const L=pk?PENKILL:DEFEND,t=L.find(t=>t.id===id)||L[0],p=t.p.concat(id==='two'?[[50,45],[68,30],[64,52]]:[])[i]||[50,32];return tcSide(s,14+(60-p[1]),p[0]);}
 function tcNeutral(id,i,s){const p=(NEUTRAL.find(t=>t.id===id)||NEUTRAL[0]).p[i]||[37,40];return tcSide(s,(120-p[1])/120*200,p[0]/74*100);}
+/* a side a man up or a man down plays its special-teams scheme, if the manager chose one: 'pp' power play, 'pk' penalty kill */
+function tcSpecial(s){const ice=tcIceNow(),t=live.tc.tac[s]||{};return ice[s]>ice[1-s]&&t.ppt?'pp':ice[s]<ice[1-s]&&t.pkt?'pk':null;}
+const tcAtkId=s=>{const t=live.tc.tac[s];return tcSpecial(s)==='pp'?t.ppt:t.attack;};
+/* who shoots, and in what order the puck is passed, in every attack scheme */
+const TC_PLAYS={pass:{from:[4],chain:[0,1,2,3,4]},dmen:{from:[3,4],chain:[0,3,1,4,2,3]},blue:{from:[0],chain:[0,1,0,2,0,3,0,4]},net:{from:[0,1,2],chain:[3,0,4,1,2]},
+ cycle:{from:[2,1],chain:[0,1,2,0,1,3]},behind:{from:[1,2],chain:[0,1,0,2,3,4]},tri:{from:[1,2],chain:[0,1,2,0,3]},diag:{from:[1,2],chain:[0,1,2,3,1]},
+ umb:{from:[1,3,4],chain:[0,1,2,1,3,4]},p131:{from:[0,2],chain:[4,2,0,2,1,3]},over:{from:[4,2],chain:[2,4,0,1,2,3]},sides:{from:[4,0,2],chain:[0,4,2,4,1,3]}};
 const tcFar=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 /* the tactics of both teams on the day of the match */
 function tcTactics(c,S,key,ids){const [a,i]=key.split(':'),used=S.net&&a!=='f'&&S.results[+a]?.[+i]?.used;if(used)return used.map(x=>x.tac);
@@ -3287,7 +3341,7 @@ function tcTarget(p,R,q){const T=live.tc,s=p.s,a=T.side,adv=tcProg(a,T.puck[0]),
  /* a breakaway: straight at the goal, timed to the shot, never slowing to a stop */
  if(carrier&&T.rush===p.i){const aim=tcSide(s,170,50+(p.y>50?4:-4)*(s?-1:1)),d=tcFar([p.x,p.y],aim);return {to:aim,v:tcClamp(d/Math.max(.6,R-.6),4,19),direct:true};}
  if(s===a){
-  if(zone){to=tcAttack(T.tac[s].attack,p.i,s);const spot=to;if(carrier){to=[to[0]+Math.cos(T.anim*.5+p.i)*7,to[1]+Math.sin(T.anim*.7+p.i)*10];v=8;if(due)v=10;
+  if(zone){const sp=tcSpecial(s);to=tcAttack(sp==='pp'?T.tac[s].ppt:T.tac[s].attack,p.i,s,sp==='pp');const spot=to;if(carrier){to=[to[0]+Math.cos(T.anim*.5+p.i)*7,to[1]+Math.sin(T.anim*.7+p.i)*10];v=8;if(due)v=10;
     /* with the puck he stays outside the front of the net until he is ready to shoot */
     if(!(due&&R<=1.6)&&(tcDanger(s,...to)||tcDanger(s,p.x,p.y)))to=[to[0],(tcDanger(s,p.x,p.y)?p.y:spot[1])<50?17:83];}}
   else if(carrier){
@@ -3296,12 +3350,12 @@ function tcTarget(p,R,q){const T=live.tc,s=p.s,a=T.side,adv=tcProg(a,T.puck[0]),
    if(!due||!q.away){const last=Math.max(...tcSkaters(1-a).map(o=>tcProg(a,o.x)));to=tcSide(s,Math.max(tcProg(s,p.x),Math.min(tcProg(s,to[0]),last-6)),tcSide(s,...to)[1]);}}
   else{const o=[[24,-8],[16,-30],[16,30],[-22,-18],[-24,18],[6,10]][p.i];to=tcSide(s,tcClamp(adv+o[0],10,172),tcClamp(50+o[1],8,92));v=due?11:8;}}
  else{
-  if(zone){const id=T.tac[s].defence;to=tcDefend(id,p.i,s);const pull=k=>[to[0]+(T.puck[0]-to[0])*k,to[1]+(T.puck[1]-to[1])*k],dir=s?-1:1;
+  if(zone){const sp=tcSpecial(s),id=sp==='pk'?T.tac[s].pkt:T.tac[s].defence;to=tcDefend(id,p.i,s,sp==='pk');const pull=k=>[to[0]+(T.puck[0]-to[0])*k,to[1]+(T.puck[1]-to[1])*k],dir=s?-1:1;
    if(id==='man'){const m=tcMan(a,p.i);if(m.on)to=[m.x-dir*7,m.y+(50-m.y)*.15];}
-   else if(id==='two'){if(p.i<2)to=[T.puck[0]-dir*4,T.puck[1]+(p.i?6:-6)];}
-   else to=pull(id==='puck'?.5:id==='zone'?.18:.08);
+   else if(id==='two'||id==='press'){if(p.i<2)to=[T.puck[0]-dir*4,T.puck[1]+(p.i?6:-6)];}
+   else to=pull(id==='puck'?.5:id==='zone'?.18:id==='trap'?(p.i<3?.3:.1):id==='wall'?.03:.08);
    /* the whole shape slides towards the net or out to the blue line with the puck */
-   if(id!=='man'&&!(id==='two'&&p.i<2))to=[tcSide(s,tcClamp(tcProg(s,to[0])+(tcProg(s,T.puck[0])-44)*.45,18,76),0)[0],to[1]];}
+   if(id!=='man'&&!((id==='two'||id==='press')&&p.i<2))to=[tcSide(s,tcClamp(tcProg(s,to[0])+(tcProg(s,T.puck[0])-44)*(id==='wall'?.12:.45),18,76),0)[0],to[1]];}
   else{const id=T.tac[s].neutral,deep=i=>tcProg(s,tcNeutral(id,i,s)[0]),all=[0,1,2,3,4].map(deep),front=Math.max(...all),back=Math.min(...all),own=tcProg(s,T.puck[0]);
    to=tcNeutral(id,p.i,s);to=[to[0],to[1]+(T.puck[1]-50)*.3];
    /* the puck is coming: the scheme keeps its shape and backs off, its first line level with the puck */
@@ -3334,7 +3388,7 @@ function tcSkate(dt,R,q){const T=live.tc,a=T.side,outside=T.zone!==a&&tcProg(a,T
   if(outside&&!(p.i===T.holder&&clear)&&at>Math.max(TC_ONSIDE,tcProg(a,p.px))){p.x=tcSide(a,Math.max(TC_ONSIDE,tcProg(a,p.px)),0)[0];p.vx=0;}
   if(T.zone===a&&p.i===T.holder&&!T.flight&&at<131&&tcProg(a,p.px)>=131){p.x=tcSide(a,131,0)[0];p.vx=0;}}}
 /* who takes the shot of an attack */
-function tcShooter(s){const id=live.tc.tac[s].attack,from=id==='pass'?[4]:id==='dmen'?[3,4]:id==='blue'?[0]:id==='net'?[0,1,2]:[0,1,2,3,4],on=from.map(i=>tcMan(s,i)).filter(p=>p.on);
+function tcShooter(s){const id=tcAtkId(s),from=TC_PLAYS[id]?.from||[0,1,2,3,4],on=from.map(i=>tcMan(s,i)).filter(p=>p.on);
  return on.length?on[Math.floor(Math.random()*on.length)]:tcSkaters(s)[0];}
 /* how long a shot is in the air, in seconds of play: a hard shot, quick but still seen */
 const tcAir=m=>tcClamp((188-tcProg(m.s,m.x))/110,.35,.8);
@@ -3370,7 +3424,7 @@ function tcThink(R,q){const T=live.tc;
  const zone=T.zone===T.side,keeps=q&&q.s===T.side&&R<28;
  if(!keeps&&Math.random()<(zone?.3:.2)){const m=tcNear(1-T.side,T.puck);if(m&&tcFar([m.x,m.y],T.puck)<24&&!tcLoose(m))tcGive(m);return;}
  const mates=tcSkaters(T.side).filter(p=>p.i!==T.holder&&!tcLoose(p)),at=tcProg(T.side,man.x);if(!mates.length)return;let m=null;
- if(zone){const id=T.tac[T.side].attack,chain={pass:[0,1,2,3,4],dmen:[0,3,1,4,2,3],blue:[0,1,0,2,0,3,0,4],net:[3,0,4,1,2]}[id]||[0,3,1,4,2],ready=mates.filter(p=>tcProg(p.s,p.x)>=130);
+ if(zone){const id=tcAtkId(T.side),chain=TC_PLAYS[id]?.chain||[0,3,1,4,2],ready=mates.filter(p=>tcProg(p.s,p.x)>=130);
   if(chain){T.link=(T.link+1)%chain.length;m=ready.find(p=>p.i===chain[T.link]);}m=m||ready[Math.floor(Math.random()*ready.length)];}
  /* on the way up the ice a pass goes forward or across, never back */
  else{const open=mates.filter(p=>{const x=tcProg(p.s,p.x);return x>=at-2&&x<=TC_ONSIDE;});if(open.length&&Math.random()<.6)m=open[Math.floor(Math.random()*open.length)];}
@@ -4545,7 +4599,7 @@ function homDo(op,a,state){
       spot=sp;pickPlayer(c,v===''?'':String(v));return {club:clean(c)};}
     if(op==='autoLineup'){setLineup(c,autoLineup(c),true);return {club:clean(c)};}
     if(op==='autoSub'){toggleAutoSub(c);return {club:clean(c)};}
-    if(op==='tactic'){const z=a.zone;if(!ZONES.includes(z)||!PLAYS[z].list.some(t=>t.id===a.id))return {err:'bad'};c[z]=a.id;return {club:clean(c)};}
+    if(op==='tactic'){const z=a.zone;if(!ZONES.includes(z))return {err:'bad'};if(a.id===''&&PLAYS[z].opt){delete c[z];return {club:clean(c)};}if(!PLAYS[z].list.some(t=>t.id===a.id))return {err:'bad'};c[z]=a.id;return {club:clean(c)};}
     if(op==='heal'||op==='collectJob'||op==='pickJob'){
       const key=String(a.key||''),[k,n]=key.split(':'),o=officeOf(c);if(String(+n)!==n)return {err:'bad'};
       if(op==='heal'){if(!Object.hasOwn(CARE,k)||!o[CARE[k]].includes(+n))return {err:'bad'};heal(key);return {club:clean(c)};}
