@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612031746"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612032017"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -751,6 +751,11 @@ svg.ic{width:1.1em!important;height:1.1em!important;vertical-align:-.18em;flex:n
 #news[hidden]{display:none}#news header{display:flex;align-items:center;gap:2cqw;padding:1.6cqw 2cqw}#news h2{position:static;transform:none;width:auto;height:auto;inset:auto;margin:0;font-size:3.4cqw;line-height:1.2;text-transform:uppercase}
 #news .back{position:static;flex:none;width:5.6cqw;height:4.6cqw;border:.2cqw solid #57d8f0;border-radius:1cqw;background:#0a1f40;color:#fff;font:800 2.6cqw system-ui;cursor:pointer;padding:0}
 .nwList{flex:1;min-height:0;overflow:auto;padding:.4cqw 3cqw 3cqw;touch-action:pan-y}.nwList article{padding:1.6cqw 2cqw;border:.2cqw solid #5f93bd;border-radius:1.2cqw;background:#0a1f40d9}.nwList h3{margin:0 0 1cqw;text-transform:none;font-size:2.8cqw;color:#ffd23f}.nwList ul{margin:0;padding-left:2.6cqw;display:flex;flex-direction:column;gap:.9cqw}.nwList li{font-size:2cqw;line-height:1.3;color:#e8f6ff}
+
+/* market tabs: a long name goes onto two lines instead of running out of its box */
+#caMkTabs button,.own #caMkTabs button,.own#club.full[data-view=market] #caMkTabs button{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal!important;overflow:hidden;line-height:1.05;padding:0 .6cqw;font-size:1.4cqw!important;word-break:normal;overflow-wrap:normal;flex:1 1 auto!important;min-width:min-content!important}
+#club.full #caMkTabs button,.own#club.full #caMkTabs button{font-size:1.6cqw!important}
+#caMkTabs em{margin-left:.4cqw;padding:0 .5cqw;line-height:1.5}
 #coins{pointer-events:auto!important;padding-left:3.6cqw!important;cursor:pointer;outline-offset:2px}#coins::after{content:"";position:absolute;inset:-.4cqw -1cqw -1.4cqw}#coins i{font-style:normal;background:#2fae4e;color:#fff;border-radius:50%;width:1.9cqw;height:1.9cqw;display:flex;align-items:center;justify-content:center}#coins:focus-visible{outline:3px solid var(--ice)}
 #shTabs{position:absolute;left:2%;right:2%;top:18%;height:9%;display:flex;gap:1cqw}#shTabs button{flex:1;border:.2cqw solid #5f93bd;border-radius:.9cqw;background:#0d2342;font-size:2.3cqw;font-weight:800;text-transform:uppercase}#shTabs button[aria-pressed=true]{background:linear-gradient(#35d0e6,#127c96);border-color:#c9f8ff}
 #shBody{position:absolute;left:2%;right:2%;top:30%;bottom:8%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:1.4cqw}
@@ -1622,9 +1627,9 @@ async function mkSync(i,force){const c=clubs[i];if(!c?.net||c.over!==undefined||
  d.busy=true;d.at=Date.now();let v=null;try{v=await netCall('market_state',{p_id:d.id});}catch(e){d.err='net';}
  d.busy=false;if(!v||v.err){if(v)d.err=v.err;return;}d.err='';
  d.skew=Date.parse(v.now)-Date.now();if(!Number.isFinite(d.skew))d.skew=0;
- const was=d.seen;d.me=v.me;d.listings=Array.isArray(v.listings)?v.listings:[];d.offers=Array.isArray(v.offers)?v.offers:[];d.sold=Array.isArray(v.sold)?v.sold:[];
+ const was=d.seen;d.me=v.me;d.listings=Array.isArray(v.listings)?v.listings:[];d.offers=Array.isArray(v.offers)?v.offers:[];d.sold=Array.isArray(v.sold)?v.sold:[];d.feed=Array.isArray(v.feed)?v.feed:[];
  d.seen=new Map(d.offers.map(o=>[o.id,o.state]));
- const sig=JSON.stringify([d.listings,d.offers,d.sold]),changed=sig!==d.sig;d.sig=sig;
+ const sig=JSON.stringify([d.listings,d.offers,d.sold,d.feed.length&&d.feed[0].id]),changed=sig!==d.sig;d.sig=sig;
  withSlot(i,cl=>{if(srvOn(cl))srvMkApply(i,cl,d);else mkApply(cl,d);if(was)mkNotes(cl,d,was);});
  if(changed&&i===slot&&!$('club').hidden&&!drag){squadSig='';paintClub();}
  mkReconcile(i);}
@@ -1639,7 +1644,7 @@ function mkApply(c,d){const mine=d.me,mk=c.mk||(c.mk={got:[],sold:[]});let ch=fa
 function mkTake(c,s){const mk=c.mk||(c.mk={got:[],sold:[]});if(mk.got.includes(s.id))return null;mk.got.push(s.id);
  const man=mkWho(s.player);if(!man||!mkPrice(s.price)){saveClubs();return null;}
  const num=newNumber(c,man.num),from=mkNameOf(c,s.seller).name,p={...man,num,sid:'mk:'+s.id};
- c.money=cashOf(c)-s.price;c.budget=2;c.bought=[...(c.bought||[]),{...keep(p),num,price:s.price,at:srvNow(),sid:p.sid}];
+ c.money=cashOf(c)-s.price;c.budget=2;c.bought=[...(c.bought||[]),{...keep(p),num,price:s.price,at:srvNow(),sid:p.sid}];fresh100(c,num);
  logTransfer(c,{at:srvNow(),p:{...keep(p),num},price:s.price,from,to:null});saveClubs();squadSig='';return p;}
 /* notes about offers that changed */
 function mkNotes(c,d,was){for(const o of d.offers){const p=mkWho(o.player),n=p?surname(p):'';if(!p)continue;
@@ -1979,7 +1984,7 @@ function pickTrain(c,value){const [k,i]=tspot.split(':'),cells=trainOf(c).slots[
  if(value==='')cells[+i]=null;else if(!cur||cur.n!==+value)cells[+i]={n:+value,end:srvNow()+rushed(c,'t',TRAIN_MS)};
  saveClubs();const key=tspot;paintStaff();tspot=key;closeTrain();}
 /* a finished video takes 2 hours off exactly the session it was started for */
-function boost(r){if(r.id){officeSkip(r);return;}const c=clubs[slot],{key,n}=r,[k,i]=key.split(':'),s=trainOf(c).slots[k][+i];if(!s||s.n!==n||vidsOut(c,k))return;s.end-=BOOST_MS;countVid(c,k);saveClubs();paintClub();}
+function boost(r){if(r.id){officeSkip(r);return;}const c=clubs[slot],{key,n}=r,[k,i]=key.split(':'),s=trainOf(c).slots[k][+i];if(!s||s.n!==n||vidsOut(c,k))return;officeSkip({id:key,who:n,end:s.end});}
 function tickTrain(){if(!$('club').hidden&&clubs[slot])paintRush();if($('club').hidden||!clubs[slot]||view!=='train')return;
  /* repaint once when a running session ends, so it lights up */
  if(doneKeys(clubs[slot])!==doneSig){paintStaff();if(tspot)paintTrain(clubs[slot]);return;}
@@ -2091,7 +2096,7 @@ function jobOf(c,id){const [k,i]=id.split(':'),o=officeOf(c);
  if(CARE[k]){const end=o.care[k][i];return end===undefined?null:{end,who:i,cut:ms=>o.care[k][i]-=ms};}
  const s=o.cells[k]?.[+i];return s?{end:s.end,who:s.n,cut:ms=>s.end-=ms}:null;}
 /* the reward goes only to the very job the video was started for */
-function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;if(srvOn(c)){srvDo(slot,'skipJob',{id}).then(()=>{squadSig='';paintClub();});return;}j.cut(BOOST_MS);countVid(c,k);saveClubs();paintClub();}
+function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;const on=srvOn(c);j.cut(BOOST_MS);countVid(c,k);saveClubs();squadSig='';paintClub();if(on)srvDo(slot,'skipJob',{id},true).then(()=>{squadSig='';paintClub();});}
 function careScreen(c,k){const x=OF[lang],y=x[k],o=officeOf(c),list=clubSquad(c).filter(p=>o[CARE[k]].includes(p.num));
  if(!list.length)return `<div class="sNone"><span class="art">${person(k)}</span><p>${y.none}</p></div>`;
  return `<p class="sHint">${y.hint}</p><div class="sList">${list.map(p=>{const end=o.care[k][p.num],done=ended(end),key=`${k}:${p.num}`;
@@ -2260,7 +2265,9 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'1.a',ru:['Товарищеские матчи: нельзя играть с командой, с которой у вас следующий матч тура.','Товарищеские матчи: с каждой командой можно сыграть только один матч за тур.','Рынок: новая вкладка «Продать игроков». В ней весь ваш состав, игрока можно выбрать и выставить на продажу.','Игроки, которых нельзя продать: с травмой или дисквалификацией.','Новый игрок (купленный или выпавший из пака) приходит в команду с формой 100 и моралью 100.','Магазин: вкладка «Промокод». Введите код и получите монеты или предметы. Один код можно использовать один раз.','Вратарь теперь влияет на победу так же, как остальные игроки. Это касается матчей, сыгранных с 4 декабря 2026 года.','Цена игрока при продаже и в предложении другой команде выбирается ползунком: тяните влево и вправо вместо плюса и минуса.','У предметов в сумке появился значок «i»: нажмите, и увидите, что делает предмет.','Весь список обновлений теперь в разделе «Новости».'],
+const NEWS=[{v:'1.b',ru:['Анимация паков снова работает: пак открывается с анимацией, а игроки появляются по одному.','Реклама в тренировках: за просмотр видео теперь честно снимаются 2 часа, и сервер это запоминает.','Puck Coins списываются сразу, а не с задержкой.','Кнопки в персонале (массаж, психолог и другие) срабатывают сразу: «Готово» не ждёт ответа сервера.','Предметы из сумки (+1 к рейтингу и другие) снова применяются в любом слоте клуба.','Рынок: во вкладке «Список трансферов» теперь видны сделки всех менеджеров лиги, кого купили и кого продали.','В составе теперь можно держать до 36 игроков.','Рынок: длинные названия вкладок переносятся на вторую строку и помещаются в кнопки.'],
+ en:['Pack animation is back: a pack opens with the show and the players appear one by one.','Videos in training: watching one now really takes 2 hours off, and the server remembers it.','Puck Coins are taken at once, with no delay.','Staff buttons (massage, psychologist and others) react at once: “Done” no longer waits for the server.','Items from the bag (+1 rating and others) work again in any club slot.','Market: the “Transfers” tab now shows the deals of every manager in the league: who signed and who sold.','A squad can now have up to 36 players.','Market: long tab names go onto a second line and fit their buttons.']},
+{v:'1.a',ru:['Товарищеские матчи: нельзя играть с командой, с которой у вас следующий матч тура.','Товарищеские матчи: с каждой командой можно сыграть только один матч за тур.','Рынок: новая вкладка «Продать игроков». В ней весь ваш состав, игрока можно выбрать и выставить на продажу.','Игроки, которых нельзя продать: с травмой или дисквалификацией.','Новый игрок (купленный или выпавший из пака) приходит в команду с формой 100 и моралью 100.','Магазин: вкладка «Промокод». Введите код и получите монеты или предметы. Один код можно использовать один раз.','Вратарь теперь влияет на победу так же, как остальные игроки. Это касается матчей, сыгранных с 4 декабря 2026 года.','Цена игрока при продаже и в предложении другой команде выбирается ползунком: тяните влево и вправо вместо плюса и минуса.','У предметов в сумке появился значок «i»: нажмите, и увидите, что делает предмет.','Весь список обновлений теперь в разделе «Новости».'],
  en:['Friendlies: you cannot play the team you face in your next league match.','Friendlies: only one match with each team per match day.','Market: a new tab, “Sell players”. It shows your whole squad; pick a player to put him on sale.','Players who cannot be sold: those who are injured or suspended.','A new player (bought or from a pack) joins the team with form 100 and morale 100.','Shop: a “Promo code” tab. Type a code to get coins or items. A code can be used once.','The goalie now affects the result like any other player. This applies to matches played from 4 December 2026.','The price of a player you sell, or offer to another team, is chosen with a slider: drag left and right instead of plus and minus.','Items in the bag have an “i” mark: tap it to see what the item does.','The whole list of updates is now in the News section.']}];
 const NW={en:{t:'News',back:'Back',ver:v=>`Version ${v}`},ru:{t:'Новости',back:'Назад',ver:v=>`Версия ${v}`}};
 function paintNews(){const x=NW[lang],box=$('news');if(box.hidden)return;
@@ -3698,7 +3705,7 @@ const adsLeft=()=>Math.max(0,AD_MAX-adLog().length);
 function countAd(){adMemory=[...adLog(),srvNow()];try{localStorage.setItem('hom-ads',JSON.stringify(adMemory));}catch(e){}}
 const adWait=()=>{const s=Math.max(1,Math.ceil((adLog().sort((a,b)=>a-b)[0]+HOUR-srvNow())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 /* the squad has a ceiling */
-const SQUAD_MAX=30;
+const SQUAD_MAX=36;
 const squadFull=c=>clubSquad(c).length>=SQUAD_MAX;
 /* every player bought on the market is replaced by somebody new at about the same price, in the same position.
    c.fresh: these newcomers, each with "for": whose place he took */
@@ -3775,7 +3782,7 @@ function coinSkip(id){const c=clubs[slot],j=jobOf(c,id);if(!coinsAllowed(c)||!j|
  if(wallet<cost){coinAsk=null;paintClub();toast(MT[lang].need(cost-wallet));return;}
  clearTimeout(coinTimer);
  if(coinAsk!==id){coinAsk=id;coinTimer=setTimeout(()=>{coinAsk=null;if(!$('club').hidden)paintClub();},4000);paintClub();$('club').querySelector(`[data-coin="${id}"]`)?.focus({preventScroll:true});return;}
- coinAsk=null;if(srvOn(c)){srvDo(slot,'cutJob',{id}).then(r=>{if(r.club){squadSig='';paintClub();toast(MT[lang].finished);walletSync();}});return;}
+ coinAsk=null;if(srvOn(c)){setWallet(wallet-cost);j.cut(Math.max(0,j.end-srvNow())+1);squadSig='';paintClub();toast(MT[lang].finished);srvDo(slot,'cutJob',{id},true).then(r=>{if(r.club)squadSig='';walletSync(true);});return;}
  coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
 setInterval(()=>{if($('club').hidden)return;for(const b of $('club').querySelectorAll('[data-cend]')){const cost=String(coinCost(+b.dataset.cend));if(b.dataset.cost!==cost){b.dataset.cost=cost;b.innerHTML=coinLabel(b.dataset.coin,+b.dataset.cend);}}},1000);
 /* ---- lines for any squad: the strongest first by the rating that matters for the unit ---- */
@@ -4064,8 +4071,9 @@ const TR_SURE={en:'Sure?',ru:'Точно?'};
 const LOG_MAX=100;
 function logHtml(c){const x=MK[lang],S=seasonOf(c),club=id=>`<span${tap('team',id)}>${safe(teamName(S,id))}</span>`,
  side=v=>v==='market'?x.market:v==='scout'?x.scout:v==='pack'?x.pack:typeof v==='number'?club(v):v===null?`<span${tap('team',0)}>${safe(c.name)}</span>`:safe(v),
- list=[...logOf(c).map(t=>({...t,own:true})),...S.deals].sort((a,b)=>b.at-a.at).slice(0,LOG_MAX);
- return list.map(t=>{const inn=t.own&&t.to===null,id=t.own?(inn?0:null):t.to;return `<div class="mkRow log ${t.own?'mine '+(inn?'in':'out'):'bot'}"${id===null?'':tap('pl',id+':'+t.p.num)}><time>${dayText(new Date(t.at),{day:'numeric',month:'short'})}</time>${mkMan(t.p)}<span class="way">${side(t.from)} → ${side(t.to)}</span><em>${t.own?(inn?(t.price?'−':''):'+'):''}${t.price?shortPrice(t.price):'—'}</em></div>`;}).join('')||`<p class="none">${x.noLog}</p>`;}
+ feed=c.net?(mkData(c.net.id).feed||[]).filter(f=>f.seller!==mkData(c.net.id).me&&f.buyer!==mkData(c.net.id).me).map(f=>{const p=mkWho(f.player);return p&&{at:Date.parse(f.at),p,price:f.price,from:mkNameOf(c,f.seller).name,to:mkNameOf(c,f.buyer).name,own:false,net:true};}).filter(Boolean):[],
+ list=[...logOf(c).map(t=>({...t,own:true})),...S.deals,...feed].sort((a,b)=>b.at-a.at).slice(0,LOG_MAX);
+ return list.map(t=>{const inn=t.own&&t.to===null,id=t.net?null:t.own?(inn?0:null):t.to;return `<div class="mkRow log ${t.own?'mine '+(inn?'in':'out'):'bot'}"${id===null?'':tap('pl',id+':'+t.p.num)}><time>${dayText(new Date(t.at),{day:'numeric',month:'short'})}</time>${mkMan(t.p)}<span class="way">${side(t.from)} → ${side(t.to)}</span><em>${t.own?(inn?(t.price?'−':''):'+'):''}${t.price?shortPrice(t.price):'—'}</em></div>`;}).join('')||`<p class="none">${x.noLog}</p>`;}
 const talksSig=c=>JSON.stringify([c.net&&mkData(c.net.id).sig,c.listed,offersOf(c).map(o=>o.state),logOf(c).length,seasonOf(c).deals.length,offerSure,c.money]);
 function marketClick(b){const d=b.dataset,c=clubs[slot];
  if(d.mkv)return mkClick(b);
@@ -4110,7 +4118,7 @@ function editClick(c,a){const x=ED[lang],p=editedPlayer(c);if(!p)return true;
   name===p.name.en&&num===shirt(p)&&d.nat===p.nat?x.none:wallet<EDIT_COINS?x.need:'';
  if(error){toast(error);return true;}
  const raw=[...baseSquad(c),...(c.bought||[])].find(q=>q.num===p.num&&q.name.en===(p.was||p.name.en));if(!raw)return true;
- if(srvOn(c)){srvDo(srvIdx(c),'edit',{num:p.num,first,last,no:num,nat:d.nat}).then(r=>{if(r.club){back();toast(x.done);walletSync();}});return true;}
+ if(srvOn(c)){srvDo(srvIdx(c),'edit',{num:p.num,first,last,no:num,nat:d.nat}).then(r=>{if(r.club){back();toast(x.done);walletSync(true);}});return true;}
  coinPay('edit',0,EDIT_COINS,()=>{(c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat:d.nat};
  /* a player waiting for a buyer is sold as he is now */
  const l=listedOf(c)[p.num];if(l){const now=clubSquad(c).find(q=>q.num===p.num);l.p={...keep(now),sid:l.p.sid};}
@@ -4858,7 +4866,7 @@ let walletBusy=false,walletOn=null,walletQ=Promise.resolve();
 const WL={en:{busy:'One moment…',err:'Could not reach the server. Try again',poor:n=>`Not enough Puck Coins`,again:'Already taken'},ru:{busy:'Секунду…',err:'Нет связи с сервером. Попробуйте ещё раз',poor:n=>'Не хватает Puck Coins',again:'Уже получено'}};
 const walletTaken=()=>{const t=[];for(const id in achData.got)t.push('ach:'+id);for(const L of pass.cf)t.push('pass:f'+L);for(const L of pass.cp)t.push('pass:p'+L);if(pass.prem)t.push('pass');return t;};
 /* the first call of an account moves the old coins over (the server cuts them to a ceiling); every call brings the true number */
-function walletSync(){if(!netReady())return Promise.resolve(false);
+function walletSync(force){if(!netReady())return Promise.resolve(false);if(force)walletOn=null;
  return walletOn||(walletOn=netCall('wallet_get',{p_local:wallet,p_taken:walletTaken(),p_dn:daily.n,p_dday:daily.day,p_bag:bagData.items}).then(r=>{
   if(typeof r?.coins!=='number')return false;setWallet(r.coins);
   if(r.bag&&typeof r.bag==='object')bagSet(r.bag,true);
@@ -4870,11 +4878,13 @@ const walletErr=e=>toast(WL[lang].err);
 function coinPay(kind,n,cost,ok,bad){
  if(!netReady()){if(wallet<cost)return false;setWallet(wallet-cost);ok();return true;}
  if(walletBusy){toast(WL[lang].busy);return false;}walletBusy=true;
+ /* the number drops at once; the server's answer then confirms it, or puts it back */
+ const before=wallet;if(wallet>=cost)setWallet(wallet-cost);
  (walletOn||Promise.resolve()).then(()=>netCall('wallet_spend',{p_kind:kind,p_n:n||0})).then(async r=>{
   if(r?.err==='start'){await walletSync();r=await netCall('wallet_spend',{p_kind:kind,p_n:n||0});}
-  if(typeof r?.coins==='number')setWallet(r.coins);if(r?.bag)bagSet(r.bag);
+  if(typeof r?.coins==='number')setWallet(r.coins);else if(r?.err)setWallet(before);if(r?.bag)bagSet(r.bag);
   if(r?.err){if(bad)bad(r.err);else toast(r.err==='poor'?WL[lang].poor():WL[lang].err);return;}
-  ok(r);}).catch(walletErr).finally(()=>{walletBusy=false;});return true;}
+  ok(r);}).catch(e=>{setWallet(before);walletErr(e);}).finally(()=>{walletBusy=false;});return true;}
 /* earn: the server says how much; ok(answer) runs after it was paid. Guests: local(), the old way */
 function coinEarn(kind,key,ok,local,bad){
  if(!netReady()){local();return;}
@@ -5463,7 +5473,7 @@ let srvChain=Promise.resolve();
 let srvPend=0;
 function srvDo(i,op,x,soft){srvPend++;const run=async()=>{let r;try{r=await homCall({op,slot:i,...x});}catch(e){r={err:'net'};}
   srvPend--;
-  if(r?.err==='start')walletSync();
+  if(r?.err==='start')walletSync(true);
   if(r?.club){if(!(soft&&srvPend>0))srvApply(i,r.club);}
   else if(r?.err&&r.err!=='no'){toast(srvErr(r.err));if(soft)homCall({op:'get',slot:i}).then(q=>{if(q?.club&&!srvPend)srvApply(i,q.club);}).catch(()=>{});}
   return r||{};};
@@ -5477,7 +5487,7 @@ setInterval(()=>{if(!netReady()||cloudChecked!==true)return;
 buyPlayer=(o=>function(c,n,from){if(srvOn(c)&&(from==='market'||from==='scout')){srvDo(srvIdx(c),'buy',{num:n,from}).then(r=>{if(r.got){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(surname(r.got)+BUY[lang].done);}});return null;}return o(c,n,from);})(buyPlayer);
 listPlayer=(o=>function(c,num,price){if(srvOn(c)){srvDo(srvIdx(c),c.net?'mkList':'listPlayer',{num,price});return true;}return o(c,num,price);})(listPlayer);
 unlist=(o=>function(c,num){if(srvOn(c)){srvDo(srvIdx(c),c.net?'mkUnlist':'unlist',{num});return;}return o(c,num);})(unlist);
-sellNow=(o=>function(c,num){if(srvOn(c)){const q=clubSquad(c).find(p=>p.num===num);srvDo(srvIdx(c),'sellNow',{num}).then(r=>{if(r.sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(MK[lang].quickDone(surname(r.sale.p),shortPrice(r.sale.price)));walletSync();}});return null;}return o(c,num);})(sellNow);
+sellNow=(o=>function(c,num){if(srvOn(c)){const q=clubSquad(c).find(p=>p.num===num);srvDo(srvIdx(c),'sellNow',{num}).then(r=>{if(r.sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(MK[lang].quickDone(surname(r.sale.p),shortPrice(r.sale.price)));walletSync(true);}});return null;}return o(c,num);})(sellNow);
 makeOffer=(o=>function(c,team,num,price){if(srvOn(c)){srvDo(srvIdx(c),'makeOffer',{team,num,price});return true;}return o(c,team,num,price);})(makeOffer);
 takeOffer=(o=>function(c,id){if(srvOn(c)){srvDo(srvIdx(c),'takeOffer',{id}).then(r=>{if(r.got)toast(MK[lang].signed(surname(r.got)));});return null;}return o(c,id);})(takeOffer);
 settleMarket=(o=>{let at=0;return function(c){if(srvOn(c)){if(Date.now()-at>20000){at=Date.now();srvDo(srvIdx(c),'settle',{});}return [];}return o(c);};})(settleMarket);
@@ -5489,7 +5499,7 @@ collect=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collect',
 pickPlayer=(o=>function(c,value){if(srvOn(c)){const sp=spot;o(c,value);srvDo(srvIdx(c),'pickLineup',{spot:sp,value:value===''?'':+value},1);return;}return o(c,value);})(pickPlayer);
 toggleAutoSub=(o=>function(c){if(srvOn(c)){o(c);srvDo(srvIdx(c),'autoSub',{},1).then(()=>{paintLine(clubs[srvIdx(c)]||c);});return;}return o(c);})(toggleAutoSub);
 heal=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'heal',{key}).then(()=>paintStaff());return;}return o(key);})(heal);
-collectJob=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collectJob',{key}).then(()=>paintStaff());return;}return o(key);})(collectJob);
+collectJob=(o=>function(key){const c=clubs[slot];if(srvOn(c)){try{o(key);}catch(e){}paintStaff();srvDo(slot,'collectJob',{key},true).then(()=>paintStaff());return;}return o(key);})(collectJob);
 pickJob=(o=>function(c,value){if(srvOn(c)){const key=jspot;closeJob();srvDo(srvIdx(c),'pickJob',{key,value:value===''?'':+value}).then(()=>paintStaff());return;}return o(c,value);})(pickJob);
 chooseSponsor=(o=>function(c,id){if(srvOn(c)){srvDo(srvIdx(c),'sponsor',{id}).then(()=>{paintStaff();paintDeal(clubs[srvIdx(c)]||c);});return;}return o(c,id);})(chooseSponsor);
 scoutStart=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'scoutSet',{f:{...scoutOf(c).f}});srvDo(srvIdx(c),'scoutStart',{}).then(()=>paintStaff());return;}return o(c);})(scoutStart);
@@ -5497,8 +5507,8 @@ scoutCollect=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'scoutCollect',{}).the
 /* things from the bag: the server takes the thing out of the bag in the call that uses it */
 bagUse=(o=>function(item,ok){if(srvOn(clubs[bagAt?.club])){ok();return;}return o(item,ok);})(bagUse);
 applyItem=(o=>function(i,k,num,pos){const c=clubs[i];if(srvOn(c)){
-  if(itemOf(k)[1]==='k'){srvDo(i,'openPack',{slot:i,pack:+k.slice(4)}).then(r=>{if(r.players){packShow={pack:+k.slice(4),club:i,players:r.players,fast:false};walletSync();}});return true;}
-  srvDo(i,'item',{k,num,pos}).then(()=>walletSync());return true;}
+  if(itemOf(k)[1]==='k'){srvDo(i,'openPack',{slot:i,pack:+k.slice(4)}).then(r=>{if(r.players){packShow={pack:+k.slice(4),club:i,players:r.players,fast:false};squadSig='';try{paintBag();$('pkOpen').querySelector('button')?.focus({preventScroll:true});}catch(e){}walletSync(true);}});return true;}
+  srvDo(i,'item',{k,num,pos}).then(()=>walletSync(true));return true;}
  return o(i,k,num,pos);})(applyItem);
 /* the market between the managers of a league: the purchase is made by the server, which also changes the club */
 mkRun=(o=>async function(i,fn,args,note){const c=clubs[i];if(!srvOn(c))return o(i,fn,args,note);
@@ -5528,7 +5538,7 @@ playFriendly=(o=>function(c){if(!srvOn(c))return o(c);
  if(wallet<FR_COST){toast(MT[lang].need(FR_COST-wallet));return;}
  const foe=frFoe<S.teams.length&&frFoe>0?frFoe:1,i=srvIdx(c);if(frBlocked(c,S,foe)){toast(FR[lang].blocked);return;}
  srvDo(i,'friendly',{foe}).then(r=>{if(!r.club)return;const l=friendliesOf(clubs[i]).list;frTab=l.length-1;
-  if(r.won&&typeof passWinFriendly==='function')passWinFriendly();walletSync();squadSig='';paintClub();});})(playFriendly);
+  if(r.won&&typeof passWinFriendly==='function')passWinFriendly();walletSync(true);squadSig='';paintClub();});})(playFriendly);
 
 setLang();run();
 
