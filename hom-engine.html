@@ -3814,8 +3814,8 @@ const ACH=[
 ['champion','#e0a100','★','champion',1,25,'Champions','Чемпионы','Win the cup of a league','Выиграйте кубок лиги'],
 ['champion3','#e0a100','★3','champion',3,30,'Dynasty','Династия','Win 3 cups','Выиграйте 3 кубка']];
 const DAILY=[3,3,'posF',3,3,'posD',5,3,'rushT',5,3,'rushS'];
-const AW={en:{ach:'Achievements',daily:'Daily rewards',back:'Back',take:'Take',taken:'Taken',of:(a,b)=>`Done: ${a} of ${b}`,day:n=>`Day ${n}`,coins:n=>`${n} Puck Coins`,next:'Next reward in',now:'Today’s reward is waiting',got:n=>`+${n} Puck Coins`,round:'After day 12 the circle starts again'},
- ru:{ach:'Достижения',daily:'Ежедневные награды',back:'Назад',take:'Забрать',taken:'Получено',of:(a,b)=>`Выполнено: ${a} из ${b}`,day:n=>`День ${n}`,coins:n=>`${n} Puck Coins`,next:'Следующая награда через',now:'Награда за сегодня ждёт вас',got:n=>`+${n} Puck Coins`,round:'После 12-го дня круг начинается заново'}};
+const AW={en:{check:'Checking with the server…',notyet:'The server has not counted this yet. Try again in a minute',ach:'Achievements',daily:'Daily rewards',back:'Back',take:'Take',taken:'Taken',of:(a,b)=>`Done: ${a} of ${b}`,day:n=>`Day ${n}`,coins:n=>`${n} Puck Coins`,next:'Next reward in',now:'Today’s reward is waiting',got:n=>`+${n} Puck Coins`,round:'After day 12 the circle starts again'},
+ ru:{check:'Сверяем с сервером…',notyet:'Сервер пока не засчитал это. Попробуйте через минуту',ach:'Достижения',daily:'Ежедневные награды',back:'Назад',take:'Забрать',taken:'Получено',of:(a,b)=>`Выполнено: ${a} из ${b}`,day:n=>`День ${n}`,coins:n=>`${n} Puck Coins`,next:'Следующая награда через',now:'Награда за сегодня ждёт вас',got:n=>`+${n} Puck Coins`,round:'После 12-го дня круг начинается заново'}};
 const readObj=k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return v;}catch(e){}return {};},keepObj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));gSeal();}catch(e){}};
 const achData={clubs:{},count:{},done:{},got:{},...readObj('hom-ach')};
 const daily={n:0,day:0,...readObj('hom-daily')};
@@ -3846,7 +3846,7 @@ function takeDaily(){if(!dailyReady())return;if(netReady())return takeDailyNet()
 /* an account takes it from the server: the amount, the day and the gift are the server's */
 function takeDailyNet(){if(!dailyReady())return;coinEarn('daily','',r=>{daily.n=r.dn;daily.day=r.dday;keepObj('hom-daily',daily);
  if(typeof r.gift==='number')toast(AW[lang].got(r.gift));else giveItem(r.gift,1);achCheck();paintAwards();},null,e=>{if(e==='wait'){walletSync().then(()=>paintAwards());}else toast(WL[lang].err);});}
-function takeAch(id){const a=ACH.find(q=>q[0]===id);if(!a||!achData.done[id]||achData.got[id])return;if(netReady()){coinEarn('ach',id,()=>{achData.got[id]=srvNow();keepObj('hom-ach',achData);toast(AW[lang].got(a[5]));paintDots();paintAwards();},null,e=>{if(e==='twice'){achData.got[id]=srvNow();keepObj('hom-ach',achData);paintDots();paintAwards();}else toast(WL[lang].err);});return;}achData.got[id]=srvNow();keepObj('hom-ach',achData);setWallet(wallet+a[5]);toast(AW[lang].got(a[5]));paintDots();paintAwards();}
+function takeAch(id,again){const a=ACH.find(q=>q[0]===id);if(!a||!achData.done[id]||achData.got[id])return;if(netReady()){coinEarn('ach',id,()=>{achData.got[id]=srvNow();keepObj('hom-ach',achData);toast(AW[lang].got(a[5]));paintDots();paintAwards();},null,e=>{if(e==='twice'){achData.got[id]=srvNow();keepObj('hom-ach',achData);paintDots();paintAwards();}else if(e==='notyet'&&!again&&srvOn(clubs[slot])){toast(AW[lang].check);srvDo(slot,'sync',{}).then(()=>setTimeout(()=>takeAch(id,1),4000)).catch(()=>{});}else if(e==='notyet')toast(AW[lang].notyet);else toast(WL[lang].err);});return;}achData.got[id]=srvNow();keepObj('hom-ach',achData);setWallet(wallet+a[5]);toast(AW[lang].got(a[5]));paintDots();paintAwards();}
 /* ---- the red dot on the two buttons of the menu ---- */
 function paintDots(){for(const [n,on] of [['Achievements',achWaiting()>0],['Daily Rewards',dailyReady()]]){const b=document.querySelector(`#menu [data-n="${n}"]`);if(!b)continue;
   let d=b.querySelector('.awDot');if(!d){d=document.createElement('i');d.className='awDot';b.append(d);}d.hidden=!on;}}
@@ -4504,6 +4504,9 @@ function homDo(op,a,state){
     if(op==='mkApply'){if(!Array.isArray(a.sold)||!Number.isInteger(a.me))return {err:'bad'};mkApply(c,{me:a.me,sold:a.sold});return {club:clean(c)};}
     if(op==='mkTake'){const s=a.s;if(!s||!Number.isInteger(s.id)||!mkPrice(s.price))return {err:'bad'};const p=mkTake(c,s);return {club:clean(c),got:p?clean(p):null};}}
   if(op==='get'){if(!state)return {err:'none'};clubs[S]=clean(state);return {club:clean(clubs[S])};}
+  /* the numbers behind the achievements, counted from the club the server keeps: one season of it, and the place if the season is over */
+  if(op==='ach'){if(!state)return {err:'none'};clubs[S]=clean(state);const c=clubs[S];if(c.net){cloud={uid:c.net.uid};}payDay(c);
+   const Sx=seasonOf(c);return {key:Sx.seed+':'+Sx.from,nums:clubNumbers(c,Sx),place:seasonOver(Sx)?finalOrder(Sx).indexOf(0)+1:0};}
   throw new Error('op');
 }
 
