@@ -1041,7 +1041,7 @@ function jobOf(c,id){const [k,i]=id.split(':'),o=officeOf(c);
  if(CARE[k]){const end=o.care[k][i];return end===undefined?null:{end,who:i,cut:ms=>o.care[k][i]-=ms};}
  const s=o.cells[k]?.[+i];return s?{end:s.end,who:s.n,cut:ms=>s.end-=ms}:null;}
 /* the reward goes only to the very job the video was started for */
-function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;j.cut(BOOST_MS);countVid(c,k);saveClubs();paintClub();}
+function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;if(srvOn(c)){srvDo(slot,'skipJob',{id}).then(()=>{squadSig='';paintClub();});return;}j.cut(BOOST_MS);countVid(c,k);saveClubs();paintClub();}
 function careScreen(c,k){const x=OF[lang],y=x[k],o=officeOf(c),list=clubSquad(c).filter(p=>o[CARE[k]].includes(p.num));
  if(!list.length)return `<div class="sNone"><span class="art">${person(k)}</span><p>${y.none}</p></div>`;
  return `<p class="sHint">${y.hint}</p><div class="sList">${list.map(p=>{const end=o.care[k][p.num],done=ended(end),key=`${k}:${p.num}`;
@@ -1630,7 +1630,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(hubClick(b)){paintFrame();return;}
  if(a==='free'){if(!adsLeft()){toast(DL[lang].adsOut(adWait()));return;}startAd();return;}if(a==='adbtn'){closeAd();return;}
  if(b.dataset.unit){unit=b.dataset.unit;paintLine(clubs[slot]);$('caLine').querySelector(`[data-unit="${unit}"]`).focus({preventScroll:true});return;}
- if(b.dataset.act==='auto'){if(srvOn(clubs[slot])){srvDo(slot,'autoLineup',{}).then(()=>paintLine(clubs[slot]));return;}setLineup(clubs[slot],autoLineup(clubs[slot]),true);$('toast').hidden=true;paintLine(clubs[slot]);$('caLine').querySelector('.lnAuto').focus({preventScroll:true});return;}
+ if(b.dataset.act==='auto'){if(srvOn(clubs[slot]))srvDo(slot,'autoLineup',{},1).then(()=>paintLine(clubs[slot]));setLineup(clubs[slot],autoLineup(clubs[slot]),true);$('toast').hidden=true;paintLine(clubs[slot]);$('caLine').querySelector('.lnAuto').focus({preventScroll:true});return;}
  if(a==='autoSub'){toggleAutoSub(clubs[slot]);$('caLine').querySelector('.lnSub').focus({preventScroll:true});return;}
  if(a==='leaveLg'){leaveLeague();return;}
  if(b.dataset.spot){spot=b.dataset.spot;$('toast').hidden=true;paintPick(clubs[slot]);$('caPick').querySelector('.pkList').scrollTop=0;$('caPick').querySelector('.pkX').focus({preventScroll:true});return;}
@@ -1644,7 +1644,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(b.dataset.tpick!==undefined){pickTrain(clubs[slot],b.dataset.tpick);return;}
  if(b.dataset.act==='trainX'){closeTrain();return;}
  if(b.dataset.info){info=b.dataset.info;$('toast').hidden=true;paintInfo();$('caInfo').querySelector('.inX').focus({preventScroll:true});return;}
- if(b.dataset.tac){if(srvOn(clubs[slot])){srvDo(slot,'tactic',{zone,id:b.dataset.tac}).then(()=>paintTactics());return;}clubs[slot][zone]=b.dataset.tac;saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
+ if(b.dataset.tac){if(srvOn(clubs[slot]))srvDo(slot,'tactic',{zone,id:b.dataset.tac},1).then(()=>paintTactics());clubs[slot][zone]=b.dataset.tac;saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
  if(b.dataset.zone){zone=b.dataset.zone;$('toast').hidden=true;paintZones();$('caZones').querySelector(`[data-zone="${zone}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sub){sub=b.dataset.sub;$('toast').hidden=true;paintClub();$('caSquad').scrollTop=0;$('caTabs').querySelector(`[data-sub="${sub}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sort){setSort(b.dataset.sort);return;}
@@ -2676,7 +2676,8 @@ function coinSkip(id){const c=clubs[slot],j=jobOf(c,id);if(!coinsAllowed(c)||!j|
  if(wallet<cost){coinAsk=null;paintClub();toast(MT[lang].need(cost-wallet));return;}
  clearTimeout(coinTimer);
  if(coinAsk!==id){coinAsk=id;coinTimer=setTimeout(()=>{coinAsk=null;if(!$('club').hidden)paintClub();},4000);paintClub();$('club').querySelector(`[data-coin="${id}"]`)?.focus({preventScroll:true});return;}
- coinAsk=null;coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
+ coinAsk=null;if(srvOn(c)){srvDo(slot,'cutJob',{id}).then(r=>{if(r.club){squadSig='';paintClub();toast(MT[lang].finished);walletSync();}});return;}
+ coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
 setInterval(()=>{if($('club').hidden)return;for(const b of $('club').querySelectorAll('[data-cend]')){const cost=String(coinCost(+b.dataset.cend));if(b.dataset.cost!==cost){b.dataset.cost=cost;b.innerHTML=coinLabel(b.dataset.coin,+b.dataset.cend);}}},1000);
 /* ---- lines for any squad: the strongest first by the rating that matters for the unit ---- */
 function fillLines(all,score){const out={};
@@ -3000,6 +3001,7 @@ function editClick(c,a){const x=ED[lang],p=editedPlayer(c);if(!p)return true;
   name===p.name.en&&num===shirt(p)&&d.nat===p.nat?x.none:wallet<EDIT_COINS?x.need:'';
  if(error){toast(error);return true;}
  const raw=[...baseSquad(c),...(c.bought||[])].find(q=>q.num===p.num&&q.name.en===(p.was||p.name.en));if(!raw)return true;
+ if(srvOn(c)){srvDo(srvIdx(c),'edit',{num:p.num,first,last,no:num,nat:d.nat}).then(r=>{if(r.club){back();toast(x.done);walletSync();}});return true;}
  coinPay('edit',0,EDIT_COINS,()=>{(c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat:d.nat};
  /* a player waiting for a buyer is sold as he is now */
  const l=listedOf(c)[p.num];if(l){const now=clubSquad(c).find(q=>q.num===p.num);l.p={...keep(now),sid:l.p.sid};}
@@ -3704,7 +3706,7 @@ const PS={en:{tab:'Battle pass',name:'Welcome',season:'Battle pass · Season 1',
  lockE:'Эта эмблема — из боевого пропуска',lockC:'Эти цвета — из боевого пропуска',empty:'Забрать',nothing:'Пока нечего забирать'}};
 function passLockedToast(kind,v){const x=PS[lang],lv=(kind==='sym'?PASS_EMB:PASS_COL).find(q=>q[1]===v)?.[0];toast((kind==='sym'?x.lockE:x.lockC)+(lv?' · '+x.reach(lv):''));}
 /* ---- taking a reward ---- */
-function passGive(r,L,prem){if(r.t==='item'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else giveItem(r.k,r.n,true);}else if(r.t==='coins'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else setWallet(wallet+r.n);}else if(r.t==='emb'){if(!pass.own.sym.includes(r.id))pass.own.sym.push(r.id);}else if(!pass.own.col.includes(r.id))pass.own.col.push(r.id);}
+function passGive(r,L,prem){if(r.t==='item'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e==='notyet'&&typeof AW!=='undefined')toast(AW[lang].notyet);if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else giveItem(r.k,r.n,true);}else if(r.t==='coins'){if(netReady())coinEarn('pass',(prem?'p':'f')+L,()=>{},()=>{},e=>{if(e==='notyet'&&typeof AW!=='undefined')toast(AW[lang].notyet);if(e!=='twice'){const a=prem?pass.cp:pass.cf,i=a.indexOf(L);if(i>=0)a.splice(i,1);savePass();}try{paintShop();}catch(q){}});else setWallet(wallet+r.n);}else if(r.t==='emb'){if(!pass.own.sym.includes(r.id))pass.own.sym.push(r.id);}else if(!pass.own.col.includes(r.id))pass.own.col.push(r.id);}
 function passTake(L,prem){if(!passCan(L,prem))return false;(prem?pass.cp:pass.cf).push(L);passGive(passReward(L,prem),L,prem);savePass();return true;}
 function passTakeAll(){let n=0;for(let L=1;L<=passLevel();L++){if(passTake(L,false))n++;if(passTake(L,true))n++;}return n;}
 function passBuy(){const x=PS[lang];if(pass.prem)return;if(wallet<PASS_PRICE){toast(x.need(PASS_PRICE-wallet));return;}coinPay('pass',0,PASS_PRICE,()=>{pass.prem=true;savePass();toast(x.bought);try{paintShop();}catch(e){}},e=>{if(e==='own'){pass.prem=true;savePass();try{paintShop();}catch(q){}}else toast(e==='poor'?x.need(1):WL[lang].err);});}
@@ -4339,11 +4341,20 @@ const srvOn=c=>!!c&&c.srv===1&&netReady();
 const srvIdx=c=>clubs.indexOf(c);
 const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',def:'Так нельзя'}};
 const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
-function srvApply(i,club){club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
+/* what only the phone knows (the last match the manager has seen) is kept when the server's club comes */
+function srvApply(i,club){const old=clubs[i];if(old){if(old.seen!==undefined&&!(club.seen>=old.seen))club.seen=old.seen;
+  const a=old.analyst?.seen;if(a!==undefined&&!(club.analyst?.seen>=a))(club.analyst||(club.analyst={})).seen=a;}
+ club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
 let srvChain=Promise.resolve();
 /* one request at a time: each one starts from the club the last one left */
-function srvDo(i,op,x){const run=async()=>{let r;try{r=await homCall({op,slot:i,...x});}catch(e){r={err:'net'};}
-  if(r?.club)srvApply(i,r.club);else if(r?.err&&r.err!=='no')toast(srvErr(r.err));return r||{};};
+/* soft: the phone has already shown the change (the same game code runs on it); the server's club replaces it when the last
+   request of the queue is answered, and if the server says no, the club is asked for again */
+let srvPend=0;
+function srvDo(i,op,x,soft){srvPend++;const run=async()=>{let r;try{r=await homCall({op,slot:i,...x});}catch(e){r={err:'net'};}
+  srvPend--;
+  if(r?.club){if(!(soft&&srvPend>0))srvApply(i,r.club);}
+  else if(r?.err&&r.err!=='no'){toast(srvErr(r.err));if(soft)homCall({op:'get',slot:i}).then(q=>{if(q?.club&&!srvPend)srvApply(i,q.club);}).catch(()=>{});}
+  return r||{};};
  const p=srvChain.then(run,run);srvChain=p.catch(()=>0);return p;}
 /* a club the server does not hold yet is handed over once; if it holds one already, that one is the club */
 const srvHanding={};
@@ -4363,8 +4374,8 @@ coinPay=(o=>function(kind,n,cost,ok,bad){if(kind==='quick'&&srvOn(clubs[slot])){
 /* training, the squad, the staff */
 pickTrain=(o=>function(c,value){if(srvOn(c)){const key=tspot;closeTrain();srvDo(srvIdx(c),'pickTrain',{key,value:value===''?'':+value}).then(()=>{paintStaff();});return;}return o(c,value);})(pickTrain);
 collect=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collect',{key}).then(r=>{if(r.club)achCount('train');});return;}return o(key);})(collect);
-pickPlayer=(o=>function(c,value){if(srvOn(c)){const sp=spot;closePick(c);srvDo(srvIdx(c),'pickLineup',{spot:sp,value:value===''?'':+value});return;}return o(c,value);})(pickPlayer);
-toggleAutoSub=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'autoSub',{}).then(r=>{if(r.club){paintLine(clubs[srvIdx(c)]||c);toast(LN[lang][r.club.autoSub?'subYes':'subNo']);}});return;}return o(c);})(toggleAutoSub);
+pickPlayer=(o=>function(c,value){if(srvOn(c)){const sp=spot;o(c,value);srvDo(srvIdx(c),'pickLineup',{spot:sp,value:value===''?'':+value},1);return;}return o(c,value);})(pickPlayer);
+toggleAutoSub=(o=>function(c){if(srvOn(c)){o(c);srvDo(srvIdx(c),'autoSub',{},1).then(()=>{paintLine(clubs[srvIdx(c)]||c);});return;}return o(c);})(toggleAutoSub);
 heal=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'heal',{key}).then(()=>paintStaff());return;}return o(key);})(heal);
 collectJob=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collectJob',{key}).then(()=>paintStaff());return;}return o(key);})(collectJob);
 pickJob=(o=>function(c,value){if(srvOn(c)){const key=jspot;closeJob();srvDo(srvIdx(c),'pickJob',{key,value:value===''?'':+value}).then(()=>paintStaff());return;}return o(c,value);})(pickJob);
@@ -4398,6 +4409,14 @@ netBorn=(o=>function(l,i,mine,first){if(!netReady())return o(l,i,mine,first);
   srvBornFail[l.id]=(srvBornFail[l.id]||0)+(r?.err==='none'?3:1);if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
  .catch(()=>{srvBornFail[l.id]=(srvBornFail[l.id]||0)+1;if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
  .finally(()=>{srvBorn[l.id]=0;});})(netBorn);
+/* a friendly is played on the server: paid, played, and the four who learn something are the server's choice */
+playFriendly=(o=>function(c){if(!srvOn(c))return o(c);
+ payDay(c);const S=seasonOf(c),day=friendliesOf(c);if(day.list.length>=FR_MAX)return;
+ const short=entryNote(c);if(short){toast(short);return;}
+ if(wallet<FR_COST){toast(MT[lang].need(FR_COST-wallet));return;}
+ const foe=frFoe<S.teams.length&&frFoe>0?frFoe:1,i=srvIdx(c);
+ srvDo(i,'friendly',{foe}).then(r=>{if(!r.club)return;const l=friendliesOf(clubs[i]).list;frTab=l.length-1;
+  if(r.won&&typeof passWinFriendly==='function')passWinFriendly();walletSync();squadSig='';paintClub();});})(playFriendly);
 
 setLang();run();
 
@@ -4428,7 +4447,7 @@ function homDo(op,a,state){
     const c=clubs[S]={name,shape:0,sym:0,col:0,league:'net:'+id,look:2,seen:srvNow()};
     return {ro:clubSquad(c).map(p=>[p.num,p.pos,p.rating,p.age,p.nat,p.name.en])};}
   /* things a manager does to a club he already has: the server loads the club, the game does it, the new club is sent back */
-  if(['openPack','collect','pickTrain','listPlayer','unlist','sellNow','settle','buy','makeOffer','takeOffer','dropOffer','item','scoutSet','scoutStart','scoutCollect','pickLineup','autoLineup','autoSub','tactic','heal','collectJob','pickJob','sponsor','sync'].includes(op)){
+  if(['openPack','collect','pickTrain','listPlayer','unlist','sellNow','settle','buy','makeOffer','takeOffer','dropOffer','item','scoutSet','scoutStart','scoutCollect','pickLineup','autoLineup','autoSub','tactic','heal','collectJob','pickJob','sponsor','sync','edit','cutJob','skipJob','friendly'].includes(op)){
     if(!state)return {err:'none'};
     clubs[S]=clean(state);const c=clubs[S];
     if(c.net){cloud={uid:c.net.uid};payDay(c);}
@@ -4467,6 +4486,30 @@ function homDo(op,a,state){
       if(op==='collectJob'){collectJob(key);return {club:clean(c)};}
       const v=a.value;if(v!==''&&!(Number.isInteger(v)&&clubSquad(c).some(p=>p.num===v)))return {err:'bad'};
       jspot=key;pickJob(c,v===''?'':String(v));return {club:clean(c)};}
+    /* a player's name, number and country: one Puck Coin, taken by the door */
+    if(op==='edit'){const p=Number.isInteger(a.num)&&clubSquad(c).find(q=>q.num===a.num);if(!p)return {err:'bad'};
+      const first=String(a.first??'').trim(),last=String(a.last??'').trim(),name=first+' '+last,num=a.no,nat=a.nat;
+      if(first.length>20||last.length>24||first.replace(FIRST_BAD,'')!==first||last.replace(PLAYER_BAD,'')!==last||nameError(first,last))return {err:'name'};
+      if(!Number.isInteger(num)||num<1||num>99||typeof nat!=='string'||!Object.hasOwn(NATIONS,nat))return {err:'bad'};
+      const others=clubSquad(c).filter(q=>q.num!==p.num);
+      if(others.some(q=>shirt(q)===num))return {err:'busyNum'};if(others.some(q=>q.name.en.toLowerCase()===name.toLowerCase()))return {err:'twin'};
+      if(name===p.name.en&&num===shirt(p)&&nat===p.nat)return {err:'none'};
+      const raw=[...baseSquad(c),...(c.bought||[])].find(q=>q.num===p.num&&q.name.en===(p.was||p.name.en));if(!raw)return {err:'bad'};
+      (c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat};
+      const l=listedOf(c)[p.num];if(l){const now=clubSquad(c).find(q=>q.num===p.num);l.p={...keep(now),sid:l.p.sid};}
+      return {club:clean(c)};}
+    /* finishing a job at once costs coins by the server's own clock; skipJob is the reward of a video */
+    if(op==='cutJob'||op==='skipJob'){const id=String(a.id||''),[k,i]=id.split(':');
+      if(String(+i)!==i&&k!=='analyst'&&k!=='scout')return {err:'bad'};
+      if(!(STAT[k]||k==='analyst'||k==='scout'||Object.hasOwn(CARE,k)||Object.hasOwn(CELLS,k)))return {err:'bad'};
+      const j=jobOf(c,id);if(!j||ended(j.end))return {err:'no'};
+      if(op==='skipJob'){if(vidsOut(c,k))return {err:'limit'};j.cut(BOOST_MS);countVid(c,k);return {club:clean(c)};}
+      if(!coinsAllowed(c))return {err:'off'};const cost=coinCost(j.end);j.cut(Math.max(0,j.end-srvNow())+1);return {club:clean(c),cost};}
+    /* a friendly: paid by the door, played here; the answer is the club with the game in its list */
+    if(op==='friendly'){const S0=seasonOf(c);if(!(Number.isInteger(a.foe)&&a.foe>=1&&a.foe<S0.teams.length))return {err:'bad'};
+      if(friendliesOf(c).list.length>=FR_MAX)return {err:'limit'};if(entryNote(c))return {err:'lineup'};
+      frFoe=a.foe;frPaid=true;try{playFriendly(c);}finally{frPaid=false;}
+      const list=friendliesOf(c).list,g=list[list.length-1];return {club:clean(c),won:!!g&&g.score[0]>g.score[1]};}
     if(op==='sponsor'){if(!Object.hasOwn(DEALS,a.id))return {err:'bad'};chooseSponsor(c,a.id);return {club:clean(c)};}
     if(op==='settle'){settleMarket(c);return {club:clean(c),sales:[]};}
     if(op==='listPlayer'||op==='unlist'||op==='sellNow'){

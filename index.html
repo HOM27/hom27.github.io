@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612031403"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612031416"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -2078,7 +2078,7 @@ function jobOf(c,id){const [k,i]=id.split(':'),o=officeOf(c);
  if(CARE[k]){const end=o.care[k][i];return end===undefined?null:{end,who:i,cut:ms=>o.care[k][i]-=ms};}
  const s=o.cells[k]?.[+i];return s?{end:s.end,who:s.n,cut:ms=>s.end-=ms}:null;}
 /* the reward goes only to the very job the video was started for */
-function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;j.cut(BOOST_MS);countVid(c,k);saveClubs();paintClub();}
+function officeSkip({id,who,end}){const c=clubs[slot],j=jobOf(c,id);const k=id.split(':')[0];if(!j||j.who!==who||j.end!==end||vidsOut(c,k))return;if(srvOn(c)){srvDo(slot,'skipJob',{id}).then(()=>{squadSig='';paintClub();});return;}j.cut(BOOST_MS);countVid(c,k);saveClubs();paintClub();}
 function careScreen(c,k){const x=OF[lang],y=x[k],o=officeOf(c),list=clubSquad(c).filter(p=>o[CARE[k]].includes(p.num));
  if(!list.length)return `<div class="sNone"><span class="art">${person(k)}</span><p>${y.none}</p></div>`;
  return `<p class="sHint">${y.hint}</p><div class="sList">${list.map(p=>{const end=o.care[k][p.num],done=ended(end),key=`${k}:${p.num}`;
@@ -3713,7 +3713,8 @@ function coinSkip(id){const c=clubs[slot],j=jobOf(c,id);if(!coinsAllowed(c)||!j|
  if(wallet<cost){coinAsk=null;paintClub();toast(MT[lang].need(cost-wallet));return;}
  clearTimeout(coinTimer);
  if(coinAsk!==id){coinAsk=id;coinTimer=setTimeout(()=>{coinAsk=null;if(!$('club').hidden)paintClub();},4000);paintClub();$('club').querySelector(`[data-coin="${id}"]`)?.focus({preventScroll:true});return;}
- coinAsk=null;coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
+ coinAsk=null;if(srvOn(c)){srvDo(slot,'cutJob',{id}).then(r=>{if(r.club){squadSig='';paintClub();toast(MT[lang].finished);walletSync();}});return;}
+ coinPay('job',cost,cost,()=>{j.cut(Math.max(0,j.end-srvNow())+1);saveClubs();squadSig='';paintClub();toast(MT[lang].finished);});}
 setInterval(()=>{if($('club').hidden)return;for(const b of $('club').querySelectorAll('[data-cend]')){const cost=String(coinCost(+b.dataset.cend));if(b.dataset.cost!==cost){b.dataset.cost=cost;b.innerHTML=coinLabel(b.dataset.coin,+b.dataset.cend);}}},1000);
 /* ---- lines for any squad: the strongest first by the rating that matters for the unit ---- */
 function fillLines(all,score){const out={};
@@ -4037,6 +4038,7 @@ function editClick(c,a){const x=ED[lang],p=editedPlayer(c);if(!p)return true;
   name===p.name.en&&num===shirt(p)&&d.nat===p.nat?x.none:wallet<EDIT_COINS?x.need:'';
  if(error){toast(error);return true;}
  const raw=[...baseSquad(c),...(c.bought||[])].find(q=>q.num===p.num&&q.name.en===(p.was||p.name.en));if(!raw)return true;
+ if(srvOn(c)){srvDo(srvIdx(c),'edit',{num:p.num,first,last,no:num,nat:d.nat}).then(r=>{if(r.club){back();toast(x.done);walletSync();}});return true;}
  coinPay('edit',0,EDIT_COINS,()=>{(c.edits||(c.edits={}))[raw.num+':'+raw.name.en]={name,no:num,nat:d.nat};
  /* a player waiting for a buyer is sold as he is now */
  const l=listedOf(c)[p.num];if(l){const now=clubSquad(c).find(q=>q.num===p.num);l.p={...keep(now),sid:l.p.sid};}
@@ -5376,7 +5378,10 @@ const srvOn=c=>!!c&&c.srv===1&&netReady();
 const srvIdx=c=>clubs.indexOf(c);
 const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',def:'Так нельзя'}};
 const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
-function srvApply(i,club){club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
+/* what only the phone knows (the last match the manager has seen) is kept when the server's club comes */
+function srvApply(i,club){const old=clubs[i];if(old){if(old.seen!==undefined&&!(club.seen>=old.seen))club.seen=old.seen;
+  const a=old.analyst?.seen;if(a!==undefined&&!(club.analyst?.seen>=a))(club.analyst||(club.analyst={})).seen=a;}
+ club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
 let srvChain=Promise.resolve();
 /* one request at a time: each one starts from the club the last one left */
 /* soft: the phone has already shown the change (the same game code runs on it); the server's club replaces it when the last
@@ -5441,6 +5446,14 @@ netBorn=(o=>function(l,i,mine,first){if(!netReady())return o(l,i,mine,first);
   srvBornFail[l.id]=(srvBornFail[l.id]||0)+(r?.err==='none'?3:1);if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
  .catch(()=>{srvBornFail[l.id]=(srvBornFail[l.id]||0)+1;if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
  .finally(()=>{srvBorn[l.id]=0;});})(netBorn);
+/* a friendly is played on the server: paid, played, and the four who learn something are the server's choice */
+playFriendly=(o=>function(c){if(!srvOn(c))return o(c);
+ payDay(c);const S=seasonOf(c),day=friendliesOf(c);if(day.list.length>=FR_MAX)return;
+ const short=entryNote(c);if(short){toast(short);return;}
+ if(wallet<FR_COST){toast(MT[lang].need(FR_COST-wallet));return;}
+ const foe=frFoe<S.teams.length&&frFoe>0?frFoe:1,i=srvIdx(c);
+ srvDo(i,'friendly',{foe}).then(r=>{if(!r.club)return;const l=friendliesOf(clubs[i]).list;frTab=l.length-1;
+  if(r.won&&typeof passWinFriendly==='function')passWinFriendly();walletSync();squadSig='';paintClub();});})(playFriendly);
 
 setLang();run();
 
