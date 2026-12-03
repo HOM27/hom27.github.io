@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612030300"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>window.HOM_SITE=true;window.HOM_BUILD="202612030341"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -1526,7 +1526,8 @@ function netAfter(id){const i=clubs.findIndex(c=>c?.net?.id===id),c=clubs[i];if(
   if(matchOn&&matchOn.at<=srvNow()){if(!myRound(c,matchOn.at)){c.seen=matchOn.at;saveClubs();hideMatchOn();}else{paintMatchOn();return;}}
   else if(netEntering===i){netEntering=null;enterClub();return;}}
  if(!drag&&$('caLive').hidden){squadSig='';paintClub();}}
-async function netPush(i){const c=clubs[i];if(!c?.net||c.over!==undefined||!netReady()||c.net.uid!==cloud.uid||netBehind(c))return;
+async function netPush(i){const c=clubs[i];if(srvOn(c)){if(!c.net||c.over!==undefined||netBehind(c))return;const dd=netData(c.net.id);if(dd.pushing||Date.now()-(dd.srvAt||0)<4000)return;dd.srvAt=Date.now();dd.pushing=true;try{await srvDo(i,'entry',{});}finally{dd.pushing=false;}return;}
+ if(!c?.net||c.over!==undefined||!netReady()||c.net.uid!==cloud.uid||netBehind(c))return;
  const d=netData(c.net.id),R=netPassed(c);if(d.pushing)return;
  /* nothing has changed since the last look */
  const look=()=>[R,Math.floor(srvNow()/36e5),d.ver,JSON.stringify(c)].join('|');if(d.seen===look())return;
@@ -1552,7 +1553,7 @@ function netBirth(){if(!NET_ON||!netReady()||cu.pick||!(cloudChecked===true||cu.
  for(const l of netList()){const first=Date.parse(l.first);if(l.status!=='started'||!Number.isFinite(first)||netGone(l.id)||clubs.some(c=>c?.net?.id===l.id))continue;
   const mine=l.members?.find(m=>m.me),i=[l.slot,0,1,2,3,4].find(i=>netInt(i,0,4)&&!clubs[i]);if(!mine||i===undefined)continue;
   netBorn(l,i,mine,first);
-  if(!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}}
+  if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}}
 /* the nicknames of the managers: leagues made before the nicknames were shown get them from the server list */
 function netMgrs(){let ch=false;for(const c of clubs){if(!c?.net)continue;const l=netList().find(q=>q.id===c.net.id);if(!l?.members)continue;
   for(const m of c.net.members){const s=l.members.find(q=>q.n===m.n),v=String(s?.manager||'').slice(0,24);if(s&&(m.manager||'')!==v){m.manager=v;ch=true;}}}
@@ -1597,7 +1598,7 @@ const mkPrice=v=>Number.isInteger(v)&&v>=10000&&v<=999000000;
 const mkRows=c=>clubSquad(c).map(p=>{const row=[p.num,p.pos,p.rating,p.age,p.nat,p.name.en];if(p.no!==undefined||p.face)row.push(p.no??p.num);if(p.face)row.push([p.face.nat,p.face.name.en,p.face.name.ru||p.face.name.en]);return row;});
 function mkRowsMan(rows,id,n){const out=[],have=new Set();for(const q of Array.isArray(rows)?rows:[]){if(!Array.isArray(q))continue;const [num,pos,rating,age,nat,name,no,face]=q;
   const man=mkWho({num,pos,rating,age,nat,name,no,face});if(!man||have.has(num))continue;have.add(num);man.sid=netSeed(id,n)+':'+man.name.en;out.push(man);}return out;}
-async function mkPushSquad(i){const c=clubs[i],d=mkData(c.net.id);if(d.sqBusy)return;const rows=withSlot(i,mkRows),sig=JSON.stringify(rows);if(sig===d.sqSent)return;
+async function mkPushSquad(i){const c=clubs[i],d=mkData(c.net.id);if(srvOn(c)||d.sqBusy)return;const rows=withSlot(i,mkRows),sig=JSON.stringify(rows);if(sig===d.sqSent)return;
  d.sqBusy=true;try{const v=await netCall('squad_put',{p_id:d.id,p_data:rows});if(v&&!v.err)d.sqSent=sig;}catch(e){}d.sqBusy=false;}
 async function mkPullSquads(i){const c=clubs[i],d=mkData(c.net.id);if(d.sqBusy)return;d.sqBusy=true;d.sqAt=Date.now();
  try{const v=await netCall('squad_get',{p_id:d.id});if(v&&!v.err&&Array.isArray(v.squads)){const sig=JSON.stringify(v.squads);
@@ -1611,7 +1612,7 @@ async function mkSync(i,force){const c=clubs[i];if(!c?.net||c.over!==undefined||
  const was=d.seen;d.me=v.me;d.listings=Array.isArray(v.listings)?v.listings:[];d.offers=Array.isArray(v.offers)?v.offers:[];d.sold=Array.isArray(v.sold)?v.sold:[];
  d.seen=new Map(d.offers.map(o=>[o.id,o.state]));
  const sig=JSON.stringify([d.listings,d.offers,d.sold]),changed=sig!==d.sig;d.sig=sig;
- withSlot(i,cl=>{mkApply(cl,d);if(was)mkNotes(cl,d,was);});
+ withSlot(i,cl=>{if(srvOn(cl))srvMkApply(i,cl,d);else mkApply(cl,d);if(was)mkNotes(cl,d,was);});
  if(changed&&i===slot&&!$('club').hidden&&!drag){squadSig='';paintClub();}
  mkReconcile(i);}
 /* sales and purchases are carried out once each */
@@ -1632,7 +1633,7 @@ function mkNotes(c,d,was){for(const o of d.offers){const p=mkWho(o.player),n=p?s
   if(o.seller===d.me&&o.state==='wait'&&!was.has(o.id))toast(MKT[lang].gotOffer(n,shortPrice(o.price)));
   if(o.buyer===d.me&&was.has(o.id)&&was.get(o.id)!==o.state&&MKT[lang].answered[o.state])toast(MKT[lang].answered[o.state](n));}}
 /* what is on the market of the server and what the phone thinks is listed must agree */
-async function mkReconcile(i){const c=clubs[i],d=mkData(c.net.id);if(d.rec||!d.me||transfersShut(c))return;d.rec=true;let did=false;
+async function mkReconcile(i){const c=clubs[i],d=mkData(c.net.id);if(srvOn(c))return;if(d.rec||!d.me||transfersShut(c))return;d.rec=true;let did=false;
  try{const mine=d.listings.filter(l=>l.seller===d.me),local=listedOf(c);
   for(const [k,l] of Object.entries(local)){const num=+k,p=clubSquad(c).find(q=>q.num===num);if(!p)continue;const s=mine.find(x=>+x.player.num===num),w=mkWire(p);
    if(!s||s.price!==l.price||mkCanon(s.player)!==mkCanon(w)){if(s?.held)continue;const v=await netCall('market_list',{p_id:d.id,p_player:w,p_price:l.price});if(v&&!v.err)did=true;}}
@@ -5371,9 +5372,9 @@ if(NET_ON){
 /* ---- an account: the server keeps the club and does what the manager asks; the phone shows the answer ----
    A club of an account (not of an online league yet) has srv=1 once the server holds it. Every action below asks the server;
    a guest, and a club the server does not hold, work as before. */
-const srvOn=c=>!!c&&!c.net&&c.srv===1&&netReady();
+const srvOn=c=>!!c&&c.srv===1&&netReady();
 const srvIdx=c=>clubs.indexOf(c);
-const SRV_ERR={en:{net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',def:'Not possible'},ru:{net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',def:'Так нельзя'}};
+const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',def:'Так нельзя'}};
 const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
 function srvApply(i,club){club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
 let srvChain=Promise.resolve();
@@ -5384,12 +5385,12 @@ function srvDo(i,op,x){const run=async()=>{let r;try{r=await homCall({op,slot:i,
 /* a club the server does not hold yet is handed over once; if it holds one already, that one is the club */
 const srvHanding={};
 setInterval(()=>{if(!netReady()||cloudChecked!==true)return;
- clubs.forEach((c,i)=>{if(!c||c.net||c.srv||srvHanding[i])return;srvHanding[i]=1;
+ clubs.forEach((c,i)=>{if(!c||c.srv||srvHanding[i])return;srvHanding[i]=1;
   homCall({op:'adopt',slot:i,club:c}).then(r=>{if(r?.club)srvApply(i,r.club);}).catch(()=>{}).finally(()=>{srvHanding[i]=0;});});},4000);
 /* the market */
 buyPlayer=(o=>function(c,n,from){if(srvOn(c)&&(from==='market'||from==='scout')){srvDo(srvIdx(c),'buy',{num:n,from}).then(r=>{if(r.got){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(surname(r.got)+BUY[lang].done);}});return null;}return o(c,n,from);})(buyPlayer);
-listPlayer=(o=>function(c,num,price){if(srvOn(c)){srvDo(srvIdx(c),'listPlayer',{num,price});return true;}return o(c,num,price);})(listPlayer);
-unlist=(o=>function(c,num){if(srvOn(c)){srvDo(srvIdx(c),'unlist',{num});return;}return o(c,num);})(unlist);
+listPlayer=(o=>function(c,num,price){if(srvOn(c)){srvDo(srvIdx(c),c.net?'mkList':'listPlayer',{num,price});return true;}return o(c,num,price);})(listPlayer);
+unlist=(o=>function(c,num){if(srvOn(c)){srvDo(srvIdx(c),c.net?'mkUnlist':'unlist',{num});return;}return o(c,num);})(unlist);
 sellNow=(o=>function(c,num){if(srvOn(c)){const q=clubSquad(c).find(p=>p.num===num);srvDo(srvIdx(c),'sellNow',{num}).then(r=>{if(r.sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(MK[lang].quickDone(surname(r.sale.p),shortPrice(r.sale.price)));walletSync();}});return null;}return o(c,num);})(sellNow);
 makeOffer=(o=>function(c,team,num,price){if(srvOn(c)){srvDo(srvIdx(c),'makeOffer',{team,num,price});return true;}return o(c,team,num,price);})(makeOffer);
 takeOffer=(o=>function(c,id){if(srvOn(c)){srvDo(srvIdx(c),'takeOffer',{id}).then(r=>{if(r.got)toast(MK[lang].signed(surname(r.got)));});return null;}return o(c,id);})(takeOffer);
@@ -5413,6 +5414,27 @@ applyItem=(o=>function(i,k,num,pos){const c=clubs[i];if(srvOn(c)){
   if(itemOf(k)[1]==='k'){srvDo(i,'openPack',{slot:i,pack:+k.slice(4)}).then(r=>{if(r.players){packShow={pack:+k.slice(4),club:i,players:r.players,fast:false};walletSync();}});return true;}
   srvDo(i,'item',{k,num,pos}).then(()=>walletSync());return true;}
  return o(i,k,num,pos);})(applyItem);
+/* the market between the managers of a league: the purchase is made by the server, which also changes the club */
+mkRun=(o=>async function(i,fn,args,note){const c=clubs[i];if(!srvOn(c))return o(i,fn,args,note);
+ const r=await srvDo(i,'mkRun',{fn,args});
+ if(!r.v){await mkSync(i,true);return null;}
+ await mkSync(i,true);if(r.got&&note)toast(MKT[lang].bought(surname(r.got)));return r.v;})(mkRun);
+/* the sales and purchases of the league are carried out into the club by the server */
+function srvMkApply(i,cl,d){const mk=cl.mk||{got:[],sold:[]};
+ if(d.applying||!d.sold.some(s=>s.seller===d.me&&!mk.sold.includes(s.id)||s.buyer===d.me&&!mk.got.includes(s.id)))return;
+ d.applying=true;srvDo(i,'mkApply',{}).finally(()=>{d.applying=false;});}
+/* the club is brought up to date on the server now and then (matches played, pay, injuries) */
+setInterval(()=>{if(document.hidden||$('club').hidden)return;const c=clubs[slot];if(srvOn(c)&&c.net)srvDo(slot,'sync',{});},45000);
+/* a club of an online league is born on the server when the season starts; if the server cannot be reached three times, the phone makes it as before and hands it over */
+const srvBorn={},srvBornFail={};
+netBorn=(o=>function(l,i,mine,first){if(!netReady())return o(l,i,mine,first);
+ if(srvBorn[l.id])return;srvBorn[l.id]=1;
+ homCall({op:'netBorn',slot:i,id:l.id}).then(r=>{
+  if(r?.club){srvApply(i,r.club);paintSlots();if(!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);return;}
+  if(r?.err==='exists'||r?.err==='gone')return;
+  srvBornFail[l.id]=(srvBornFail[l.id]||0)+(r?.err==='none'?3:1);if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
+ .catch(()=>{srvBornFail[l.id]=(srvBornFail[l.id]||0)+1;if(srvBornFail[l.id]>=3&&!clubs[i]){o(l,i,mine,first);if(clubs[i]&&!$('league').hidden&&lgStep==='lobby'&&nv.id===l.id)openSlot(i);}})
+ .finally(()=>{srvBorn[l.id]=0;});})(netBorn);
 
 setLang();run();
 
