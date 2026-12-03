@@ -1609,7 +1609,7 @@ async function bornClubNet(d){if(bornBusy)return;bornBusy=true;
  try{const r=await homCall({op:'create',slot,name:d.name,shape:d.shape,sym:d.sym,col:d.col,league:d.league});
   if(r?.err==='name'){toast(C[lang].latin);return;}
   if(!r?.club){toast(CL[lang].err.net||'…');return;}
-  clubs[slot]=r.club;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);saveClubs();paintSlots();sure=false;show('club');paintClub();}
+  clubs[slot]=r.club;clubs[slot].srv=1;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);saveClubs();paintSlots();sure=false;show('club');paintClub();}
  catch(e){toast(CL[lang].err.net||'…');}finally{bornBusy=false;}}
 function openSlot(i){slot=i;adviceOpen=false;leaveSure=false;closeLive();sweepOver();views=[];mktab='list';offerSure=null;deal=null;rules=false;sure=false;view='home';hub=null;card=null;info=null;tspot=null;coach=null;staffer=null;jspot=null;scoutNat=false;unit='l0';spot=null;zone='attack';sub='lineup';squadSig='';sortKey='rating';sortDir=-1;stopAd();if(clubs[i]){show('club');enterClub();}else{draftC={name:'',shape:0,sym:0,col:1};tab='emb';gridSig='';$('crInput').value='';openLeague();paintClub();}}
 $('club').addEventListener('keydown',e=>{if(e.key==='Escape'){if(card){closeCard();return;}if(views.length){closeView();return;}if(live){closeLive();return;}if(deal){closeDeal();return;}if(rules){rules=false;paintRules(clubs[slot]);$('caLg').focus({preventScroll:true});return;}if(view==='home'&&hub){hubClick({dataset:{act:'hubBack'}});return;}if(card){closeCard();return;}if(staffer&&!jspot&&!info){if(scoutNat){scoutNat=false;paintStaff();return;}closeRole();return;}closeJob();if(coach&&!tspot&&!info){closeCoach();return;}closeCard();closeInfo();closeTrain();if(spot)closePick(clubs[slot]);return;}const row=e.target.closest('.sqRow');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(row);}});
@@ -1629,7 +1629,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(hubClick(b)){paintFrame();return;}
  if(a==='free'){if(!adsLeft()){toast(DL[lang].adsOut(adWait()));return;}startAd();return;}if(a==='adbtn'){closeAd();return;}
  if(b.dataset.unit){unit=b.dataset.unit;paintLine(clubs[slot]);$('caLine').querySelector(`[data-unit="${unit}"]`).focus({preventScroll:true});return;}
- if(b.dataset.act==='auto'){setLineup(clubs[slot],autoLineup(clubs[slot]),true);$('toast').hidden=true;paintLine(clubs[slot]);$('caLine').querySelector('.lnAuto').focus({preventScroll:true});return;}
+ if(b.dataset.act==='auto'){if(srvOn(clubs[slot])){srvDo(slot,'autoLineup',{}).then(()=>paintLine(clubs[slot]));return;}setLineup(clubs[slot],autoLineup(clubs[slot]),true);$('toast').hidden=true;paintLine(clubs[slot]);$('caLine').querySelector('.lnAuto').focus({preventScroll:true});return;}
  if(a==='autoSub'){toggleAutoSub(clubs[slot]);$('caLine').querySelector('.lnSub').focus({preventScroll:true});return;}
  if(a==='leaveLg'){leaveLeague();return;}
  if(b.dataset.spot){spot=b.dataset.spot;$('toast').hidden=true;paintPick(clubs[slot]);$('caPick').querySelector('.pkList').scrollTop=0;$('caPick').querySelector('.pkX').focus({preventScroll:true});return;}
@@ -1643,7 +1643,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(b.dataset.tpick!==undefined){pickTrain(clubs[slot],b.dataset.tpick);return;}
  if(b.dataset.act==='trainX'){closeTrain();return;}
  if(b.dataset.info){info=b.dataset.info;$('toast').hidden=true;paintInfo();$('caInfo').querySelector('.inX').focus({preventScroll:true});return;}
- if(b.dataset.tac){clubs[slot][zone]=b.dataset.tac;saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
+ if(b.dataset.tac){if(srvOn(clubs[slot])){srvDo(slot,'tactic',{zone,id:b.dataset.tac}).then(()=>paintTactics());return;}clubs[slot][zone]=b.dataset.tac;saveClubs();$('toast').hidden=true;paintTactics();$('caTac').querySelector(`[data-tac="${b.dataset.tac}"]`).focus({preventScroll:true});return;}
  if(b.dataset.zone){zone=b.dataset.zone;$('toast').hidden=true;paintZones();$('caZones').querySelector(`[data-zone="${zone}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sub){sub=b.dataset.sub;$('toast').hidden=true;paintClub();$('caSquad').scrollTop=0;$('caTabs').querySelector(`[data-sub="${sub}"]`).focus({preventScroll:true});return;}
  if(b.dataset.sort){setSort(b.dataset.sort);return;}
@@ -4331,6 +4331,51 @@ if(NET_ON){
   const every=!$('league').hidden&&lgStep==='lobby'?7000:!$('menu').hidden?30000:0;if(every&&Date.now()-netAt>=every)netRefresh();},700);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){findQ=null;netRefresh();}});
  nv.seen=netReady()?cloud.uid:'';paintSlots();netRefresh();netStart();}
+/* ---- an account: the server keeps the club and does what the manager asks; the phone shows the answer ----
+   A club of an account (not of an online league yet) has srv=1 once the server holds it. Every action below asks the server;
+   a guest, and a club the server does not hold, work as before. */
+const srvOn=c=>!!c&&!c.net&&c.srv===1&&netReady();
+const srvIdx=c=>clubs.indexOf(c);
+const SRV_ERR={en:{net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',def:'Not possible'},ru:{net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',def:'Так нельзя'}};
+const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
+function srvApply(i,club){club.srv=1;clubs[i]=club;saveClubs();squadSig='';if(i===slot&&!$('club').hidden&&$('caLive').hidden)paintClub();}
+let srvChain=Promise.resolve();
+/* one request at a time: each one starts from the club the last one left */
+function srvDo(i,op,x){const run=async()=>{let r;try{r=await homCall({op,slot:i,...x});}catch(e){r={err:'net'};}
+  if(r?.club)srvApply(i,r.club);else if(r?.err&&r.err!=='no')toast(srvErr(r.err));return r||{};};
+ const p=srvChain.then(run,run);srvChain=p.catch(()=>0);return p;}
+/* a club the server does not hold yet is handed over once; if it holds one already, that one is the club */
+const srvHanding={};
+setInterval(()=>{if(!netReady()||cloudChecked!==true)return;
+ clubs.forEach((c,i)=>{if(!c||c.net||c.srv||srvHanding[i])return;srvHanding[i]=1;
+  homCall({op:'adopt',slot:i,club:c}).then(r=>{if(r?.club)srvApply(i,r.club);}).catch(()=>{}).finally(()=>{srvHanding[i]=0;});});},4000);
+/* the market */
+buyPlayer=(o=>function(c,n,from){if(srvOn(c)&&(from==='market'||from==='scout')){srvDo(srvIdx(c),'buy',{num:n,from}).then(r=>{if(r.got){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(surname(r.got)+BUY[lang].done);}});return null;}return o(c,n,from);})(buyPlayer);
+listPlayer=(o=>function(c,num,price){if(srvOn(c)){srvDo(srvIdx(c),'listPlayer',{num,price});return true;}return o(c,num,price);})(listPlayer);
+unlist=(o=>function(c,num){if(srvOn(c)){srvDo(srvIdx(c),'unlist',{num});return;}return o(c,num);})(unlist);
+sellNow=(o=>function(c,num){if(srvOn(c)){const q=clubSquad(c).find(p=>p.num===num);srvDo(srvIdx(c),'sellNow',{num}).then(r=>{if(r.sale){card=null;$('caCard').hidden=true;squadSig='';paintClub();toast(MK[lang].quickDone(surname(r.sale.p),shortPrice(r.sale.price)));walletSync();}});return null;}return o(c,num);})(sellNow);
+makeOffer=(o=>function(c,team,num,price){if(srvOn(c)){srvDo(srvIdx(c),'makeOffer',{team,num,price});return true;}return o(c,team,num,price);})(makeOffer);
+takeOffer=(o=>function(c,id){if(srvOn(c)){srvDo(srvIdx(c),'takeOffer',{id}).then(r=>{if(r.got)toast(MK[lang].signed(surname(r.got)));});return null;}return o(c,id);})(takeOffer);
+settleMarket=(o=>{let at=0;return function(c){if(srvOn(c)){if(Date.now()-at>20000){at=Date.now();srvDo(srvIdx(c),'settle',{});}return [];}return o(c);};})(settleMarket);
+/* the quick sale costs coins on the server, in the same call that sells */
+coinPay=(o=>function(kind,n,cost,ok,bad){if(kind==='quick'&&srvOn(clubs[slot])){ok();return true;}return o(kind,n,cost,ok,bad);})(coinPay);
+/* training, the squad, the staff */
+pickTrain=(o=>function(c,value){if(srvOn(c)){const key=tspot;closeTrain();srvDo(srvIdx(c),'pickTrain',{key,value:value===''?'':+value}).then(()=>{paintStaff();});return;}return o(c,value);})(pickTrain);
+collect=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collect',{key}).then(r=>{if(r.club)achCount('train');});return;}return o(key);})(collect);
+pickPlayer=(o=>function(c,value){if(srvOn(c)){const sp=spot;closePick(c);srvDo(srvIdx(c),'pickLineup',{spot:sp,value:value===''?'':+value});return;}return o(c,value);})(pickPlayer);
+toggleAutoSub=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'autoSub',{}).then(r=>{if(r.club){paintLine(clubs[srvIdx(c)]||c);toast(LN[lang][r.club.autoSub?'subYes':'subNo']);}});return;}return o(c);})(toggleAutoSub);
+heal=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'heal',{key}).then(()=>paintStaff());return;}return o(key);})(heal);
+collectJob=(o=>function(key){const c=clubs[slot];if(srvOn(c)){srvDo(slot,'collectJob',{key}).then(()=>paintStaff());return;}return o(key);})(collectJob);
+pickJob=(o=>function(c,value){if(srvOn(c)){const key=jspot;closeJob();srvDo(srvIdx(c),'pickJob',{key,value:value===''?'':+value}).then(()=>paintStaff());return;}return o(c,value);})(pickJob);
+chooseSponsor=(o=>function(c,id){if(srvOn(c)){srvDo(srvIdx(c),'sponsor',{id}).then(()=>{paintStaff();paintDeal(clubs[srvIdx(c)]||c);});return;}return o(c,id);})(chooseSponsor);
+scoutStart=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'scoutSet',{f:{...scoutOf(c).f}});srvDo(srvIdx(c),'scoutStart',{}).then(()=>paintStaff());return;}return o(c);})(scoutStart);
+scoutCollect=(o=>function(c){if(srvOn(c)){srvDo(srvIdx(c),'scoutCollect',{}).then(()=>paintStaff());return;}return o(c);})(scoutCollect);
+/* things from the bag: the server takes the thing out of the bag in the call that uses it */
+bagUse=(o=>function(item,ok){if(srvOn(clubs[bagAt?.club])){ok();return;}return o(item,ok);})(bagUse);
+applyItem=(o=>function(i,k,num,pos){const c=clubs[i];if(srvOn(c)){
+  if(itemOf(k)[1]==='k'){srvDo(i,'openPack',{slot:i,pack:+k.slice(4)}).then(r=>{if(r.players){packShow={pack:+k.slice(4),club:i,players:r.players,fast:false};walletSync();}});return true;}
+  srvDo(i,'item',{k,num,pos}).then(()=>walletSync());return true;}
+ return o(i,k,num,pos);})(applyItem);
 
 setLang();run();
 
@@ -4352,6 +4397,64 @@ function homDo(op,a,state){
     const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:0;
     bornClub({name,shape:int(a.shape,0,SHAPES.length-1),sym:int(a.sym,0,99),col:int(a.col,0,COLS_N-1),league:a.league});
     return {club:clean(clubs[0])};}
+  if(op==='netroster'){
+    /* the true starting squad of a club of an online league: the same rows a phone sends as its roster */
+    const id=String(a.id||'').slice(0,60),name=String(a.name||'').replace(NAME_BAD,'').trim().slice(0,18);
+    if(!id||!goodName(name))return {err:'name'};
+    const c=clubs[0]={name,shape:0,sym:0,col:0,league:'net:'+id,look:2,seen:srvNow()};
+    return {ro:clubSquad(c).map(p=>[p.num,p.pos,p.rating,p.age,p.nat,p.name.en])};}
+  /* things a manager does to a club he already has: the server loads the club, the game does it, the new club is sent back */
+  if(['openPack','collect','pickTrain','listPlayer','unlist','sellNow','settle','buy','makeOffer','takeOffer','dropOffer','item','scoutSet','scoutStart','scoutCollect','pickLineup','autoLineup','autoSub','tactic','heal','collectJob','pickJob','sponsor'].includes(op)){
+    if(!state)return {err:'none'};
+    clubs[0]=clean(state);const c=clubs[0];
+    if(op==='openPack'){const pack=a.pack;
+      if(!Number.isInteger(pack)||pack<0||pack>=PACKS.length)return {err:'bad'};
+      if(transfersShut(c)||clubSquad(c).length+PACKS[pack][4]>SQUAD_MAX)return {err:'full'};
+      const players=packPlayers(c,pack);
+      for(const p of players)logTransfer(c,{at:p.at,p:keep(p),price:0,from:'pack',to:null});c.bought=[...(c.bought||[]),...players];
+      return {club:clean(c),players:clean(players)};}
+    if(op==='buy'){const num=a.num,from=a.from;if(!Number.isInteger(num)||(from!=='market'&&from!=='scout'))return {err:'bad'};
+      const p=buyPlayer(c,num,from);if(!p)return {err:'no'};return {club:clean(c),got:clean(p)};}
+    if(op==='makeOffer'){const team=a.team,num=a.num,price=a.price;
+      if(!Number.isInteger(team)||!Number.isInteger(num)||!Number.isInteger(price)||price<=0)return {err:'bad'};
+      if(!makeOffer(c,team,num,price))return {err:'no'};return {club:clean(c)};}
+    if(op==='takeOffer'){if(!Number.isInteger(a.id))return {err:'bad'};settleOffers(c);const p=takeOffer(c,a.id);if(!p)return {err:'no',club:clean(c)};return {club:clean(c),got:clean(p)};}
+    if(op==='dropOffer'){const o=Number.isInteger(a.id)&&offersOf(c).find(q=>q.id===a.id);if(!o)return {err:'bad'};o.state='cancel';return {club:clean(c)};}
+    if(op==='scoutSet'){const f=a.f;if(!f||typeof f!=='object')return {err:'bad'};const s=scoutOf(c);
+      if(s.job)return {err:'busy'};for(const k of Object.keys(f)){if(!SCOUT_F[k]||!Object.hasOwn(SCOUT_F[k],f[k]))return {err:'bad'};}
+      s.f=Object.fromEntries(Object.keys(SCOUT_F).map(k=>[k,k in f?f[k]:s.f[k]]));return {club:clean(c)};}
+    if(op==='scoutStart'){const s=scoutOf(c);if(s.job)return {err:'busy'};scoutStart(c);return {club:clean(c)};}
+    if(op==='scoutCollect'){const s=scoutOf(c);if(!s.job||!ended(s.job.end))return {err:'wait'};scoutCollect(c);return {club:clean(c)};}
+    if(op==='item'){const k=String(a.k||''),it=ITEMS.find(q=>q[0]===k);if(!it||it[1]==='k')return {err:'bad'};
+      if(a.num!==undefined&&!Number.isInteger(a.num))return {err:'bad'};if(a.pos!==undefined&&typeof a.pos!=='string')return {err:'bad'};
+      if(whyNot(0,k))return {err:'cant'};if(!applyItem(0,k,a.num,a.pos))return {err:'cant'};return {club:clean(c)};}
+    if(op==='pickLineup'){const sp=String(a.spot||''),v=a.value;if(!ALL_KEYS().includes(sp))return {err:'bad'};
+      if(v!==''&&!(Number.isInteger(v)&&clubSquad(c).some(p=>p.num===v)))return {err:'bad'};
+      spot=sp;pickPlayer(c,v===''?'':String(v));return {club:clean(c)};}
+    if(op==='autoLineup'){setLineup(c,autoLineup(c),true);return {club:clean(c)};}
+    if(op==='autoSub'){toggleAutoSub(c);return {club:clean(c)};}
+    if(op==='tactic'){const z=a.zone;if(!ZONES.includes(z)||!PLAYS[z].list.some(t=>t.id===a.id))return {err:'bad'};c[z]=a.id;return {club:clean(c)};}
+    if(op==='heal'||op==='collectJob'||op==='pickJob'){
+      const key=String(a.key||''),[k,n]=key.split(':'),o=officeOf(c);if(String(+n)!==n)return {err:'bad'};
+      if(op==='heal'){if(!Object.hasOwn(CARE,k)||!o[CARE[k]].includes(+n))return {err:'bad'};heal(key);return {club:clean(c)};}
+      const cells=Object.hasOwn(CELLS,k)&&o.cells[k];if(!cells||!(+n>=0&&+n<cells.length))return {err:'bad'};
+      if(op==='collectJob'){collectJob(key);return {club:clean(c)};}
+      const v=a.value;if(v!==''&&!(Number.isInteger(v)&&clubSquad(c).some(p=>p.num===v)))return {err:'bad'};
+      jspot=key;pickJob(c,v===''?'':String(v));return {club:clean(c)};}
+    if(op==='sponsor'){if(!Object.hasOwn(DEALS,a.id))return {err:'bad'};chooseSponsor(c,a.id);return {club:clean(c)};}
+    if(op==='settle'){settleMarket(c);return {club:clean(c),sales:[]};}
+    if(op==='listPlayer'||op==='unlist'||op==='sellNow'){
+      const num=a.num;if(!Number.isInteger(num)||!clubSquad(c).some(p=>p.num===num))return {err:'bad'};
+      if(op==='unlist'){unlist(c,num);return {club:clean(c)};}
+      if(op==='listPlayer'){const price=a.price;if(!Number.isInteger(price)||price<=0)return {err:'bad'};
+        if(!listPlayer(c,num,price))return {err:'no'};return {club:clean(c)};}
+      const sale=sellNow(c,num);if(!sale)return {err:'no'};return {club:clean(c),sale:clean(sale)};}
+    const key=String(a.key||''),[k,i]=key.split(':'),cells=trainOf(c).slots[k];
+    if(!cells||!(+i>=0&&+i<cells.length)||String(+i)!==i)return {err:'bad'};
+    if(op==='collect'){if(!isDone(cells[+i]))return {err:'wait'};collect(key);return {club:clean(c)};}
+    if(op==='pickTrain'){const v=a.value;
+      if(v!==''&&!(Number.isInteger(v)&&clubSquad(c).some(p=>p.num===v)))return {err:'bad'};
+      tspot=key;pickTrain(c,v===''?'':String(v));return {club:clean(c)};}}
   if(op==='get'){if(!state)return {err:'none'};clubs[0]=clean(state);return {club:clean(clubs[0])};}
   throw new Error('op');
 }
