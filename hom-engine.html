@@ -3158,6 +3158,8 @@ const saleChance=(price,value)=>SALE_TIERS.find(([k])=>price<=round4(value*k))?.
 function canList(c,num){if(outOf(c,{num}))return false;const out=new Set([...Object.keys(listedOf(c)).map(Number),num]),rest=clubSquad(c).filter(p=>!out.has(p.num));return enough(rest);}
 function listPlayer(c,num,price){const p=clubSquad(c).find(q=>q.num===num);if(!p||transfersShut(c)||price>round4(p.price*SALE_CAP)||!canList(c,num))return false;
  listedOf(c)[num]={price,at:srvNow(),k:0,p:{...keep(p),sid:p.sid||`${slot}:${c.name}:${p.was||p.name.en}`}};saveClubs();if(c.net)setTimeout(()=>mkSync(clubs.indexOf(c),true),0);return true;}
+/* why a player cannot be put up (for the message) */
+function listWhy(c,num,price){const p=clubSquad(c).find(q=>q.num===num);if(!p)return 'nothing';if(transfersShut(c))return 'shut';if(outOf(c,{num}))return 'hurt';if(price>round4(p.price*SALE_CAP))return 'dear';if(!canList(c,num))return 'min';return 'no';}
 function unlist(c,num){delete listedOf(c)[num];saveClubs();if(c.net)setTimeout(()=>mkSync(clubs.indexOf(c),true),0);}
 /* sold at once for exactly the value on his card, for 5 Puck Coins */
 const QUICK_COINS=5;
@@ -4636,7 +4638,7 @@ if(NET_ON){
    a guest, and a club the server does not hold, work as before. */
 const srvOn=c=>!!c&&c.srv===1&&netReady();
 const srvIdx=c=>clubs.indexOf(c);
-const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',start:'The wallet is opening, try again in a minute',limit:'No more for this match day',foe:'You cannot play this team now',lineup:'Fill the lineup: a goalie and at least 5 skaters',name:'This name is not allowed',busyNum:'This number is taken',twin:'This player already exists',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',start:'Кошелёк ещё открывается, попробуйте через минуту',limit:'На этот тур больше нельзя',foe:'С этой командой сейчас нельзя',lineup:'Заполните состав: вратарь и минимум 5 полевых',name:'Такое имя нельзя',busyNum:'Этот номер занят',twin:'Такой игрок уже есть',def:'Так нельзя'}};
+const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',start:'The wallet is opening, try again in a minute',limit:'No more for this match day',foe:'You cannot play this team now',lineup:'Fill the lineup: a goalie and at least 5 skaters',name:'This name is not allowed',busyNum:'This number is taken',twin:'This player already exists',many:'No more than 8 players can be on sale at once',bad:'The price must be between 10,000 and 999,000,000',shut:'Transfers are closed: the regular season is over',hurt:'An injured or banned player cannot be put up',dear:'The price is more than twice his value',min:'Too few players would be left for a team',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',start:'Кошелёк ещё открывается, попробуйте через минуту',limit:'На этот тур больше нельзя',foe:'С этой командой сейчас нельзя',lineup:'Заполните состав: вратарь и минимум 5 полевых',name:'Такое имя нельзя',busyNum:'Этот номер занят',twin:'Такой игрок уже есть',many:'Одновременно можно выставить не больше 8 игроков',bad:'Цена должна быть от 10 000 до 999 000 000',shut:'Трансферы закрыты: регулярный чемпионат окончен',hurt:'Травмированного или дисквалифицированного нельзя выставить',dear:'Цена больше двух стоимостей игрока',min:'После этого в команде не хватит игроков',def:'Так нельзя'}};
 const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
 /* what only the phone knows (the last match the manager has seen) is kept when the server's club comes */
 function srvApply(i,club){const old=clubs[i];if(old){if(old.seen!==undefined&&!(club.seen>=old.seen))club.seen=old.seen;
@@ -4822,7 +4824,7 @@ function homDo(op,a,state){
       const num=a.num;if(!Number.isInteger(num)||!clubSquad(c).some(p=>p.num===num))return {err:'bad'};
       if(op==='unlist'){unlist(c,num);return {club:clean(c)};}
       if(op==='listPlayer'){const price=a.price;if(!Number.isInteger(price)||price<=0)return {err:'bad'};
-        if(!listPlayer(c,num,price))return {err:'no'};return {club:clean(c)};}
+        if(!listPlayer(c,num,price))return {err:listWhy(c,num,price)};return {club:clean(c)};}
       const sale=sellNow(c,num);if(!sale)return {err:'no'};return {club:clean(c),sale:clean(sale)};}
     const key=String(a.key||''),[k,i]=key.split(':'),cells=trainOf(c).slots[k];
     if(!cells||!(+i>=0&&+i<cells.length)||String(+i)!==i)return {err:'bad'};
