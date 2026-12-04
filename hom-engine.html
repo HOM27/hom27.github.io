@@ -572,9 +572,9 @@ async function mkSync(i,force){const c=clubs[i];if(!c?.net||c.over!==undefined||
  d.busy=true;d.at=Date.now();let v=null;try{v=await netCall('market_state',{p_id:d.id});}catch(e){d.err='net';}
  d.busy=false;if(!v||v.err){if(v)d.err=v.err;return;}d.err='';
  d.skew=Date.parse(v.now)-Date.now();if(!Number.isFinite(d.skew))d.skew=0;
- const was=d.seen;d.me=v.me;d.listings=Array.isArray(v.listings)?v.listings:[];d.offers=Array.isArray(v.offers)?v.offers:[];d.sold=Array.isArray(v.sold)?v.sold:[];d.feed=Array.isArray(v.feed)?v.feed:[];
+ const was=d.seen;d.me=v.me;d.listings=Array.isArray(v.listings)?v.listings:[];d.offers=Array.isArray(v.offers)?v.offers:[];d.sold=Array.isArray(v.sold)?v.sold:[];d.feed=Array.isArray(v.feed)?v.feed:[];d.deals=Array.isArray(v.deals)?v.deals:[];
  d.seen=new Map(d.offers.map(o=>[o.id,o.state]));
- const sig=JSON.stringify([d.listings,d.offers,d.sold,d.feed.length&&d.feed[0].id]),changed=sig!==d.sig;d.sig=sig;
+ const sig=JSON.stringify([d.listings,d.offers,d.sold,d.deals,d.feed.length&&d.feed[0].id]),changed=sig!==d.sig;d.sig=sig;
  withSlot(i,cl=>{if(srvOn(cl))srvMkApply(i,cl,d);else mkApply(cl,d);if(was)mkNotes(cl,d,was);});
  if(changed&&i===slot&&!$('club').hidden&&!drag){squadSig='';paintClub();}
  mkReconcile(i);}
@@ -582,15 +582,41 @@ async function mkSync(i,force){const c=clubs[i];if(!c?.net||c.over!==undefined||
 function mkApply(c,d){const mine=d.me,mk=c.mk||(c.mk={got:[],sold:[]});let ch=false;
  for(const s of d.sold){
   if(s.seller===mine&&!mk.sold.includes(s.id)){mk.sold.push(s.id);ch=true;const num=+s.player?.num,p=clubSquad(c).find(q=>q.num===num);
+   if(p&&s.swap){mkSwapOut(c,s,p);continue;}
    if(p&&mkPrice(s.price)){const l=listedOf(c)[num];if(l)l.price=s.price;else listedOf(c)[num]={price:s.price,at:srvNow(),k:0,p:{...keep(p),sid:p.sid||`${slot}:${c.name}:${p.was||p.name.en}`}};
     const to=mkNameOf(c,s.buyer).name;if(sellPlayer(c,num,to,srvNow()))toast(MKT[lang].soldTo(surname(p),to,shortPrice(s.price)));}}
   if(s.buyer===mine&&!mk.got.includes(s.id))mkTake(c,s);}
  mk.sold=mk.sold.slice(-300);mk.got=mk.got.slice(-300);if(ch)saveClubs();}
 function mkTake(c,s){const mk=c.mk||(c.mk={got:[],sold:[]});if(mk.got.includes(s.id))return null;mk.got.push(s.id);
  const man=mkWho(s.player);if(!man||!mkPrice(s.price)){saveClubs();return null;}
- const num=newNumber(c,man.num),from=mkNameOf(c,s.seller).name,p={...man,num,sid:'mk:'+s.id};
- c.money=cashOf(c)-s.price;c.budget=2;c.bought=[...(c.bought||[]),{...keep(p),num,price:s.price,at:srvNow(),sid:p.sid}];fresh100(c,num);
- logTransfer(c,{at:srvNow(),p:{...keep(p),num},price:s.price,from,to:null});saveClubs();squadSig='';return p;}
+ const from=mkNameOf(c,s.seller).name,swap=s.swap?mkWho(s.swap):null,cash=Number.isInteger(s.cash)?s.cash:0;
+ /* a trade: my player goes first, then his comes in; the money is only the top-up */
+ if(s.swap){const g=swap&&clubSquad(c).find(q=>q.num===swap.num);if(!g){saveClubs();return null;}
+  if(!listedOf(c)[g.num])listedOf(c)[g.num]={price:0,at:srvNow(),k:0,p:{...keep(g),sid:g.sid||`${slot}:${c.name}:${g.was||g.name.en}`}};
+  if(!sellPlayer(c,g.num,from,srvNow())){saveClubs();return null;}}
+ const num=newNumber(c,man.num),pay=s.swap?0:s.price,p={...man,num,sid:'mk:'+s.id};
+ c.money=cashOf(c)-pay-(s.swap?cash:0);c.budget=2;c.bought=[...(c.bought||[]),{...keep(p),num,price:pay,at:srvNow(),sid:p.sid}];fresh100(c,num);
+ logTransfer(c,{at:srvNow(),p:{...keep(p),num},price:pay,from,to:null});saveClubs();squadSig='';return p;}
+/* the other side of a trade: my player leaves, the one I get comes in, the top-up is paid or received */
+function mkSwapOut(c,s,p){const to=mkNameOf(c,s.buyer).name,man=mkWho(s.swap),cash=Number.isInteger(s.cash)?s.cash:0;if(!man)return;
+ if(!listedOf(c)[p.num])listedOf(c)[p.num]={price:0,at:srvNow(),k:0,p:{...keep(p),sid:p.sid||`${slot}:${c.name}:${p.was||p.name.en}`}};
+ if(!sellPlayer(c,p.num,to,srvNow()))return;
+ const num=newNumber(c,man.num),q={...man,num,sid:'mk:'+s.id};
+ c.money=cashOf(c)+cash;c.budget=2;c.bought=[...(c.bought||[]),{...keep(q),num,price:0,at:srvNow(),sid:q.sid}];fresh100(c,num);
+ logTransfer(c,{at:srvNow(),p:{...keep(q),num},price:0,from:to,to:null});saveClubs();squadSig='';toast(DLT[lang].swapDone(surname(p),surname(q)));}
+/* a proposal for a player who is not on the market: what the club must be able to do before the league is asked */
+const DEAL_DIFF=.5,dealVal=w=>playerPrice(w.rating,w.age,w.pos),dealNear=(a,b)=>Math.min(a,b)>=Math.max(a,b)*(1-DEAL_DIFF);
+function dealCan(c,a){if(transfersShut(c))return {err:'shut'};const R=netPassed(c);
+ if(a.role==='make'){const want=mkWho(a.want);if(!want)return {err:'bad'};
+  if(a.give===null||a.give===undefined){if(!mkPrice(a.cash))return {err:'bad'};if(cashOf(c)<a.cash)return {err:'poor'};if(squadFull(c))return {err:'full'};if(buyBlocked(c))return {err:'limit'};return {ok:true,R};}
+  const g=Number.isInteger(a.give)&&clubSquad(c).find(q=>q.num===a.give);if(!g)return {err:'bad'};if(listedOf(c)[g.num])return {err:'listed'};if(outOf(c,g))return {err:'hurt'};
+  const hi=Math.max(dealVal(want),dealVal(g));if(!Number.isInteger(a.cash)||Math.abs(a.cash)>hi)return {err:'bad'};
+  if(!dealNear(dealVal(want),dealVal(g)))return {err:'diff'};if(a.cash>0&&cashOf(c)<a.cash)return {err:'poor'};
+  return {ok:true,R,give:mkWire(g)};}
+ const p=Number.isInteger(a.num)&&clubSquad(c).find(q=>q.num===a.num);if(!p)return {err:'gone'};if(listedOf(c)[p.num])return {err:'listed'};
+ if(a.give){const g=mkWho(a.give);if(!g)return {err:'bad'};if(!Number.isInteger(a.cash))return {err:'bad'};if(!dealNear(dealVal(g),dealVal(p)))return {err:'diff'};if(a.cash<0&&cashOf(c)<-a.cash)return {err:'poor'};}
+ else{if(!mkPrice(a.cash))return {err:'bad'};if(!canList(c,p.num))return {err:'min'};}
+ return {ok:true,R,wire:mkWire(p)};}
 /* notes about offers that changed */
 function mkNotes(c,d,was){for(const o of d.offers){const p=mkWho(o.player),n=p?surname(p):'';if(!p)continue;
   if(o.seller===d.me&&o.state==='wait'&&!was.has(o.id))toast(MKT[lang].gotOffer(n,shortPrice(o.price)));
@@ -646,30 +672,78 @@ async function mkBuy(c){const i=slot,p=mkListings(c).find(q=>q.num===card.num);i
  if(cashOf(c)<p.price){toast(MKT[lang].lack);return;}
  const v=await mkRun(i,'market_buy',{p_listing:p.mk},true);if(v){card=null;$('caCard').hidden=true;squadSig='';paintClub();}}
 /* ---- the Talks tab: offers for my players and my offers ---- */
-const mkHot=c=>{if(!c.net)return 0;const d=mkData(c.net.id);return d.offers.filter(o=>o.seller===d.me&&o.state==='wait'||o.buyer===d.me&&(o.state==='counter'||o.state==='accepted')).length;};
+const mkHot=c=>{if(!c.net)return 0;const d=mkData(c.net.id);return d.offers.filter(o=>o.seller===d.me&&o.state==='wait'||o.buyer===d.me&&(o.state==='counter'||o.state==='accepted')).length+(d.deals||[]).filter(q=>q.to===d.me&&q.state==='wait').length;};
 function mkTalks(c){const x=MKT[lang],d=mkData(c.net.id),row=(o,mineOut)=>{const p=mkWho(o.player);if(!p)return '';const who=mkNameOf(c,mineOut?o.seller:o.buyer);
    const live=['wait','counter','accepted'].includes(o.state),st=MK[lang].state[o.state==='dropped'?'cancel':o.state]||o.state;
    let btns='';
    if(mineOut){if(o.state==='counter')btns=`<button class="ok" data-mkv="agree:${o.id}">${x.agree} ${shortPrice(o.ask)}</button><button data-mkv="drop:${o.id}">${x.drop}</button>`;
-    else if(o.state==='accepted')btns=`<button class="ok" data-mkv="claim:${o.id}"${cashOf(c)<o.price||squadFull(c)?' disabled':''}>${x.claim+shortPrice(o.price)}</button><button data-mkv="drop:${o.id}">${x.drop}</button>`;
+    else if(o.state==='accepted')btns=`<button class="ok" data-mkv="claim:${o.id}"${o.swap?(o.cash>0&&cashOf(c)<o.cash?' disabled':''):cashOf(c)<o.price||squadFull(c)?' disabled':''}>${(o.swap?DLT[lang].claimSwap:x.claim+shortPrice(o.price))}</button><button data-mkv="drop:${o.id}">${x.drop}</button>`;
     else if(o.state==='wait')btns=`<button data-mkv="drop:${o.id}">${x.drop}</button>`;}
    else if(o.state==='wait'){const mid=round4((o.price+o.listed)/2);btns=`<button class="ok" data-mkv="accept:${o.id}">${x.accept}</button>${mid>o.price&&mid<o.listed?`<button data-mkv="counter:${o.id}:${mid}">${x.ask+shortPrice(mid)}</button>`:''}<button data-mkv="decline:${o.id}">${x.decline}</button>`;}
-   return `<div class="mkRow off ${o.state}">${mkManRow(p)}<span class="to"><small>${mineOut?x.to:x.from}${safe(who.name)}</small></span><em>${shortPrice(o.price)}</em><span class="st">${st}${o.state==='counter'?' '+shortPrice(o.ask):''}${o.state==='accepted'?` · ${x.left} ${left(mkLeft(d,o))}`:''}<small>${shortPrice(o.listed)}</small></span>${live?btns:''}</div>`;};
+   const sw=o.swap?mkWho(o.swap):null,tail=o.swap?`${DLT[lang].swapWith(sw?surname(sw):'?')}${o.cash?' '+DLT[lang].cashOf(o.cash,mineOut):''}`:shortPrice(o.price);
+   return `<div class="mkRow off ${o.state}">${mkManRow(p)}<span class="to"><small>${mineOut?x.to:x.from}${safe(who.name)}</small></span><em>${tail}</em><span class="st">${st}${o.state==='counter'?' '+shortPrice(o.ask):''}${o.state==='accepted'?` · ${x.left} ${left(mkLeft(d,o))}`:''}<small>${shortPrice(o.listed)}</small></span>${live?btns:''}</div>`;};
  const inc=d.offers.filter(o=>o.seller===d.me),out=d.offers.filter(o=>o.buyer===d.me);
- return `<h3>${x.head}</h3>${inc.map(o=>row(o,false)).join('')||`<p class="none">${x.noIn}</p>`}<h3>${x.mine}</h3>${out.map(o=>row(o,true)).join('')||`<p class="none">${x.noOut}</p>`}`;}
+ return dealsHtml(c)+`<h3>${x.head}</h3>${inc.map(o=>row(o,false)).join('')||`<p class="none">${x.noIn}</p>`}<h3>${x.mine}</h3>${out.map(o=>row(o,true)).join('')||`<p class="none">${x.noOut}</p>`}`;}
 const mkManRow=p=>`<i>${SQ[lang].pos[p.pos]}</i><span class="who"><b>${p.name.en}</b><small>${NATIONS[p.nat][0]} ${SC[lang].years(p.age)}</small></span><b class="rt ${rcls(p.rating)}">${p.rating}</b>`;
 /* the buttons of the Talks tab */
-function mkClick(b){const v=b.dataset.mkv;if(!v)return false;const c=clubs[slot];if(!c?.net)return true;const [a,id,price]=v.split(':'),i=slot,o=mkData(c.net.id).offers.find(q=>q.id===+id);
+function mkClick(b){const v=b.dataset.mkv;if(!v)return false;const c=clubs[slot];if(!c?.net)return true;if(v.startsWith('dl')){const [a,id]=v.split(':');srvDo(slot,a==='dlDrop'?'dealDrop':'dealAnswer',{deal:+id,action:a==='dlYes'?'accept':'decline'}).then(()=>mkSync(slot,true).then(()=>{squadSig='';paintClub();}));return true;}const [a,id,price]=v.split(':'),i=slot,o=mkData(c.net.id).offers.find(q=>q.id===+id);
  const done=()=>{squadSig='';paintClub();};
  if(a==='accept'||a==='decline')mkRun(i,'market_answer',{p_offer:+id,p_action:a}).then(done);
  else if(a==='counter')mkRun(i,'market_answer',{p_offer:+id,p_action:'counter',p_price:+price}).then(done);
  else if(a==='agree'||a==='drop')mkRun(i,'market_reply',{p_offer:+id,p_action:a==='agree'?'accept':'drop'}).then(done);
- else if(a==='claim'&&o){if(cashOf(c)<o.price){toast(MKT[lang].lack);return true;}if(squadFull(c)){toast(DL[lang].full(clubSquad(c).length));return true;}mkRun(i,'market_claim',{p_offer:+id},true).then(done);}
+ else if(a==='claim'&&o){if(o.swap?o.cash>0&&cashOf(c)<o.cash:cashOf(c)<o.price){toast(MKT[lang].lack);return true;}if(!o.swap&&squadFull(c)){toast(DL[lang].full(clubSquad(c).length));return true;}mkRun(i,'market_claim',{p_offer:+id},true).then(done);}
  return true;}
 /* ---- time goes on: the phone looks at the server now and then ---- */
 function mkTick(c,i,shown){if(!c?.net||c.over!==undefined||!netReady()||c.net.uid!==cloud.uid)return;const d=mkData(c.net.id),every=shown?5000:45000;
  if(Date.now()-d.at>=every)mkSync(i);
  mkPushSquad(i);if(Date.now()-d.sqAt>=(shown?20000:90000))mkPullSquads(i);}
+
+/* ---- a purchase offer or a trade for a player of another manager who is not on the market ---- */
+const DLT={en:{buy:'Buy',swap:'Offer a trade',sent:'Proposal sent. The manager answers when he is in the game',drop:'Withdraw',cancel:'Back',send:'Send ',give:'My player',val:'value ',
+ hintBuy:'Of his value. The manager may accept or refuse',pay:'I add ',get:'I get ',none:'no top-up',noFit:'None of your players fits: the values must differ by no more than 50%',rule:'One trade per round for each manager',
+ head:'Proposals for my players',out:'My proposals',noIn:'None yet',noOut:'None. Open a player of another club and offer to buy or trade',yes:'Accept',no:'Decline',buyFor:'buy for ',swapWith:n=>`⇄ ${n}`,cashOf:(v,mine)=>`${(mine?v>0:v<0)?'+':'−'}${shortPrice(Math.abs(v))}`,claimSwap:'Make the trade',
+ swapDone:(a,b)=>`Trade: ${a} for ${b}`,waits:'waits for the answer',shut:'Transfers are closed: the regular season is over',unknown:'this player'},
+ru:{buy:'Купить',swap:'Предложить обмен',sent:'Предложение отправлено. Менеджер ответит, когда зайдёт в игру',drop:'Отозвать',cancel:'Назад',send:'Отправить ',give:'Мой игрок',val:'стоимость ',
+ hintBuy:'от его стоимости. Менеджер может согласиться или отказать',pay:'Я доплачиваю ',get:'Мне доплачивают ',none:'без доплаты',noFit:'Подходящих игроков нет: стоимость не должна отличаться больше чем на 50%',rule:'Один обмен за тур у каждого менеджера',
+ head:'Предложения по моим игрокам',out:'Мои предложения',noIn:'Пока нет',noOut:'Нет. Откройте игрока другого клуба и предложите купить или обменять',yes:'Принять',no:'Отклонить',buyFor:'купить за ',swapWith:n=>`⇄ ${n}`,cashOf:(v,mine)=>`${(mine?v>0:v<0)?'+':'−'}${shortPrice(Math.abs(v))}`,claimSwap:'Совершить обмен',
+ swapDone:(a,b)=>`Обмен: ${a} на ${b}`,waits:'ждёт ответа',shut:'Трансферы закрыты: регулярный чемпионат окончен',unknown:'этот игрок'}};
+const dlCands=(c,p)=>clubSquad(c).filter(q=>!listedOf(c)[q.num]&&!outOf(c,q)&&dealNear(dealVal(p),dealVal(q))).sort((a,b)=>Math.abs(dealVal(a)-dealVal(p))-Math.abs(dealVal(b)-dealVal(p)));
+const dlStep=hi=>Math.max(10000,Math.round(hi/40/10000)*10000);
+function dlBlock(c,S,p){const x=DLT[lang],d=mkData(c.net.id),t=S.teams[card.team],n=t.n,st=card.dl;
+ if(transfersShut(c))return `<div class="pcBuy"><small>${SHUT[lang]}</small></div>`;
+ const open=(d.deals||[]).find(q=>q.from===d.me&&q.to===n&&+q.want?.num===p.num&&q.state==='wait');
+ if(open)return `<div class="pcBuy"><small>${x.sent}${open.give?'':' · '+x.buyFor+shortPrice(open.cash)}</small><button data-act="dlDrop">${x.drop}</button></div>`;
+ if(!(t.now||t.roster).some(q=>q.num===p.num))return `<div class="pcBuy"><small>${MK[lang].gone}</small></div>`;
+ const val=dealVal(p);
+ if(!st)return `<div class="pcBuy"><div class="pcTwo"><button data-act="dlBuy">${x.buy}</button><button data-act="dlSwap">${x.swap}</button></div><small>${x.rule}</small></div>`;
+ if(st.k==='buy'){const v=round4(val*st.pct/100);return `<div class="pcBuy pcPick"><div class="pcSlide"><b>${shortPrice(v)}</b><input type="range" class="pcRange" data-dl="pct" min="50" max="300" step="5" value="${st.pct}" aria-label="${st.pct}%"></div><small>${st.pct}% ${x.hintBuy}</small><div><button data-act="dlNo">${x.cancel}</button><button class="go2" data-act="dlSend">${x.send+shortPrice(v)}</button></div></div>`;}
+ const cs=dlCands(c,p);if(!cs.length)return `<div class="pcBuy pcPick"><small>${x.noFit}</small><div><button data-act="dlNo">${x.cancel}</button></div></div>`;
+ const g=cs.find(q=>q.num===st.give)||cs[0];st.give=g.num;const hi=Math.max(val,dealVal(g)),stp=dlStep(hi);st.cash=Math.max(-hi,Math.min(hi,st.cash||0));
+ const lab=v=>v>0?x.pay+shortPrice(v):v<0?x.get+shortPrice(-v):x.none;
+ return `<div class="pcBuy pcPick dlSwap"><label>${x.give}<select data-dl="give">${cs.map(q=>`<option value="${q.num}"${q.num===g.num?' selected':''}>${safe(q.name.en)} · ${q.rating} · ${shortPrice(dealVal(q))}</option>`).join('')}</select></label>
+  <div class="pcSlide"><b>${lab(st.cash)}</b><input type="range" class="pcRange" data-dl="cash" min="${-hi}" max="${hi}" step="${stp}" value="${st.cash}"></div>
+  <div><button data-act="dlNo">${x.cancel}</button><button class="go2" data-act="dlSend">${x.send}</button></div></div>`;}
+function dlAct(a){if(!a.startsWith('dl')||!card||card.market)return false;const c=clubs[slot],S=seasonOf(c);if(!c.net||!card.team)return false;const p=S.teams[card.team]?.roster.find(q=>q.num===card.num);if(!p)return false;
+ const x=DLT[lang],t=S.teams[card.team],i=slot,val=dealVal(p);
+ if(a==='dlBuy'){card.dl={k:'buy',pct:100};paintCard(c);return true;}
+ if(a==='dlSwap'){card.dl={k:'swap',give:null,cash:0};paintCard(c);return true;}
+ if(a==='dlNo'){delete card.dl;paintCard(c);return true;}
+ if(a==='dlDrop'){const d=mkData(c.net.id),o=(d.deals||[]).find(q=>q.from===d.me&&q.to===t.n&&+q.want?.num===p.num&&q.state==='wait');if(o)srvDo(i,'dealDrop',{deal:o.id}).then(()=>mkSync(i,true).then(()=>{if(card)paintCard(clubs[i]);}));return true;}
+ if(a==='dlSend'&&card.dl){const st=card.dl,args=st.k==='buy'?{to:t.n,num:p.num,give:null,cash:round4(val*st.pct/100)}:{to:t.n,num:p.num,give:st.give,cash:st.cash};
+  srvDo(i,'dealMake',args).then(r=>{if(r&&!r.err){toast(x.sent);delete card.dl;}mkSync(i,true).then(()=>{if(card)paintCard(clubs[i]);});});return true;}
+ return false;}
+$('caCard').addEventListener('input',e=>{const el=e.target,k=el.dataset?.dl;if(!k||!card?.dl)return;const c=clubs[slot],S=seasonOf(c),p=S.teams[card.team]?.roster.find(q=>q.num===card.num);if(!p)return;const x=DLT[lang],val=dealVal(p),box=$('caCard');
+ if(k==='pct'){card.dl.pct=+el.value;const v=round4(val*card.dl.pct/100);box.querySelector('.pcSlide b').textContent=shortPrice(v);box.querySelector('[data-act=dlSend]').textContent=x.send+shortPrice(v);box.querySelector('.pcPick small').textContent=card.dl.pct+'% '+x.hintBuy;}
+ else if(k==='cash'){card.dl.cash=+el.value;const v=card.dl.cash;box.querySelector('.pcSlide b').textContent=v>0?x.pay+shortPrice(v):v<0?x.get+shortPrice(-v):x.none;}});
+$('caCard').addEventListener('change',e=>{const el=e.target;if(el.dataset?.dl!=='give'||!card?.dl)return;card.dl.give=+el.value;card.dl.cash=0;paintCard(clubs[slot]);});
+/* the proposals of the Talks tab */
+function dealsHtml(c){const x=DLT[lang],d=mkData(c.net.id),S=seasonOf(c),me=d.me,nameOf=n=>safe(mkNameOf(c,n).name);
+ const line=(q,incoming)=>{const w=mkWho(q.want),g=q.give?mkWho(q.give):null;if(!w)return '';
+  const what=q.give?`${g?surname(g):'?'} ${x.swapWith(surname(w))} ${q.cash?(incoming?x.cashOf(-q.cash,true):x.cashOf(q.cash,true)):''}`:`${x.buyFor}${shortPrice(q.cash)}`;
+  const btns=incoming?`<button class="ok" data-mkv="dlYes:${q.id}">${x.yes}</button><button data-mkv="dlNo:${q.id}">${x.no}</button>`:`<button data-mkv="dlDrop:${q.id}">${x.drop}</button>`;
+  return `<div class="mkRow off wait">${mkManRow(w)}<span class="to"><small>${incoming?MKT[lang].from:MKT[lang].to}${nameOf(incoming?q.from:q.to)}</small></span><em>${what}</em>${btns}</div>`;};
+ const inc=(d.deals||[]).filter(q=>q.to===me&&q.state==='wait'),out=(d.deals||[]).filter(q=>q.from===me&&q.state==='wait');
+ return `<h3>${x.head}</h3>${inc.map(q=>line(q,true)).join('')||`<p class="none">${x.noIn}</p>`}<h3>${x.out}</h3>${out.map(q=>line(q,false)).join('')||`<p class="none">${x.noOut}</p>`}`;}
 /* the flags are our own drawings, not the phone's emoji, so they look the same everywhere. All on a 30×20 field */
 const FLAGS=(()=>{const box=(x,y,w,h,c)=>`<path fill="${c}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`,poly=(c,d)=>`<path fill="${c}" d="${d}"/>`,dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,
  rows=(...c)=>c.map((v,i)=>box(0,+(i*20/c.length).toFixed(3),30,+(20/c.length+.03).toFixed(3),v)).join(''),
@@ -869,7 +943,8 @@ const POWERPLAY=[
 {id:'umb',en:'Umbrella',ru:'Зонтик',p:[[24,57],[50,52],[76,57],[36,25],[64,25]],x:[[38,38],[62,38],[40,49],[60,49]],a:[['pass',0,1],['pass',1,2],['shot',1,[50,23]]]},
 {id:'p131',en:'1-3-1',ru:'1-3-1',p:[[50,24],[20,43],[50,43],[80,43],[50,62]],x:[[34,33],[66,33],[35,53],[65,53]],a:[['pass',4,2],['pass',2,0],['shot',0,[50,22]]]},
 {id:'over',en:'Overload',ru:'Перегруз',p:[[15,30],[14,53],[34,41],[31,62],[82,36]],x:[[26,36],[40,51],[23,57],[58,41]],a:[['pass',2,4],['shot',4,[56,21]]]},
-{id:'sides',en:'Both sides',ru:'Две стороны',p:[[18,31],[22,53],[82,31],[78,53],[50,35]],x:[[40,41],[62,41],[44,54],[58,54]],a:[['pass',0,4],['pass',2,4],['shot',4,[50,22]]]}];
+{id:'sides',en:'Both sides',ru:'Две стороны',p:[[18,31],[22,53],[82,31],[78,53],[50,35]],x:[[40,41],[62,41],[44,54],[58,54]],a:[['pass',0,4],['pass',2,4],['shot',4,[50,22]]]},
+{id:'any',en:'Shots from everywhere',ru:'Броски со всех позиций',p:[[16,34],[84,34],[50,40],[30,58],[70,58]],x:[[36,40],[64,40],[44,50],[56,50]],a:[['shot',0,[42,22]],['shot',1,[58,22]],['shot',3,[46,22]],['shot',4,[54,22]]]}];
 const PENKILL=[
 {id:'box',en:'Square box',ru:'Коробка',p:[[38,36],[62,36],[38,50],[62,50]],x:[[20,16],[50,12],[80,16],[18,47],[82,47]],a:[]},
 {id:'dia',en:'Diamond',ru:'Ромб',p:[[50,32],[34,42],[66,42],[50,52]],x:[[20,16],[50,12],[80,16],[18,47],[82,47]],a:[]},
@@ -1240,7 +1315,9 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'1.f',ru:['Создание клуба: эмблемы, цвета и остальные варианты теперь листаются, виден весь список, а не только первые двадцать.','Аналитик: на вкладке «Тактика» теперь видны схемы соперника в большинстве и в меньшинстве. Если соперник их не выбирал, написано, что он играет как обычно.','Боевой пропуск: красное уведомление убрано, чтобы по нему нельзя было узнать итог вечернего матча до того, как вы зашли в игру.','Боевой пропуск: исправлена ошибка, из-за которой горело больше уровней, чем набрано побед. Теперь уровни показываются по тому, сколько побед засчитал сервер, и недоступные уровни не горят.','Товарищеский матч: прокачка показана четырьмя карточками. В каждой видно рейтинг до и после, на сколько он вырос и какой это рейтинг: 5×5, большинство или меньшинство.','Главный экран, «Следующий матч»: под вашей командой и под соперником написаны очки и место в таблице.','Карточка вратаря: вместо «Большинство», «Меньшинство» и «Овертайм» теперь «Реакция», «Выносливость» и «Сила». «Буллиты» остались как были.','Психолог: после сессии мораль игрока всегда поднимается до 100%.'],
+const NEWS=[{v:'1.g',ru:['Обмены игроками. На карточке игрока другого менеджера появились кнопки «Купить» и «Предложить обмен». Можно предложить обмен на любого своего игрока и добавить доплату в любую сторону. Стоимость игроков не должна отличаться больше чем на 50%. Один обмен за тур у каждого менеджера. Предложение приходит владельцу во вкладке «Переговоры» рынка, принятый обмен ждёт подтверждения 24 часа. Всё проверяет сервер.','Покупка игрока, который не выставлен на рынок: предложите свою цену, менеджер примет или откажет.','Рынок: в списке трансферов теперь видны абсолютно все трансферы любого менеджера, в том числе игроки, проданные в далёкую лигу (быстрая продажа), и обмены.','Состав: между страной и рейтингом две колонки без подписей: сверху форма, снизу мораль.','В составе чужой команды кнопка «Купить» теперь работает, оттуда же можно предложить обмен.','Тактика большинства: новая схема «Броски со всех позиций».','Трансляция: в меньшинстве команда чаще выбрасывает шайбу из своей зоны в чужую; иногда игроки пробуют убежать в атаку, но чаще выброс.','Таблица: статистика большинства и меньшинства перенесена из статистики в таблицу. Добавлены забитые и пропущенные голы, домашняя и гостевая таблицы. Сверху режимы (регулярный чемпионат, плей-ин и плей-офф), под ними список, который листается. В плей-офф остаются только сетка, забитые и пропущенные голы.','Статистика: стоимость состава перенесена сюда, под режимами тоже листающийся список. Вкладки главного меню таблицы показывают слова целиком и листаются.','Форма: если игрок играет только в одной категории (5 на 5, большинство или меньшинство), он теряет 7%, в двух категориях 12%, в трёх 17%.','Мораль: победа даёт +7, поражение −5.','Ежедневные задания: три несложных задания каждый день во вкладке ежедневных наград. Когда выполнены все три, дают 5 Puck Coins. Выполнение проверяет сервер.','Паки: убрана цена в долларах, остались только Puck Coins.','Рядом с деньгами клуба появился плюс: за просмотр видео клуб получает по 200 тысяч, пять видео за тур. Считает сервер.'],
+ en:['Player trades. A player of another manager now has “Buy” and “Offer a trade” on his card. You can offer any of your players and add a top-up either way. The values of the players must not differ by more than 50%. One trade per round for each manager. The proposal goes to the owner in the Talks tab of the market, and an accepted trade waits 24 hours for the final step. The server checks everything.','Buying a player who is not on the market: offer your price, the manager accepts or refuses.','Market: the transfers list now shows absolutely all transfers of any manager, including players sold to a far league (quick sale), and trades.','Squad: between the country and the rating there are two unlabeled columns: form on top, morale below.','In another team’s squad the “Buy” button works now, and you can offer a trade from there.','Power play tactic: a new “Shots from everywhere” scheme.','Broadcast: when shorthanded, a team often dumps the puck from its zone into the other one; sometimes the players try to break away, but a dump is more usual.','Table: the power play and penalty kill stats moved from Statistics to the Table. Added goals scored, goals conceded, the home table and the away table. The modes (regular season, play-in and play-off) are on top, a scrolling list is below. In the play-off only the bracket, goals scored and goals conceded remain.','Statistics: the squad value moved here, with a scrolling list under the modes. The tabs of the Table in the main menu show whole words and scroll.','Form: a player who plays in only one category (5-on-5, power play or penalty kill) loses 7%, in two categories 12%, in three 17%.','Morale: a win gives +7, a loss −5.','Daily tasks: three easy tasks every day in the daily rewards tab. When all three are done you get 5 Puck Coins. The server checks them.','Packs: the dollar price is gone, only Puck Coins are shown.','A plus beside the club’s money: watch a video to get 200 thousand for the club, five videos per round. The server counts them.']},
+{v:'1.f',ru:['Создание клуба: эмблемы, цвета и остальные варианты теперь листаются, виден весь список, а не только первые двадцать.','Аналитик: на вкладке «Тактика» теперь видны схемы соперника в большинстве и в меньшинстве. Если соперник их не выбирал, написано, что он играет как обычно.','Боевой пропуск: красное уведомление убрано, чтобы по нему нельзя было узнать итог вечернего матча до того, как вы зашли в игру.','Боевой пропуск: исправлена ошибка, из-за которой горело больше уровней, чем набрано побед. Теперь уровни показываются по тому, сколько побед засчитал сервер, и недоступные уровни не горят.','Товарищеский матч: прокачка показана четырьмя карточками. В каждой видно рейтинг до и после, на сколько он вырос и какой это рейтинг: 5×5, большинство или меньшинство.','Главный экран, «Следующий матч»: под вашей командой и под соперником написаны очки и место в таблице.','Карточка вратаря: вместо «Большинство», «Меньшинство» и «Овертайм» теперь «Реакция», «Выносливость» и «Сила». «Буллиты» остались как были.','Психолог: после сессии мораль игрока всегда поднимается до 100%.'],
  en:['Creating a club: emblems, colours and the other options now scroll, so you see the whole list, not just the first twenty.','Analyst: the “Tactics” tab now shows the opponent’s power play and penalty kill schemes. If they have not chosen any, it says they play the usual way.','Battle pass: the red notification is gone, so nobody can tell the result of the evening match before opening the game.','Battle pass: fixed a bug that lit more levels than the wins you had. Levels now follow the wins the server has counted, and levels you cannot take no longer light up.','Friendly match: the rating gains are shown as four cards. Each shows the rating before and after, how much it grew and which rating it is: 5×5, power play or penalty kill.','Home screen, “Next match”: points and place in the table are written under your team and under the opponent.','Goalie card: “Power play”, “Penalty kill” and “Overtime” are now “Reaction”, “Stamina” and “Strength”. “Shootout” stays as it was.','Psychologist: after a session the player’s morale always goes up to 100%.']},
 {v:'1.e',ru:['Новая вкладка «Новости лиги» на главном экране. Яркий матч, хет-трики, дисквалификации и травмы, серии побед и поражений, смена лидера, сенсации и разгромы. Новости доступны за каждый сыгранный тур, в том числе за первый тур Лиги Main Test.','Страница игрока: кнопка «Статистика» в карточке. Игры, шайбы, передачи, очки, плюс-минус и штрафы (у вратарей процент отражённых бросков и коэффициент надёжности) за чемпионат и плей-офф, а также переходы игрока.','Капитан и два ассистента: назначаются на странице игрока. Капитан даёт всей команде +3 к морали, каждый ассистент +1, пока они могут играть. В составе у них отметки «К» и «А».','Шаблоны тактик: новая вкладка «Шаблоны» на экране тактик. Сохраняйте тактики под своим названием (до 8 шаблонов), применяйте одним нажатием, обновляйте и удаляйте.','В составе на игру основной вратарь теперь по центру, запасной правее.'],
  en:['New “League news” tab on the home screen. The match of the round, hat-tricks, suspensions and injuries, winning and losing runs, a new leader, upsets and thrashings. News is there for every round played, including the first round of the Main Test league.','Player page: the “Statistics” button on the card. Games, goals, assists, points, plus-minus and penalties (save percentage and goals-against average for goalies) for the season and the play-offs, and the player’s transfers.','Captain and two assistants: pick them on the player page. The captain gives the whole team +3 morale, each assistant +1, while they can play. They carry a “C” or “A” mark in the squad.','Tactic templates: a new “Templates” tab on the tactics screen. Save your tactics under your own name (up to 8 templates), apply them with one tap, update or delete them.','In the lineup the main goalie is now in the centre and the backup on the right.']},
@@ -1564,7 +1641,8 @@ function paintCard(c){const box=$('caCard');if(!card||view!==card.view){card=nul
  else if(pick){const v=round4(price*card.price/100),max=round4(price*SALE_CAP);
   low=`<div class="pcBuy pcPick"><div class="pcSlide"><b>${shortPrice(v)}</b><input type="range" class="pcRange" min="50" max="${rival?300:SALE_CAP*100}" step="5" value="${card.price}" aria-label="${m.ofValue(card.price)}"></div><small>${m.ofValue(card.price)}. ${rival?m.offerHint:m.sellHint(Math.round(saleChance(v,price)*100),shortPrice(max))}</small><div><button data-act="priceNo">${m.cancel}</button><button class="go2" data-act="priceOk">${(rival?m.send:m.put)+shortPrice(v)}</button></div></div>`;}
  else{const s=S.career(card.team||0,card.num),line=`<small class="pcSeason">${m.season}: ${s?.gp||0} ${HU[lang].th.gp}${p.pos==='G'?'':` · ${s?.g||0} ${HU[lang].th.g} · ${s?.a||0} ${HU[lang].th.a}`}</small>`;
-  if(rival){const there=S.teams[card.team].roster.some(q=>q.num===p.num),o=openOffer(c,card.team,p.num);
+  if(rival&&c.net)low=line+dlBlock(c,S,p);
+  else if(rival){const there=S.teams[card.team].roster.some(q=>q.num===p.num),o=openOffer(c,card.team,p.num);
    low=line+`<div class="pcBuy">${!there?`<small>${m.gone}</small>`:o?`<small>${m.already}</small>`:transfersShut(c)?`<small>${SHUT[lang]}</small>`:clubSells(c,S,card.team,p)?`<button data-act="offer">${m.offer}</button>`:`<small>${m.no}</small>`}</div>`;}
   else if(gone)low=line+`<div class="pcBuy"><small>${m.gone}</small></div>`;
   else{const quick=`<button data-act="quick" class="pcQuick${card.quick?' sure':''}"><span>${card.quick?m.quickSure:m.quick}</span><span>${shortPrice(price)} · ${QUICK_COINS} ${coin()}</span></button>`;
@@ -1670,8 +1748,8 @@ function paintSquad(c){const box=$('caSquad');const market=view==='market';if(ma
  const shut=market&&transfersShut(c),x=SQ[lang],top=box.scrollTop,all=market?[...clubMarket(c),...otherListings(c)]:clubSquad(c).map(p=>withCondition(c,p));box.classList.toggle('own9',!market);
  const bar=condBar,place=market?new Map():unitTags(c);
  const row=p=>{const [flag,en,ru]=NATIONS[p.nat],cls=rcls(p.rating);
-  return `<div class="sq sqRow${!market&&outOf(c,p)?' out':''}" role="button" tabindex="0" data-num="${p.num}"><span class="no">${p.orig??shirt(p)}</span><span class="pos">${x.pos[p.pos]}</span><span class="nm"><span>${!market&&outOf(c,p)?p.name.en[0]+'. '+surname(p):p.name.en}</span>${p.rating>=90?`<i title="${x.star}">★</i>`:''}${market?(p.sellerName?`<small class="seller">${safe(p.sellerName)}</small>`:''):outTag(c,p)+(place.get(p.num)?`<b class="brk"></b><small class="unit">${place.get(p.num)}</small>`:'')+(listedOf(c)[p.num]?'<em class="sale">$</em>':'')}</span><span>${p.age}</span><span>${flag} ${lang==='ru'?ru:en}</span><span class="rt ${cls}">${p.rating}</span><span class="pr">${shortPrice(p.price)}</span>${market?'':bar(p.form,x.head[7])+bar(p.morale,x.head[8])}</div>`;};
- box.innerHTML=(shut?shutNote():'')+`<div class="sq sqHead">${x.head.slice(0,market?7:9).map((h,i)=>{const k=SORTS[i],on=k===sortKey;return `<button data-sort="${k}" aria-pressed="${on}" aria-label="${x.sort}: ${h}${on?' '+(sortDir<0?x.down:x.up):''}">${h}<i>${on?(sortDir<0?'▼':'▲'):'◆'}</i></button>`;}).join('')}</div>`+['C LW RW','LD RD','G'].map((g,i)=>`<div><h3>${x.groups[i]}</h3>${all.filter(p=>g.split(' ').includes(p.pos)).sort(sortBy).map(row).join('')}</div>`).join('');
+  return `<div class="sq sqRow${!market&&outOf(c,p)?' out':''}" role="button" tabindex="0" data-num="${p.num}"><span class="no">${p.orig??shirt(p)}</span><span class="pos">${x.pos[p.pos]}</span><span class="nm"><span>${!market&&outOf(c,p)?p.name.en[0]+'. '+surname(p):p.name.en}</span>${p.rating>=90?`<i title="${x.star}">★</i>`:''}${market?(p.sellerName?`<small class="seller">${safe(p.sellerName)}</small>`:''):outTag(c,p)+(place.get(p.num)?`<b class="brk"></b><small class="unit">${place.get(p.num)}</small>`:'')+(listedOf(c)[p.num]?'<em class="sale">$</em>':'')}</span><span>${p.age}</span><span>${flag} ${lang==='ru'?ru:en}</span>${market?'':`<span class="cnd">${bar(p.form,x.head[7])}${bar(p.morale,x.head[8])}</span>`}<span class="rt ${cls}">${p.rating}</span><span class="pr">${shortPrice(p.price)}</span></div>`;};
+ box.innerHTML=(shut?shutNote():'')+`<div class="sq sqHead">${(market?[0,1,2,3,4,5,6]:[0,1,2,3,4,-1,5,6]).map(i=>{if(i<0)return `<span class="cndH">${[7,8].map(j=>{const k=SORTS[j],on=k===sortKey;return `<button data-sort="${k}" aria-pressed="${on}" aria-label="${x.sort}: ${x.head[j]}"><i>${on?(sortDir<0?'▼':'▲'):'◆'}</i></button>`;}).join('')}</span>`;const h=x.head[i],k=SORTS[i],on=k===sortKey;return `<button data-sort="${k}" aria-pressed="${on}" aria-label="${x.sort}: ${h}${on?' '+(sortDir<0?x.down:x.up):''}">${h}<i>${on?(sortDir<0?'▼':'▲'):'◆'}</i></button>`;}).join('')}</div>`+['C LW RW','LD RD','G'].map((g,i)=>`<div><h3>${x.groups[i]}</h3>${all.filter(p=>g.split(' ').includes(p.pos)).sort(sortBy).map(row).join('')}</div>`).join('');
  box.scrollTop=top;}
 function paintRush(){const c=clubs[slot],t=view==='train'?'t':view==='staff'?'s':'',w=t&&c?(c.rush?.[t]||0)-srvNow():0;$('caRush').hidden=!(w>0);const h=w>0?`<span>${BG[lang][t==='t'?'tr':'st']} · ${left(w)}</span>`:'';if($('caRush').innerHTML!==h)$('caRush').innerHTML=h;}
 function paintStaff(){paintRush();const train=view==='train';$('caStaff').classList.toggle('four',!train);$('caStaff').hidden=view!=='staff'&&!train;if($('caStaff').hidden)return;
@@ -1718,7 +1796,18 @@ function stopAd(){clearInterval(adTimer);adTimer=null;$('caAd').hidden=true;try{
 function startAd(reward=null){stopAd();adFor=reward;adLeft=AD_SEC;$('caAd').hidden=false;paintAd();try{const v=$('adV');v.currentTime=0;v.play().catch(()=>{});}catch(e){}
  adTimer=setInterval(()=>{if(document.hidden||$('club').hidden)return;adLeft--;if(adLeft<=0){adLeft=0;clearInterval(adTimer);}paintAd();},1000);}
 /* closing early gives nothing */
-function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){boost(reward);return;}if(!adsLeft())return;if(netReady()){coinEarn('ad','',()=>{countAd();paintShop();},null,e=>{if(e==='limit'){while(adLog().length<AD_MAX)countAd();toast(DL[lang].adsOut(adWait()));paintShop();}else toast(WL[lang].err);});return;}countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
+
+/* the plus beside the money: videos for money, five in a round, the server counts them */
+const VID_MONEY=200000;
+const VD={en:{t:'Money for videos',n:v=>`Watch a video and get ${shortPrice(v)} for the club. Five videos in each round`,left:(a,b)=>`Left in this round: ${a} of ${b}`,go:'Watch a video',out:'No more videos in this round. They come back after the next match',close:'Close'},
+ru:{t:'Деньги за видео',n:v=>`Посмотрите видео и получите ${shortPrice(v)} для клуба. Пять видео за тур`,left:(a,b)=>`Осталось в этом туре: ${a} из ${b}`,go:'Смотреть видео',out:'Видео на этот тур закончились. Они вернутся после следующего матча',close:'Закрыть'}};
+function paintVid(){const box=$('caVid');if(box.hidden)return;const c=clubs[slot],x=VD[lang],used=vidsUsed(c,'money'),left=Math.max(0,VID_MAX.money-used);
+ box.innerHTML=`<div role="dialog" aria-labelledby="vdT"><b id="vdT">${x.t}</b><p>${x.n(VID_MONEY)}</p><div class="vdDots">${Array.from({length:VID_MAX.money},(_,i)=>`<i class="${i<used?'on':''}"></i>`).join('')}</div><p>${left?x.left(left,VID_MAX.money):x.out}</p><button class="go" data-act="vidWatch"${left?'':' disabled'}>${x.go} · +${shortPrice(VID_MONEY)}</button><button data-act="vidClose">${x.close}</button></div>`;}
+function moneyVid(){const c=clubs[slot];if(vidsOut(c,'money')){toast(VD[lang].out);return;}
+ countVid(c,'money');c.money=cashOf(c)+VID_MONEY;saveClubs();if(srvOn(c))srvDo(slot,'moneyVid',{},1);squadSig='';paintClub();paintVid();}
+function vidAct(a){if(a==='vidOpen'){$('caVid').hidden=false;paintVid();return true;}if(a==='vidClose'){$('caVid').hidden=true;return true;}
+ if(a==='vidWatch'){if(vidsOut(clubs[slot],'money'))return true;$('caVid').hidden=true;startAd({money:1});return true;}return false;}
+function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){if(reward.money)moneyVid();else boost(reward);return;}if(!adsLeft())return;if(netReady()){coinEarn('ad','',()=>{countAd();paintShop();},null,e=>{if(e==='limit'){while(adLog().length<AD_MAX)countAd();toast(DL[lang].adsOut(adWait()));paintShop();}else toast(WL[lang].err);});return;}countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
 /* a new club in the open slot */
 function bornClub(d){clubs[slot]={...d,look:2};clubs[slot].rule87=clubs[slot].rule89=srvNow();clubs[slot].rule93=clubs[slot].rule94=clubs[slot].money=START_MONEY;clubs[slot].budget=2;clubs[slot].fair=clubs[slot].rule104=clubs[slot].rule102=clubs[slot].rule101=clubs[slot].rule99=clubs[slot].rule111=1;clubs[slot].seen=srvNow();delete clubs[slot].born;if(teamsGone(slot))clubs[slot].born=teamsGone(slot);if(TEST_ROUNDS)startRounds(clubs[slot]);ensureTactics(clubs[slot]);freshStart(clubs[slot]);setLineup(clubs[slot],autoLineup(clubs[slot]),true);paintSlots();sure=false;show('club');paintClub();}
 /* an account: the server makes the club (squad, ratings, money) and the phone shows what came back */
@@ -1739,7 +1828,7 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(id==='club'&&!e.target.closest('button')&&viewTap(e.target))return;
  if(e.target.id==='caRules'){rules=false;paintRules(clubs[slot]);return;}
  const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='cardX'){closeCard();return;}
- if(liveClick(b))return;if(b.dataset.act==='viewX'){closeView();return;}if(marketClick(b))return;if(b.dataset.act&&mkCardAct(b.dataset.act))return;if(b.dataset.act&&cardClick(b.dataset.act))return;if(b.dataset.act==='buy'){buyTap(clubs[slot]);return;}
+ if(vidAct(b.dataset.act))return;if(liveClick(b))return;if(b.dataset.act==='viewX'){closeView();return;}if(marketClick(b))return;if(b.dataset.act&&dlAct(b.dataset.act))return;if(b.dataset.act&&mkCardAct(b.dataset.act))return;if(b.dataset.act&&cardClick(b.dataset.act))return;if(b.dataset.act==='buy'){buyTap(clubs[slot]);return;}
  if(b.dataset.tab){tab=b.dataset.tab;paintClub();return;}
  if(b.dataset.key){if(b.dataset.lk){passLockedToast(b.dataset.key,+b.dataset.v);return;}draftC[b.dataset.key]=+b.dataset.v;paintClub();return;}
  const a=b.dataset.act,nv=b.dataset.nav;
@@ -1848,7 +1937,7 @@ function paintShop(){const x=SH[lang];$('shBody').className=shopTab===2?'packs':
  const usd=n=>'≈ $'+(n*0.0099).toFixed(2),money=p=>`<button class="buy" data-buy>$${p}</button>`;
  $('shBody').innerHTML=shopTab===0?BUNDLES.map(([n,p,tag],i)=>`<div class="item" style="--c:${tag?'#ffc928':'#8fc4e8'}">${tag?`<span class="tag">${x.tag[tag]}</span>`:''}<div class="amt">${coin()}${n.toLocaleString(lang)}</div>${money(p)}</div>`).join('')
  :shopTab===1?x.offers.map(([n,d,p,tag],i)=>`<div class="item" style="--c:${['#35d0e6','#ff7a45','#a97bff'][i]}">${tag?`<span class="tag">${tag}</span>`:''}<b>${n}</b><div class="amt">${coin()}</div><p>${d}</p>${money(p)}</div>`).join('')
- :PACKS.map(([c,price,odds,faces,n,secret],i)=>`<div class="item pack" style="--c:${c}"><b>${x.packs[i]}</b><div class="faces">${secret?'<div class="quest">?</div>':faces.map(n=>`<div>${avatar(n).replaceAll('av'+n+'"','sh'+n+'"').replaceAll('av'+n+')','sh'+n+')')}</div>`).join('')}</div><p>${n>1?x.three:x.one}</p><div class="odds">${['60–69','70–79','80–89','90–99'].map((r,k)=>`<span><b>${secret?'?':odds[k]+'%'}</b>${r}</span>`).join('')}</div><button class="buy${packAsk===i?' sure':''}" data-pack="${i}">${packAsk===i?PK[lang].sure+' ':''}${coin()}${price}<small>${usd(price)}</small></button></div>`).join('');}
+ :PACKS.map(([c,price,odds,faces,n,secret],i)=>`<div class="item pack" style="--c:${c}"><b>${x.packs[i]}</b><div class="faces">${secret?'<div class="quest">?</div>':faces.map(n=>`<div>${avatar(n).replaceAll('av'+n+'"','sh'+n+'"').replaceAll('av'+n+')','sh'+n+')')}</div>`).join('')}</div><p>${n>1?x.three:x.one}</p><div class="odds">${['60–69','70–79','80–89','90–99'].map((r,k)=>`<span><b>${secret?'?':odds[k]+'%'}</b>${r}</span>`).join('')}</div><button class="buy${packAsk===i?' sure':''}" data-pack="${i}">${packAsk===i?PK[lang].sure+' ':''}${coin()}${price}</button></div>`).join('');}
 $('coins').addEventListener('click',e=>{e.stopPropagation();if($('shop').hidden){shopFrom=['menu','friends','clan','myclan','leaders','findc','topc','avatars','league','create','club','trophies','awards'].find(id=>!$(id).hidden)||'menu';shopTab=0;show('shop');paintShop();}});
 $('shop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
  if(b.dataset.act==='back'){show(shopFrom);return;}if(b.dataset.tab){shopTab=+b.dataset.tab;psX=null;$('toast').hidden=true;paintShop();return;}
@@ -2195,8 +2284,8 @@ const NEU_BEATS={'3-2':['2-3','1-3-1','2-2-1'],'2-3':['1-3-1','1-2-2','2-1-2'],'
 const neutralEdge=(a,b)=>NEU_BEATS[a]?.includes(b)?1:NEU_BEATS[b]?.includes(a)?-1:0;
 const ATT_EDGE=.5,NEU_EDGE=.4;
 /* power play against penalty kill (tactics chosen by the manager; nothing chosen = the usual way, every number below is then 1) */
-const PP_OWN={umb:1.04,p131:1,over:1.07,sides:.97},PP_RISK={umb:1,p131:.95,over:1.35,sides:.8},PK_ALLOW={box:.9,dia:.95,press:1.08,tri1:.94},PK_SH={box:.7,dia:1,press:1.6,tri1:1.1};
-const PPK_VS={umb:{box:1,dia:-1,press:-1,tri1:1},p131:{box:-1,dia:1,press:1,tri1:-1},over:{box:1,dia:1,press:-1,tri1:-1},sides:{box:-1,dia:-1,press:1,tri1:1}},PPK_EDGE=.06;
+const PP_OWN={umb:1.04,p131:1,over:1.07,sides:.97,any:1.03},PP_RISK={umb:1,p131:.95,over:1.35,sides:.8,any:1.2},PK_ALLOW={box:.9,dia:.95,press:1.08,tri1:.94},PK_SH={box:.7,dia:1,press:1.6,tri1:1.1};
+const PPK_VS={umb:{box:1,dia:-1,press:-1,tri1:1},p131:{box:-1,dia:1,press:1,tri1:-1},over:{box:1,dia:1,press:-1,tri1:-1},sides:{box:-1,dia:-1,press:1,tri1:1},any:{box:1,dia:0,press:-1,tri1:0}},PPK_EDGE=.06;
 const ppkMul=(X,Y,me,him)=>me>him?(PP_OWN[X.ppt]||1)*(PK_ALLOW[Y.pkt]||1)*(1+PPK_EDGE*(PPK_VS[X.ppt]?.[Y.pkt]||0)):me<him?(PK_SH[X.pkt]||1)*(PP_RISK[Y.ppt]||1):1;
 const counterEdge=(A,B)=>ATT_EDGE*(ATT_VS[A?.attack]?.[B?.defence]||0)+NEU_EDGE*neutralEdge(A?.neutral,B?.neutral);
 /* ---- the people: condition and position ---- */
@@ -2546,6 +2635,7 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  S.special=S.teams.map(()=>({ppo:0,ppg:0,sh:0,ppga:0}));
  S.poSpecial=S.teams.map(()=>({ppo:0,ppg:0,sh:0,ppga:0}));
  S.mood=S.teams.map(()=>S.fair?100:MORALE_MID);
+ const split=()=>S.teams.map((t,id)=>({id,gp:0,w:0,l:0,otl:0,gf:0,ga:0,pts:0})),home=split(),away=split(),cupG=split();
  const table=S.teams.map((t,id)=>({id,gp:0,w:0,l:0,otl:0,gf:0,ga:0,pts:0,form:[],vs:new Map()})),order=tableOrder(!(c.rule99>=+roundDate(from,rules.total)),S.canon);
  S.places=[];
  for(let r=0;;r++){let day;
@@ -2565,7 +2655,7 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
   if(cup){const q=day.ser[g];
    /* a match that did not take place goes to the club placed higher, so a series always ends */
    const won=m.end==='void'?q.a:[a,b][win];q.w[won===q.a?0:1]++;m.series=q.a===a?[...q.w]:[q.w[1],q.w[0]];}
-  [a,b].forEach((id,side)=>{const t=table[id],won=side===win;if(id===0&&won&&m.end!=='void'&&typeof passWin==='function'&&+roundDate(S.from,r)>=PASS_FROM)passWin(S.seed,r);
+  [a,b].forEach((id,side)=>{const t=table[id],won=side===win;if(m.end!=='void'){const q=cup?cupG[id]:(side?away:home)[id];q.gp++;q.gf+=m.score[side];q.ga+=m.score[1-side];if(!cup){if(won){q.w++;q.pts+=2;}else if(m.end==='ot'||m.end==='so'){q.otl++;q.pts++;}else q.l++;}}if(id===0&&won&&m.end!=='void'&&typeof passWin==='function'&&+roundDate(S.from,r)>=PASS_FROM)passWin(S.seed,r);
   /* what the clubs took off each other, for the ties in the table */
   if(!cup&&m.end!=='void'){const k=id+':'+[b,a][side];t.vs.set(k,(t.vs.get(k)||0)+(won?2:m.end==='ot'||m.end==='so'?1:0));}
   if(cup){if(m.end!=='void')S.mood[id]=Math.round(clamp(MORALE_MID+(S.mood[id]-MORALE_MID)*.7+(won?7:-7),45,95));return;}
@@ -2575,6 +2665,8 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  /* my squad shows the positions of today */
  if(moves)S.teams[0].roster=S.teams[0].roster.map(p=>{const pos=posNow(moves,p);return pos===p.pos?p:{...p,pos,pos0:p.pos};});
  S.table=order(table);for(const t of table)delete t.vs;
+ /* home and away tables, and the goals of the knockout, from the same results */
+ const byPts=(x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.id-y.id;S.home=home.sort(byPts);S.away=away.sort(byPts);S.cupG=cupG;
  followMoves(S,c);
  S.rank=id=>S.table.findIndex(t=>t.id===id)+1;
  return seasonCache=S;}
@@ -2602,17 +2694,19 @@ function followMoves(S,c){
 /* my match of a round: null on a day off */
 function myGame(S,r){const games=S.sched[r]?.games||[],i=games.findIndex(g=>g.includes(0));if(i<0)return null;const [a,b]=games[i];return {a,b,home:a===0,foe:a===0?b:a,result:S.results[r]?.[i]||null};}
 /* the Home tab: the next match and four screens of the league - table, calendar, statistics, results */
-const HUBS=['table','cal','stats','res','news','fr'],STATS=['pts','goals','assists','plus','pim','goalies','pp','pk'];
-let hub=null,hubTab='st',hubStat='pts',/* the statistics shown: false the regular season, true play-in and playoffs */hubPo=false,hubRound=null,hubDay=null,hubMonth=null,hubSig='';
+const HUBS=['table','cal','stats','res','news','fr'],STATS=['pts','goals','assists','plus','pim','goalies','val'],TLIST=['st','pp','pk','gf','ga','home','away'],TLIST_PO=['po','gf','ga'];
+let hub=null,hubTab='st',hubTPo=false,hubStat='pts',/* the statistics shown: false the regular season, true play-in and playoffs */hubPo=false,hubRound=null,hubDay=null,hubMonth=null,hubSig='';
 const HU={en:{nav:{table:'Table',cal:'Calendar',stats:'Statistics',res:'Results',news:'League news',fr:'Friendlies'},back:'Back',
- stat:{pts:'Points',goals:'Goals',assists:'Assists',plus:'Plus-minus',pim:'Penalties',goalies:'Goalies',pp:'Power play',pk:'Penalty kill'},
+ stat:{val:'Squad value',pts:'Points',goals:'Goals',assists:'Assists',plus:'Plus-minus',pim:'Penalties',goalies:'Goalies',pp:'Power play',pk:'Penalty kill'},
+ tl:{st:'Standings',pp:'Power play',pk:'Penalty kill',gf:'Goals scored',ga:'Goals against',home:'Home',away:'Away',po:'Bracket',per:'Per game'},
  th:{team:'Team',gp:'GP',w:'W',l:'L',otl:'OTL',goals:'Goals',pts:'PTS',form:'Last 5',player:'Player',g:'G',a:'A',pm:'+/−',pim:'PIM',sv:'SV%',gaa:'GAA',ppg:'PP goals',ppo:'Chances',ppga:'Allowed',sh:'Shorthanded',pct:'%'},
  parts:['Regular season','Play-in + playoffs'],noClub:'No club',poSoon:'The knockout has not begun yet',
  form:{w:'W',o:'OT',l:'L',v:'–'},formT:{w:'win',o:'overtime loss',l:'loss',v:'not played'},legend:{direct:'Playoffs',pin:'Play-in'},help:'W: all wins (2 points) · OTL: loss in overtime or shootout (1 point)',
  pi:'Play-in',cup:'Playoffs',stage:n=>n===1?'Final':n===2?'Semi-final':'Round of '+n*2,no:n=>'game '+n,pause:'Break before the playoffs',soon:d=>'Starts on '+d,champion:'Champion',round:n=>'Round '+n,of:(a,b)=>`Round ${a} of ${b}`,home:'Home',away:'Away',ot:'OT',so:'SO',otL:'overtime',soL:'shootout',tech:'FF',techL:'forfeit: the entry was incomplete',void:'N/P',voidL:'not played: both teams were short of players',off:'Day off',offT:t=>'Day off: '+t,none:'No match on this day',all:'All results of the round',empty:'No matches played yet',done:'Season over',
  frSub:'Players improve',standings:'Standings',players:'Players',avg:'Average',place:n=>'Your place: '+n,next:'Next: ',leader:'Leader: ',last:n=>n?'Round '+n+' played':'Not played yet',prev:'Previous',fwd:'Next',pick:'Round',days:['Mo','Tu','We','Th','Fr','Sa','Su'],pctNote:'Only goalies with at least a third of the matches'},
 ru:{nav:{table:'Таблица',cal:'Календарь',stats:'Статистика',res:'Результаты',news:'Новости лиги',fr:'Товарищеские'},back:'Назад',
- stat:{pts:'Бомбардиры',goals:'Снайперы',assists:'Ассистенты',plus:'Плюс-минус',pim:'Штрафы',goalies:'Вратари',pp:'Большинство',pk:'Меньшинство'},
+ stat:{val:'Стоимость состава',pts:'Бомбардиры',goals:'Снайперы',assists:'Ассистенты',plus:'Плюс-минус',pim:'Штрафы',goalies:'Вратари',pp:'Большинство',pk:'Меньшинство'},
+ tl:{st:'Турнирная',pp:'Большинство',pk:'Меньшинство',gf:'Забитые голы',ga:'Пропущенные голы',home:'Дома',away:'В гостях',po:'Сетка',per:'За игру'},
  th:{team:'Команда',gp:'И',w:'В',l:'П',otl:'ПОТ',goals:'Шайбы',pts:'О',form:'Форма',player:'Игрок',g:'Г',a:'П',pm:'+/−',pim:'Мин',sv:'%ОБ',gaa:'КН',ppg:'Голы',ppo:'Попытки',ppga:'Пропущено',sh:'Меньшинств',pct:'%'},
  parts:['Регулярный чемпионат','Плей-ин + плей-офф'],noClub:'Без клуба',poSoon:'Игры на вылет ещё не начались',
  form:{w:'В',o:'ОТ',l:'П',v:'–'},formT:{w:'победа',o:'поражение в овертайме',l:'поражение',v:'матч не состоялся'},legend:{direct:'Плей-офф',pin:'Плей-ин'},help:'В: все победы (2 очка) · ПОТ: поражение в овертайме или по буллитам (1 очко)',
@@ -2641,21 +2735,36 @@ function leaders(S,k,po=false){const map=po?S.poStats:S.stats,all=[...map.values
  if(k==='goalies'){const least=Math.max(1,Math.ceil((po?Math.max(0,...all.map(s=>s.gp)):Math.min(S.played,S.reg))/3));return all.filter(s=>s.p.pos==='G'&&s.gp>=least).map(s=>({...s,sv:(s.sa-s.ga)/s.sa*100,gaa:s.ga/s.gp})).sort((a,b)=>b.sv-a.sv||a.gaa-b.gaa).slice(0,20);}
  const v={pts:s=>[s.g+s.a,s.g],goals:s=>[s.g,s.g+s.a],assists:s=>[s.a,s.g+s.a],plus:s=>[s.pm,s.g+s.a],pim:s=>[s.pim,-s.gp]}[k];
  return all.filter(s=>s.p.pos!=='G'&&s.gp).sort((a,b)=>v(b)[0]-v(a)[0]||v(b)[1]-v(a)[1]||a.gp-b.gp||(a.team??99)-(b.team??99)||a.num-b.num).slice(0,20);}
-function tableHtml(S){const x=HU[lang],chips=`<div class="chips">${['st','val','po'].map(k=>`<button data-tbl="${k}" aria-pressed="${k===hubTab}">${k==='st'?x.standings:k==='po'?x.cup:VW[lang].value}</button>`).join('')}</div>`;
- if(hubTab==='po')return chips+bracketHtml(clubs[slot],S);
- if(hubTab==='val'){const c=clubs[slot],list=S.teams.map((_,id)=>({id,v:squadValue(c,S,id),n:teamSquad(c,S,id).length})).sort((a,b)=>b.v-a.v);
-  return chips+`<div class="tbl val" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${x.th.team}</span><span>${x.players}</span><span>${x.avg}</span><span>${VW[lang].value}</span></div>${list.map((t,i)=>`<div class="tr${t.id?'':' me'}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.n}</span><span>${shortPrice(t.v/t.n)}</span><span class="pt">${shortPrice(t.v)}</span></div>`).join('')}</div>`;}
- const h=x.th,o=S.cup,direct=o?(o.playin?o.playoff-o.playinTeams/2:o.playoff):0,last=o?.playin?direct+o.playinTeams:direct;
- return chips+`<div class="tbl st" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${h.w}</span><span>${h.l}</span><span>${h.otl}</span><span>${h.goals}</span><span>${h.pts}</span><span>${h.form}</span></div>${S.table.map((t,i)=>
-  `<div class="tr${t.id?'':' me'}${i<direct?' po':i<last?' pin':''}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span>${t.w}</span><span>${t.l}</span><span>${t.otl}</span><span>${t.gf}–${t.ga}</span><span class="pt">${t.pts}</span>${formDots(t.form)}</div>`).join('')}</div>
-  <p class="note">${direct?`<i class="po"></i>${x.legend.direct}${o.playin?` <i class="pin"></i>${x.legend.pin}`:''} · `:''}${x.help}</p>`;}
-function statsHtml(S){const x=HU[lang],h=x.th,k=hubStat,teams=k==='pp'||k==='pk';
- const chips=`<div class="chips parts">${x.parts.map((t,i)=>`<button data-part="${i}" aria-pressed="${!!i===hubPo}">${t}</button>`).join('')}</div><div class="chips">${STATS.map(s=>`<button data-stat="${s}" aria-pressed="${s===k}">${x.stat[s]}</button>`).join('')}</div>`;
- if(!S.played||hubPo&&!S.poPlayers.size)return chips+`<p class="none">${hubPo?x.poSoon:x.empty}</p>`;
+/* the rows of a table of the league: standings of the season, or of home games only, or of away games only */
+function standRows(S,list,form,direct,last){const h=HU[lang].th;
+ return `<div class="tbl st${form?'':' nf'}" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${h.w}</span><span>${h.l}</span><span>${h.otl}</span><span>${h.goals}</span><span>${h.pts}</span>${form?`<span>${h.form}</span>`:''}</div>${list.map((t,i)=>
+  `<div class="tr${t.id?'':' me'}${direct!==undefined?(i<direct?' po':i<last?' pin':''):''}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span>${t.w}</span><span>${t.l}</span><span>${t.otl}</span><span>${t.gf}–${t.ga}</span><span class="pt">${t.pts}</span>${form?formDots(t.form):''}</div>`).join('')}</div>`;}
+/* goals scored or conceded, in total and per game */
+function goalRows(S,list,k){const x=HU[lang],h=x.th;
+ return `<div class="tbl gl" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${k==='gf'?x.tl.gf:x.tl.ga}</span><span>${x.tl.per}</span></div>${list.map((t,i)=>
+  `<div class="tr${t.id?'':' me'}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span class="pt">${t[k]}</span><span>${t.gp?(t[k]/t.gp).toFixed(2):'–'}</span></div>`).join('')}</div>`;}
+function tableHtml(S){const x=HU[lang],po=hubTPo,kinds=po?TLIST_PO:TLIST;if(!kinds.includes(hubTab))hubTab=kinds[0];
+ const head=`<div class="chips parts">${x.parts.map((t,i)=>`<button data-tpart="${i}" aria-pressed="${!!i===po}">${t}</button>`).join('')}</div><div class="chips lst">${kinds.map(k=>`<button data-tbl="${k}" aria-pressed="${k===hubTab}">${x.tl[k]}</button>`).join('')}</div>`;
+ if(hubTab==='po')return head+bracketHtml(clubs[slot],S);
+ if(hubTab==='pp'||hubTab==='pk')return head+statBody(S,hubTab,false);
+ if(hubTab==='gf'||hubTab==='ga'){const src=po?S.cupG.filter(t=>t.gp):S.table.map(t=>t),k=hubTab,list=[...src].sort(k==='gf'?(a,b)=>b.gf-a.gf||a.ga-b.ga||a.id-b.id:(a,b)=>a.ga-b.ga||b.gf-a.gf||a.id-b.id);
+  return head+(list.length?goalRows(S,list,k):`<p class="none">${x.poSoon}</p>`);}
+ if(hubTab==='home'||hubTab==='away')return head+standRows(S,hubTab==='home'?S.home:S.away,false);
+ const o=S.cup,direct=o?(o.playin?o.playoff-o.playinTeams/2:o.playoff):0,last=o?.playin?direct+o.playinTeams:direct;
+ return head+standRows(S,S.table,true,direct,last)+`<p class="note">${direct?`<i class="po"></i>${x.legend.direct}${o.playin?` <i class="pin"></i>${x.legend.pin}`:''} · `:''}${x.help}</p>`;}
+function valueHtml(S){const x=HU[lang],c=clubs[slot],list=S.teams.map((_,id)=>({id,v:squadValue(c,S,id),n:teamSquad(c,S,id).length})).sort((a,b)=>b.v-a.v);
+ return `<div class="tbl val" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${x.th.team}</span><span>${x.players}</span><span>${x.avg}</span><span>${VW[lang].value}</span></div>${list.map((t,i)=>`<div class="tr${t.id?'':' me'}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.n}</span><span>${shortPrice(t.v/t.n)}</span><span class="pt">${shortPrice(t.v)}</span></div>`).join('')}</div>`;}
+function statsHtml(S){const x=HU[lang],k=hubStat,list=hubPo?STATS.filter(s=>s!=='val'):STATS;if(!list.includes(k))hubStat=k0(list);
+ const kk=hubStat,chips=`<div class="chips parts">${x.parts.map((t,i)=>`<button data-part="${i}" aria-pressed="${!!i===hubPo}">${t}</button>`).join('')}</div><div class="chips lst">${list.map(s=>`<button data-stat="${s}" aria-pressed="${s===kk}">${x.stat[s]}</button>`).join('')}</div>`;
+ if(kk==='val')return chips+valueHtml(S);
+ return chips+statBody(S,kk,hubPo);}
+const k0=l=>l[0];
+function statBody(S,k,po){const x=HU[lang],h=x.th,teams=k==='pp'||k==='pk';
+ if(!S.played||po&&!S.poPlayers.size)return `<p class="none">${po?x.poSoon:x.empty}</p>`;
  const cols={pts:['gp','g','a','pts'],goals:['gp','g'],assists:['gp','a'],plus:['gp','pm'],pim:['gp','pim'],goalies:['gp','sv','gaa'],pp:['ppg','ppo','pct'],pk:['ppga','sh','pct']}[k];
  const val=(s,c)=>c==='pts'?s.g+s.a:c==='pm'?(s.pm>0?'+':'')+s.pm:c==='sv'||c==='pct'?s[c].toFixed(1):c==='gaa'?s.gaa.toFixed(2):s[c];
  const strong={pts:'pts',goals:'g',assists:'a',plus:'pm',pim:'pim',goalies:'sv',pp:'pct',pk:'pct'}[k];
- return chips+`<div class="tbl ${teams?'teams':'pl'} c${cols.length}" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${teams?h.team:h.player}</span>${teams?'':`<span class="cl">${h.team}</span>`}${cols.map(c=>`<span>${h[c]}</span>`).join('')}</div>${leaders(S,k,hubPo).map((s,i)=>{const id=teams?s.id:s.team,none=id===null,key=(none?0:id)+':'+(teams?'':s.num);
+ return `<div class="tbl ${teams?'teams':'pl'} c${cols.length}" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${teams?h.team:h.player}</span>${teams?'':`<span class="cl">${h.team}</span>`}${cols.map(c=>`<span>${h[c]}</span>`).join('')}</div>${leaders(S,k,po).map((s,i)=>{const id=teams?s.id:s.team,none=id===null,key=(none?0:id)+':'+(teams?'':s.num);
   return `<div class="tr${id===0?' me':''}" role="row"><span>${i+1}</span><span class="nm"${teams?tap('team',id):tap('pl',key)}>${teams?teamIcon(S,id)+`<b>${safe(teamName(S,id))}${teamMgr(S,id)}</b>`:`<b>${NATIONS[s.p.nat][0]} ${shortName(s.p)}</b>`}</span>${teams?'':none?`<span class="cl free"><small>${x.noClub}</small></span>`:`<span class="cl"${tap('team',id)}>${teamIcon(S,id)}<small>${safe(teamName(S,id))}</small></span>`}${cols.map(c=>`<span${c===strong?' class="pt"':''}>${val(s,c)}</span>`).join('')}</div>`;}).join('')}</div>${k==='goalies'?`<p class="note">${x.pctNote}</p>`:''}`;}
 function resultsHtml(S){const x=HU[lang];hubRound=Math.max(0,Math.min(S.total-1,hubRound??Math.max(0,S.played-1)));const r=hubRound,{games,bye=null,ser,kind}=S.sched[r],res=S.results[r];
  return `<div class="rhead"><button data-round="-1"${r?'':' disabled'} aria-label="${x.prev}">‹</button><select id="hubSel" aria-label="${x.pick}">${Array.from({length:S.total},(_,i)=>`<option value="${i}"${i===r?' selected':''}>${i<S.reg?x.of(i+1,S.reg):dayLabel(S,i)} · ${dayText(roundDate(S.from,i))}</option>`).join('')}</select><button data-round="1"${r<S.total-1?'':' disabled'} aria-label="${x.fwd}">›</button></div>
@@ -2683,18 +2792,19 @@ function paintHub(c){paintFrame();const x=HU[lang],on=view==='home';$('caMatch')
  const S=seasonOf(c);
  if(!hub){hubSig='';const top=S.played?leaders(S,'pts')[0]:null,sub={table:x.place(S.rank(0)),cal:S.played<S.total?x.next+dayText(roundDate(S.from,S.played)):x.done,stats:top?x.leader+shortName(top.p):x.empty,res:S.played>S.reg?dayLabel(S,S.played-1):x.last(S.played),news:x.last(S.played),fr:x.frSub};
   $('caHubNav').innerHTML=HUBS.map(k=>`<button data-hub="${k}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HUB_ICON[k]}</svg><span><b>${x.nav[k]}</b><small>${sub[k]}</small></span></button>`).join('');return;}
- const sig=[S.sig,lang,hub,hubStat,hubPo,hubRound,hubDay,hubMonth,S.own?.id,hubTab,hub==='fr'?[frFoe,frTab,JSON.stringify(friendliesOf(c)),JSON.stringify(c.lineup)].join():''].join('|');if(sig===hubSig)return;
- const box=$('caHub'),same=box.dataset.page===hub+hubStat+hubPo+hubRound+hubTab,top=box.scrollTop;
- $('caHubTabs').innerHTML=`<button class="hback" data-act="hubBack" aria-label="${x.back}">←</button>${HUBS.map(k=>`<button data-hub="${k}"${k===hub?' aria-current="page"':''}>${x.nav[k]}</button>`).join('')}`;
+ const sig=[S.sig,lang,hub,hubStat,hubPo,hubRound,hubDay,hubMonth,S.own?.id,hubTab,hubTPo,hub==='fr'?[frFoe,frTab,JSON.stringify(friendliesOf(c)),JSON.stringify(c.lineup)].join():''].join('|');if(sig===hubSig)return;
+ const box=$('caHub'),same=box.dataset.page===hub+hubStat+hubPo+hubRound+hubTab+hubTPo,top=box.scrollTop;
+ $('caHubTabs').innerHTML=`<button class="hback" data-act="hubBack" aria-label="${x.back}">←</button>${HUBS.map(k=>`<button data-hub="${k}"${k===hub?' aria-current="page"':''}>${x.nav[k]}</button>`).join('')}`;{const bar=$('caHubTabs'),cur=bar.querySelector('[aria-current]');if(cur)bar.scrollLeft=Math.max(0,cur.offsetLeft-bar.clientWidth/2+cur.offsetWidth/2);}
  box.className='panel '+hub;box.innerHTML=hub==='table'?tableHtml(S):hub==='stats'?statsHtml(S):hub==='res'?resultsHtml(S):hub==='news'?newsHtml(S):hub==='fr'?friendlyHtml(c,S):calendarHtml(S);
- box.dataset.page=hub+hubStat+hubPo+hubRound+hubTab;box.scrollTop=same?top:0;
- if(!same&&hub==='table'){const me=box.querySelector('.tr.me');if(me){const a=me.getBoundingClientRect(),b=box.getBoundingClientRect();if(a.bottom>b.bottom)box.scrollTop=a.top-b.top-(b.height-a.height)/2;}}hubSig=[S.sig,lang,hub,hubStat,hubPo,hubRound,hubDay,hubMonth,S.own?.id,hubTab,hub==='fr'?[frFoe,frTab,JSON.stringify(friendliesOf(c)),JSON.stringify(c.lineup)].join():''].join('|');}
+ box.dataset.page=hub+hubStat+hubPo+hubRound+hubTab+hubTPo;box.scrollTop=same?top:0;
+ if(!same&&hub==='table'){const me=box.querySelector('.tr.me');if(me){const a=me.getBoundingClientRect(),b=box.getBoundingClientRect();if(a.bottom>b.bottom)box.scrollTop=a.top-b.top-(b.height-a.height)/2;}}hubSig=[S.sig,lang,hub,hubStat,hubPo,hubRound,hubDay,hubMonth,S.own?.id,hubTab,hubTPo,hub==='fr'?[frFoe,frTab,JSON.stringify(friendliesOf(c)),JSON.stringify(c.lineup)].join():''].join('|');}
 function hubClick(b){const d=b.dataset,c=clubs[slot],focus=q=>$('club').querySelector(q)?.focus({preventScroll:true});let q;
  if(d.foe){const top=$('caHub').querySelector('.frList').scrollTop;frFoe=+d.foe;paintHub(c);$('caHub').querySelector('.frList').scrollTop=top;focus(`[data-foe="${frFoe}"]`);return true;}
  if(d.act==='frPlay'){playFriendly(c);focus(`[data-frtab="${frTab}"]`);return true;}
  if(d.frtab){frTab=+d.frtab;paintHub(c);focus(`[data-frtab="${frTab}"]`);return true;}
- if(d.hub){if(d.hub!==hub){frTab=null;hubRound=hubDay=hubMonth=null;hubStat='pts';hubPo=false;hubTab='st';}hub=d.hub;q=`#caHubTabs [data-hub="${hub}"]`;}
+ if(d.hub){if(d.hub!==hub){frTab=null;hubRound=hubDay=hubMonth=null;hubStat='pts';hubPo=false;hubTab='st';hubTPo=false;}hub=d.hub;q=`#caHubTabs [data-hub="${hub}"]`;}
  else if(d.act==='hubBack'){q=`#caHubNav [data-hub="${hub}"]`;hub=null;}
+ else if(d.tpart){hubTPo=d.tpart==='1';hubTab=hubTPo?'po':'st';q=`[data-tpart="${d.tpart}"]`;}
  else if(d.tbl){hubTab=d.tbl;q=`[data-tbl="${d.tbl}"]`;}
  else if(d.match){openView({match:d.match});return true;}
  else if(d.part){hubPo=d.part==='1';q=`[data-part="${d.part}"]`;}
@@ -2898,9 +3008,9 @@ function clubMarket(c){const bought=new Set((c.bought||[]).map(p=>p.name.en));le
  return pool.filter(p=>!bought.has(p.name.en)).map(p=>({...p,price:playerPrice(p.rating,p.age,p.pos)}));}
 /* what a played match does to the players, the limits on speeding up, the analyst, friendly matches */
 /* ---- form and morale ---- */
-const FORM_LOSS=[0,7,15,25],WIN_MORALE=7,LOSS_MORALE=7;
+const FORM_LOSS=[0,7,12,17],WIN_MORALE=7,LOSS_MORALE=5;
 /* half of the old tiredness is slept off by the next match, then the match costs its own: with a match every day
-   a player settles near 86% in one group, 70% in two and 50% in all three */
+   a player settles near 86% in one group, 76% in two and 66% in all three */
 const formAfter=(form,groups)=>Math.max(0,Math.round(100-(100-form)/2-FORM_LOSS[groups]));
 /* who is dressed for round r and in how many of the three groups (5x5, power play, penalty kill): {number: 1-3}.
    Written down when the match is settled, with the lineup the manager left for it */
@@ -2935,7 +3045,7 @@ const statExact=(c,p,k)=>exact(c,p,k);
 function addGain(c,p,k,amount){const t=trainOf(c),from=k==='r'?p.base:subRatings(p.sid||`${slot}:${c.name}:${p.name.en}`,p.base)[k],g=t.gain[p.num]||(t.gain[p.num]={}),had=g[k]||0,add=Math.max(0,Math.min(amount,(TOP-from)*100-had));
  if(add)g[k]=had+add;return add;}
 /* ---- videos that cut two hours: so many per round on every screen ---- */
-const VID_MAX={cf:8,cd:8,cg:4,cfit:8,cpp:8,cpk:8,doctor:4,scout:4,lawyer:4,psych:4,analyst:4,massage:6};
+const VID_MAX={cf:8,cd:8,cg:4,cfit:8,cpp:8,cpk:8,doctor:4,scout:4,lawyer:4,psych:4,analyst:4,massage:6,money:5};
 const vidsUsed=(c,k)=>c.vids?.m===nextMatch()&&c.vids.n[k]||0;
 function countVid(c,k){if(c.vids?.m!==nextMatch())c.vids={m:nextMatch(),n:{}};c.vids.n[k]=(c.vids.n[k]||0)+1;}
 const vidsOut=(c,k)=>vidsUsed(c,k)>=VID_MAX[k];
@@ -3168,14 +3278,14 @@ function unlist(c,num){delete listedOf(c)[num];saveClubs();if(c.net)setTimeout((
 const QUICK_COINS=5;
 function sellNow(c,num){const p=clubSquad(c).find(q=>q.num===num);if(!p)return null;
  const old=listedOf(c)[num],price=p.price;if(!listPlayer(c,num,price))return null;
- const sale=sellPlayer(c,num,'market',srvNow());if(!sale){if(old)c.listed[num]=old;return null;}return sale;}
+ const sale=sellPlayer(c,num,'market',srvNow(),1);if(!sale){if(old)c.listed[num]=old;return null;}return sale;}
 /* takes a player out of everything the club does and pays for him */
-function sellPlayer(c,num,to,at){const l=listedOf(c)[num];if(!l)return null;const o=officeOf(c),t=trainOf(c);delete c.listed[num];
+function sellPlayer(c,num,to,at,far){const l=listedOf(c)[num];if(!l)return null;const o=officeOf(c),t=trainOf(c);delete c.listed[num];
  c.sold=[...(c.sold||[]),{num,at}];/* his places are marked empty (0): auto-replacement fills them, and a newcomer with his number does not inherit them */
  if(c.lineup)for(const k in c.lineup)if(c.lineup[k]===num)c.lineup[k]=0;
  for(const cells of [...Object.values(t.slots),...Object.values(o.cells)])cells.forEach((s,i)=>{if(s&&s.n===num)cells[i]=null;});
  for(const k in CARE){const list=CARE[k];o[list]=o[list].filter(n=>n!==num);delete o.terms?.[list]?.[num];delete o.care[k][num];}delete o.boost[num];
- c.money=cashOf(c)+l.price;c.budget=2;logTransfer(c,{at,p:keep(l.p),price:l.price,from:null,to});saveClubs();squadSig='';return {p:l.p,price:l.price,to};}
+ c.money=cashOf(c)+l.price;c.budget=2;logTransfer(c,{at,p:keep(l.p),price:l.price,from:null,to,...far&&{far:1}});saveClubs();squadSig='';return {p:l.p,price:l.price,to};}
 /* every full hour on the market is one chance of a sale */
 function settleMarket(c){const sales=[];let changed=false;
  for(const [key,l] of Object.entries(listedOf(c))){const num=+key,p=clubSquad(c).find(q=>q.num===num);if(!p){delete c.listed[key];changed=true;continue;}
@@ -3186,7 +3296,7 @@ function settleMarket(c){const sales=[];let changed=false;
    if(c.net){const d=mkData(c.net.id);if(d.listings.some(x=>x.seller===d.me&&+x.player?.num===num&&x.held))continue;}
    const chance=saleChance(l.price,p.price);if(!chance)continue;
    const rnd=seeded(`sale:${slot}:${c.name}:${num}:${l.at}:${i}`);if(rnd()>=chance)continue;
-   const to=FAR_A[Math.floor(rnd()*FAR_A.length)]+' '+FAR_B[Math.floor(rnd()*FAR_B.length)];sales.push(sellPlayer(c,num,to,l.at+i*SALE_HOUR));break;}
+   const to=FAR_A[Math.floor(rnd()*FAR_A.length)]+' '+FAR_B[Math.floor(rnd()*FAR_B.length)];sales.push(sellPlayer(c,num,to,l.at+i*SALE_HOUR,1));break;}
   /* whoever was not sold in time comes off the market */
   if(c.listed[key]&&transfersShut(c)){delete c.listed[key];changed=true;}}
  if(changed)saveClubs();if(c.net&&sales.length)setTimeout(()=>mkSync(clubs.indexOf(c),true),0);for(const s of sales)saleNews.push(s);return sales;}
@@ -3243,11 +3353,11 @@ const TR_SURE={en:'Sure?',ru:'Точно?'};
 /* every deal of every club of the league, the newest first; mine are marked */
 const LOG_MAX=100;
 /* every transfer the league has seen, newest first: mine, the bots' and the other managers' */
-function logList(c){const S=seasonOf(c),feed=c.net?(mkData(c.net.id).feed||[]).filter(f=>f.seller!==mkData(c.net.id).me&&f.buyer!==mkData(c.net.id).me).map(f=>{const p=mkWho(f.player);return p&&{at:Date.parse(f.at),p,price:f.price,from:mkNameOf(c,f.seller).name,to:mkNameOf(c,f.buyer).name,own:false,net:true};}).filter(Boolean):[],
+function logList(c){const S=seasonOf(c),feed=c.net?(mkData(c.net.id).feed||[]).filter(f=>f.seller!==mkData(c.net.id).me&&f.buyer!==mkData(c.net.id).me).map(f=>{const p=mkWho(f.player);return p&&{at:Date.parse(f.at),p,price:f.price,from:mkNameOf(c,f.seller).name,to:f.buyer==null?'market':mkNameOf(c,f.buyer).name,own:false,net:true,...f.swap&&{sw:mkWho(f.swap),cash:f.cash||0}};}).filter(Boolean):[],
  list=[...logOf(c).map(t=>({...t,own:true})),...S.deals,...feed].sort((a,b)=>b.at-a.at);return list;}
 function logSide(c,v){const x=MK[lang],S=seasonOf(c),club=id=>`<span${tap('team',id)}>${safe(teamName(S,id))}</span>`;return (v=>v==='market'?x.market:v==='scout'?x.scout:v==='pack'?x.pack:typeof v==='number'?club(v):v===null?`<span${tap('team',0)}>${safe(c.name)}</span>`:safe(v))(v);}
 function logHtml(c){const x=MK[lang],side=v=>logSide(c,v),list=logList(c).slice(0,LOG_MAX);
- return list.map(t=>{const inn=t.own&&t.to===null,id=t.net?null:t.own?(inn?0:null):t.to;return `<div class="mkRow log ${t.own?'mine '+(inn?'in':'out'):'bot'}"${id===null?'':tap('pl',id+':'+t.p.num)}><time>${dayText(new Date(t.at),{day:'numeric',month:'short'})}</time>${mkMan(t.p)}<span class="way">${side(t.from)} → ${side(t.to)}</span><em>${t.own?(inn?(t.price?'−':''):'+'):''}${t.price?shortPrice(t.price):'—'}</em></div>`;}).join('')||`<p class="none">${x.noLog}</p>`;}
+ return list.map(t=>{const inn=t.own&&t.to===null,id=t.net?null:t.own?(inn?0:null):t.to;return `<div class="mkRow log ${t.own?'mine '+(inn?'in':'out'):'bot'}"${id===null?'':tap('pl',id+':'+t.p.num)}><time>${dayText(new Date(t.at),{day:'numeric',month:'short'})}</time>${mkMan(t.p)}${t.sw?`<span class="swp">⇄ ${safe(t.sw.name.en)}</span>`:''}<span class="way">${side(t.from)} ${t.sw?'⇄':'→'} ${side(t.to)}</span><em>${t.sw?(t.cash?shortPrice(Math.abs(t.cash)):'—'):`${t.own?(inn?(t.price?'−':''):'+'):''}${t.price?shortPrice(t.price):'—'}`}</em></div>`;}).join('')||`<p class="none">${x.noLog}</p>`;}
 const talksSig=c=>JSON.stringify([c.net&&mkData(c.net.id).sig,c.listed,offersOf(c).map(o=>o.state),logOf(c).length,seasonOf(c).deals.length,offerSure,c.money]);
 function marketClick(b){const d=b.dataset,c=clubs[slot];
  if(d.mkv)return mkClick(b);
@@ -3405,7 +3515,7 @@ const tcAtkId=s=>{const t=live.tc.tac[s];return tcSpecial(s)==='pp'?t.ppt:t.atta
 /* who shoots, and in what order the puck is passed, in every attack scheme */
 const TC_PLAYS={pass:{from:[4],chain:[0,1,2,3,4]},dmen:{from:[3,4],chain:[0,3,1,4,2,3]},blue:{from:[0],chain:[0,1,0,2,0,3,0,4]},net:{from:[0,1,2],chain:[3,0,4,1,2]},
  cycle:{from:[2,1],chain:[0,1,2,0,1,3]},behind:{from:[1,2],chain:[0,1,0,2,3,4]},tri:{from:[1,2],chain:[0,1,2,0,3]},diag:{from:[1,2],chain:[0,1,2,3,1]},
- umb:{from:[1,3,4],chain:[0,1,2,1,3,4]},p131:{from:[0,2],chain:[4,2,0,2,1,3]},over:{from:[4,2],chain:[2,4,0,1,2,3]},sides:{from:[4,0,2],chain:[0,4,2,4,1,3]}};
+ umb:{from:[1,3,4],chain:[0,1,2,1,3,4]},p131:{from:[0,2],chain:[4,2,0,2,1,3]},over:{from:[4,2],chain:[2,4,0,1,2,3]},sides:{from:[4,0,2],chain:[0,4,2,4,1,3]},any:{from:[0,1,2,3,4],chain:[0,1,2,3,4,2,0,3]}};
 const tcFar=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 /* the tactics of both teams on the day of the match */
 function tcTactics(c,S,key,ids){const [a,i]=key.split(':'),used=S.net&&a!=='f'&&S.results[+a]?.[+i]?.used;if(used)return used.map(x=>x.tac);
@@ -3602,6 +3712,7 @@ function tcThink(R,q){const T=live.tc;
  if(!soon&&!(mine&&R<=8&&q.away)&&!T.flight&&T.rush===null&&tcLoose(man)){const m=tcSafe(T.side,man.i);if(m&&(!tcLoose(m)||tcDanger(man.s,man.x,man.y)&&!tcDanger(m.s,m.x,m.y))){tcGive(m);return;}}
  if(mine&&R<=8)return;
  if(T.flight||T.t<T.act)return;T.act=T.t+tcRnd(2.5,6);
+ if(tcDump(R,q,man))return;
  if(Math.random()<.07)T.chaos=T.anim+tcRnd(2,4);
  const zone=T.zone===T.side,keeps=q&&q.s===T.side&&R<28;
  if(!keeps&&Math.random()<(zone?.3:.2)){const m=tcNear(1-T.side,T.puck);if(m&&tcFar([m.x,m.y],T.puck)<24&&!tcLoose(m))tcGive(m);return;}
@@ -3611,6 +3722,15 @@ function tcThink(R,q){const T=live.tc;
  /* on the way up the ice a pass goes forward or across, never back */
  else{const open=mates.filter(p=>{const x=tcProg(p.s,p.x);return x>=at-2&&x<=TC_ONSIDE;});if(open.length&&Math.random()<.6)m=open[Math.floor(Math.random()*open.length)];}
  if(m)tcGive(m);}
+/* a side a man down mostly clears the puck the length of the ice; now and then it is picked off at the line, and now and then a man runs it up */
+function tcDump(R,q,man){const T=live.tc,s=T.side,ice=tcIceNow();
+ if(!(ice[s]<ice[1-s])||T.zone===s||T.flight||T.held||T.rush!==null||man.i<0||tcProg(s,T.puck[0])>=TC_BLUE-8)return false;
+ if(q&&q.s===s&&R<28)return false;
+ if(Math.random()<.08)return false;
+ const y=man.y<50?22:78;
+ if(Math.random()<.16){const m=tcNear(1-s,tcSide(s,TC_BLUE-8,y));if(m&&!tcLoose(m)){tcGive(m);return true;}}
+ const target=tcSide(s,176,y),m=tcNear(1-s,target);if(!m)return false;
+ T.side=1-s;T.holder=m.i;T.zone=null;T.rush=null;T.held=null;tcSend(null,target,tcClamp(tcFar(T.puck,target)/46,1.1,3.2));T.flight.then=m;T.act=T.t+2;return true;}
 /* the second of a goal or of a shot on the goalie has come: the puck is there */
 function tcArrive(q){const T=live.tc,s=q.s;if(T.flight?.shot!==q){T.side=s;tcShoot(q,.05);}
  const at=T.flight.at,man=T.flight.man;T.puck=[...at];T.flight=T.rush=T.shooter=null;T.trail={...T.trail,to:at,until:T.anim+2.5*Math.max(1,tcSpeed/2)};T.act=T.t+3;
@@ -4124,8 +4244,8 @@ const ACH=[
 ['champion','#e0a100','★','champion',1,25,'Champions','Чемпионы','Win the cup of a league','Выиграйте кубок лиги'],
 ['champion3','#e0a100','★3','champion',3,30,'Dynasty','Династия','Win 3 cups','Выиграйте 3 кубка']];
 const DAILY=[3,3,'posF',3,3,'posD',5,3,'rushT',5,3,'rushS'];
-const AW={en:{check:'Checking with the server…',notyet:'The server has not counted this yet. Try again in a minute',ach:'Achievements',daily:'Daily rewards',back:'Back',take:'Take',taken:'Taken',of:(a,b)=>`Done: ${a} of ${b}`,day:n=>`Day ${n}`,coins:n=>`${n} Puck Coins`,next:'Next reward in',now:'Today’s reward is waiting',got:n=>`+${n} Puck Coins`,round:'After day 12 the circle starts again'},
- ru:{check:'Сверяем с сервером…',notyet:'Сервер пока не засчитал это. Попробуйте через минуту',ach:'Достижения',daily:'Ежедневные награды',back:'Назад',take:'Забрать',taken:'Получено',of:(a,b)=>`Выполнено: ${a} из ${b}`,day:n=>`День ${n}`,coins:n=>`${n} Puck Coins`,next:'Следующая награда через',now:'Награда за сегодня ждёт вас',got:n=>`+${n} Puck Coins`,round:'После 12-го дня круг начинается заново'}};
+const AW={en:{check:'Checking with the server…',notyet:'The server has not counted this yet. Try again in a minute',ach:'Achievements',daily:'Daily rewards',back:'Back',take:'Take',taken:'Taken',of:(a,b)=>`Done: ${a} of ${b}`,day:n=>`Day ${n}`,coins:n=>`${n} Puck Coins`,next:'Next reward in',now:'Today’s reward is waiting',got:n=>`+${n} Puck Coins`,round:'After day 12 the circle starts again',tasks:'Tasks of the day',tget:'Get 5 Puck Coins',tdone:'Done: +5 Puck Coins taken',tnet:'Tasks need a connection',tk:{collect:'Collect a finished training',pickTrain:'Start a training',collectJob:'Collect a finished job in the office',pickJob:'Start a job in the office',tactic:'Choose a tactic',pickLineup:'Change the lineup',scoutStart:'Send the scout to search',listPlayer:'Put a player on sale'}},
+ ru:{check:'Сверяем с сервером…',notyet:'Сервер пока не засчитал это. Попробуйте через минуту',ach:'Достижения',daily:'Ежедневные награды',back:'Назад',take:'Забрать',taken:'Получено',of:(a,b)=>`Выполнено: ${a} из ${b}`,day:n=>`День ${n}`,coins:n=>`${n} Puck Coins`,next:'Следующая награда через',now:'Награда за сегодня ждёт вас',got:n=>`+${n} Puck Coins`,round:'После 12-го дня круг начинается заново',tasks:'Задания дня',tget:'Забрать 5 Puck Coins',tdone:'Выполнено: +5 Puck Coins получены',tnet:'Для заданий нужна связь',tk:{collect:'Заберите готовую тренировку',pickTrain:'Запустите тренировку',collectJob:'Заберите готовую работу в офисе',pickJob:'Запустите работу в офисе',tactic:'Выберите тактику',pickLineup:'Измените состав',scoutStart:'Отправьте скаута на поиск',listPlayer:'Выставьте игрока на продажу'}}};
 const readObj=k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return v;}catch(e){}return {};},keepObj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));gSeal();}catch(e){}};
 const achData={clubs:{},count:{},done:{},got:{},...readObj('hom-ach')};
 const daily={n:0,day:0,...readObj('hom-daily')};
@@ -4172,16 +4292,26 @@ function achHtml(){const x=AW[lang],ru=lang==='ru',rank=a=>achData.got[a[0]]?2:a
 function dailyHtml(){const x=AW[lang],ready=dailyReady(),at=ready||!daily.n?daily.n%DAILY.length:(daily.n-1)%DAILY.length;
  return `<ol class="dayGrid">${DAILY.map((g,i)=>{const got=i<at||i===at&&!ready,cur=i===at&&ready,item=typeof g!=='number';
   return `<li class="${got?'got':cur?'ready':''}${item?' item':''}"${cur?' aria-current="date"':''}><small>${x.day(i+1)}</small><span class="dayArt">${item?itemArt(g):coin()}</span><b>${item?BG[lang].names[g]:x.coins(g)}</b>${got?'<i aria-label="'+x.taken+'">✓</i>':''}</li>`;}).join('')}</ol>
+  ${tasksHtml()}
   <div class="dayFoot">${ready?`<span>${x.now}</span><button data-daily>${x.take}</button>`:`<span>${x.next} <time id="awTime">${left(untilNext())}</time></span>`}<small>${x.round}</small></div>`;}
 function paintAwards(){const box=$('awards');if(box.hidden)return;const x=AW[lang],top=box.querySelector('.achList')?.scrollTop||0,done=ACH.filter(([id])=>achData.done[id]).length;
  box.className='own '+awTab;box.innerHTML=`<header><button class="back" data-awback aria-label="${x.back}">←</button><h2>${x[awTab]}</h2>${awTab==='ach'?`<span class="awOf">${x.of(done,ACH.length)}</span>`:''}</header>${awTab==='ach'?achHtml():dailyHtml()}`;
  const l=box.querySelector('.achList');if(l)l.scrollTop=top;}
-function openAwards(tab){awTab=tab;if(tab==='ach'){awardAll();clubs.forEach((c,i)=>achClub(i));achCheck();}show('awards');$('toast').hidden=true;paintAwards();$('awards').querySelector('.back').focus({preventScroll:true});}
+function openAwards(tab){awTab=tab;if(tab==='daily')tasksSync(true);if(tab==='ach'){awardAll();clubs.forEach((c,i)=>achClub(i));achCheck();}show('awards');$('toast').hidden=true;paintAwards();$('awards').querySelector('.back').focus({preventScroll:true});}
 $('awards').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.awback!==undefined){$('toast').hidden=true;show('menu');return;}
  if(b.dataset.daily!==undefined)takeDaily();else if(b.dataset.take)takeAch(b.dataset.take);else return;
  $('awards').querySelector('[data-take]:not(:disabled),[data-daily],.back').focus({preventScroll:true});});
 setInterval(()=>{if(!$('menu').hidden)paintDots();if($('awards').hidden||awTab!=='daily')return;const t=$('awTime');if(!t)return;if(dailyReady())paintAwards();else t.textContent=left(untilNext());},1000);
+
+/* the tasks of the day: the server counts what is done in the clubs it keeps */
+let taskData=null,taskAt=0;
+function tasksSync(force){if(!netReady()||(!force&&Date.now()-taskAt<4000))return;taskAt=Date.now();netCall('tasks_get',{}).then(r=>{if(r&&r.tasks){taskData=r;if(!$('awards').hidden&&awTab==='daily')paintAwards();}}).catch(()=>{});}
+function tasksHtml(){const x=AW[lang];if(!netReady()||!taskData)return `<section class="tasks"><h3>${x.tasks}</h3><p class="none">${x.tnet}</p></section>`;
+ const all=taskData.tasks.every(t=>t.n>=1);
+ return `<section class="tasks"><h3>${x.tasks}</h3>${taskData.tasks.map(t=>`<div class="task${t.n>=1?' ok':''}"><i>${t.n>=1?'✓':''}</i><span>${x.tk[t.k]||t.k}</span><small>${Math.min(1,t.n)}/1</small></div>`).join('')}${taskData.claimed?`<p class="tdone">${x.tdone}</p>`:`<button class="go" data-tasks${all?'':' disabled'}>${x.tget}</button>`}</section>`;}
+$('awards').addEventListener('click',e=>{const b=e.target.closest('[data-tasks]');if(!b||b.disabled)return;b.disabled=true;netCall('tasks_claim',{}).then(r=>{if(r&&!r.err){taskData.claimed=true;walletSync(true);}else if(r&&r.err==='twice'){taskData.claimed=true;}else toast(AW[lang].notyet);paintAwards();}).catch(()=>{toast(AW[lang].notyet);paintAwards();});});
+setInterval(()=>{if(!$('awards').hidden&&awTab==='daily')tasksSync();},8000);
 const THEME="data:";
 /* original looping arena theme and button clicks, synthesised with Web Audio (no audio files) */
 function homBand(ac,out){
@@ -4647,7 +4777,7 @@ if(NET_ON){
    a guest, and a club the server does not hold, work as before. */
 const srvOn=c=>!!c&&c.srv===1&&netReady();
 const srvIdx=c=>clubs.indexOf(c);
-const SRV_ERR={en:{sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',start:'The wallet is opening, try again in a minute',limit:'No more for this match day',foe:'You cannot play this team now',lineup:'Fill the lineup: a goalie and at least 5 skaters',name:'This name is not allowed',busyNum:'This number is taken',twin:'This player already exists',many:'No more than 8 players can be on sale at once',bad:'The price must be between 10,000 and 999,000,000',shut:'Transfers are closed: the regular season is over',hurt:'An injured or banned player cannot be put up',dear:'The price is more than twice his value',min:'Too few players would be left for a team',def:'Not possible'},ru:{sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',start:'Кошелёк ещё открывается, попробуйте через минуту',limit:'На этот тур больше нельзя',foe:'С этой командой сейчас нельзя',lineup:'Заполните состав: вратарь и минимум 5 полевых',name:'Такое имя нельзя',busyNum:'Этот номер занят',twin:'Такой игрок уже есть',many:'Одновременно можно выставить не больше 8 игроков',bad:'Цена должна быть от 10 000 до 999 000 000',shut:'Трансферы закрыты: регулярный чемпионат окончен',hurt:'Травмированного или дисквалифицированного нельзя выставить',dear:'Цена больше двух стоимостей игрока',min:'После этого в команде не хватит игроков',def:'Так нельзя'}};
+const SRV_ERR={en:{d_shut:'Transfers are closed: the regular season is over',d_poor:'Not enough money',d_full:'Your squad is full',d_limit:'No more purchases for this match day',d_listed:'This player is already on sale',d_hurt:'An injured or banned player cannot be given',d_diff:'The values differ by more than 50%',d_round:'One trade per round for each manager',d_many:'No more than 5 proposals at once',d_dup:'You have already offered for this player',d_gone:'The player or the manager is no longer there',d_bad:'This proposal is not allowed',d_late:'Too late',d_min:'Too few players would be left for a team',sold:'Already sold',held:'The manager is already talking to a buyer',gone:'Already sold',late:'Too late',cant:'Not enough money or room',net:'No connection',nopack:'No such pack in the bag',nothing:'No such thing in the bag',poor:'Not enough Puck Coins',busy:'Try again',start:'The wallet is opening, try again in a minute',limit:'No more for this match day',foe:'You cannot play this team now',lineup:'Fill the lineup: a goalie and at least 5 skaters',name:'This name is not allowed',busyNum:'This number is taken',twin:'This player already exists',many:'No more than 8 players can be on sale at once',bad:'The price must be between 10,000 and 999,000,000',shut:'Transfers are closed: the regular season is over',hurt:'An injured or banned player cannot be put up',dear:'The price is more than twice his value',min:'Too few players would be left for a team',def:'Not possible'},ru:{d_shut:'Трансферы закрыты: регулярный чемпионат окончен',d_poor:'Не хватает денег',d_full:'Состав полон',d_limit:'На этот тур покупок больше нельзя',d_listed:'Этот игрок уже выставлен на продажу',d_hurt:'Травмированного или дисквалифицированного отдать нельзя',d_diff:'Разница в стоимости больше 50%',d_round:'Один обмен за тур для каждого менеджера',d_many:'Не больше 5 предложений одновременно',d_dup:'Вы уже предложили за этого игрока',d_gone:'Игрока или менеджера уже нет',d_bad:'Такое предложение нельзя',d_late:'Поздно',d_min:'В команде останется слишком мало игроков',sold:'Уже продан',held:'Менеджер уже ведёт переговоры с другим покупателем',gone:'Уже продан',late:'Поздно',cant:'Не хватает денег или мест',net:'Нет связи',nopack:'Такого пака нет в сумке',nothing:'Такой вещи нет в сумке',poor:'Не хватает Puck Coins',busy:'Повторите ещё раз',start:'Кошелёк ещё открывается, попробуйте через минуту',limit:'На этот тур больше нельзя',foe:'С этой командой сейчас нельзя',lineup:'Заполните состав: вратарь и минимум 5 полевых',name:'Такое имя нельзя',busyNum:'Этот номер занят',twin:'Такой игрок уже есть',many:'Одновременно можно выставить не больше 8 игроков',bad:'Цена должна быть от 10 000 до 999 000 000',shut:'Трансферы закрыты: регулярный чемпионат окончен',hurt:'Травмированного или дисквалифицированного нельзя выставить',dear:'Цена больше двух стоимостей игрока',min:'После этого в команде не хватит игроков',def:'Так нельзя'}};
 const srvErr=e=>SRV_ERR[lang][e]||SRV_ERR[lang].def;
 /* what only the phone knows (the last match the manager has seen) is kept when the server's club comes */
 function srvApply(i,club){const old=clubs[i];if(old){if(old.seen!==undefined&&!(club.seen>=old.seen))club.seen=old.seen;
@@ -4759,7 +4889,7 @@ function homDo(op,a,state){
     const c=clubs[S]={name,shape:0,sym:0,col:0,league:'net:'+id,look:2,seen:srvNow()};
     return {ro:clubSquad(c).map(p=>[p.num,p.pos,p.rating,p.age,p.nat,p.name.en])};}
   /* things a manager does to a club he already has: the server loads the club, the game does it, the new club is sent back */
-  if(['openPack','collect','pickTrain','listPlayer','unlist','sellNow','settle','buy','makeOffer','takeOffer','dropOffer','item','scoutSet','scoutStart','scoutCollect','pickLineup','autoLineup','autoSub','tactic','heal','collectJob','pickJob','sponsor','sync','edit','cutJob','skipJob','friendly','analystStart','analystCollect','capSet','tplSave','tplApply','tplDel'].includes(op)){
+  if(['openPack','collect','pickTrain','listPlayer','unlist','sellNow','settle','buy','makeOffer','takeOffer','dropOffer','item','scoutSet','scoutStart','scoutCollect','pickLineup','autoLineup','autoSub','tactic','heal','collectJob','pickJob','sponsor','sync','edit','cutJob','skipJob','friendly','analystStart','analystCollect','capSet','tplSave','tplApply','tplDel','moneyVid'].includes(op)){
     if(!state)return {err:'none'};
     clubs[S]=clean(state);const c=clubs[S];
     if(c.net){cloud={uid:c.net.uid};payDay(c);}
@@ -4827,6 +4957,7 @@ function homDo(op,a,state){
       if(friendliesOf(c).list.length>=FR_MAX)return {err:'limit'};if(entryNote(c))return {err:'lineup'};
       if(frBlocked(c,S0,a.foe))return {err:'foe'};frFoe=a.foe;frPaid=true;try{playFriendly(c);}finally{frPaid=false;}
       const list=friendliesOf(c).list,g=list[list.length-1];return {club:clean(c),won:!!g&&g.score[0]>g.score[1]};}
+    if(op==='moneyVid'){if(vidsOut(c,'money'))return {err:'limit'};countVid(c,'money');c.money=cashOf(c)+200000;return {club:clean(c)};}
     if(op==='sponsor'){if(!Object.hasOwn(DEALS,a.id))return {err:'bad'};chooseSponsor(c,a.id);return {club:clean(c)};}
     if(op==='settle'){settleMarket(c);return {club:clean(c),sales:[]};}
     if(op==='listPlayer'||op==='unlist'||op==='sellNow'){
@@ -4853,16 +4984,19 @@ function homDo(op,a,state){
     const R=netPassed(c),data=netEntryOf(c,R);if(!data)return {skip:true,R};
     const key=R+JSON.stringify(data);if(c.net.sentKey===key)return {skip:true,R};
     c.net.sentKey=key;return {club:clean(c),R,data:clean(data)};}
-  if(['mkWire','mkRows','mkApply','mkCan','mkTake'].includes(op)){
+  if(['mkWire','mkRows','mkApply','mkCan','mkTake','dealCan'].includes(op)){
     /* the market between the managers of an online league: the club is the one the server keeps; what the league says comes with the call */
     if(!state||!state.net)return {err:'bad'};
     clubs[S]=clean(state);const c=clubs[S];cloud={uid:c.net.uid};if(op!=='mkRows')payDay(c);
     if(op==='mkRows')return {rows:mkRows(c)};
     if(op==='mkWire'){const p=Number.isInteger(a.num)&&clubSquad(c).find(q=>q.num===a.num);if(!p)return {err:'bad'};return {wire:mkWire(p)};}
+    if(op==='dealCan')return dealCan(c,{role:a.role,want:a.want,give:a.give,cash:a.cash,num:a.num});
+    if(op==='mkCan'&&a.swap!==undefined){const g=Number.isInteger(a.swap)&&clubSquad(c).find(q=>q.num===a.swap),cash=a.cash;
+      if(!g||!Number.isInteger(cash)||Math.abs(cash)>999000000||transfersShut(c)||(cash>0&&cashOf(c)<cash))return {err:'cant'};return {ok:true};}
     if(op==='mkCan'){const price=a.price;if(!mkPrice(price))return {err:'bad'};
       if(transfersShut(c)||cashOf(c)<price||squadFull(c)||buyBlocked(c))return {err:'cant'};return {ok:true};}
     if(op==='mkApply'){if(!Array.isArray(a.sold)||!Number.isInteger(a.me))return {err:'bad'};mkApply(c,{me:a.me,sold:a.sold});return {club:clean(c)};}
-    if(op==='mkTake'){const s=a.s;if(!s||!Number.isInteger(s.id)||!mkPrice(s.price))return {err:'bad'};const p=mkTake(c,s);return {club:clean(c),got:p?clean(p):null};}}
+    if(op==='mkTake'){const s=a.s;if(!s||!Number.isInteger(s.id)||!mkPrice(s.price)||(s.swap&&(typeof s.swap!=='object'||!Number.isInteger(s.cash)||Math.abs(s.cash)>999000000)))return {err:'bad'};const p=mkTake(c,s);return {club:clean(c),got:p?clean(p):null};}}
   if(op==='adopt'){
     /* a club the phone hands over once: it is looked at before the server keeps it */
     if(!state)return {err:'none'};clubs[S]=clean(state);const c=clubs[S],sq=clubSquad(c);
