@@ -48,7 +48,7 @@ const NAMES={Settings:'Настройки',Chat:'Чат',Profile:'Профиль
 const T={en:{back:'Back',chat:'Chat',match:'Friendly match',invite:'Invite a friend',link:'Send a link',id:'Add by ID',mine:'My clan',find:'Find a clan',top:'Leaderboard',search:'Search by clan name',row:'Clan details',apply:'Apply',join:'Join',members:'Member list',leaders:'Leader list',member:'Member',soon:': coming soon',again:'Replay loading',lang:'Русский'},
 ru:{back:'Назад',chat:'Чат',match:'Товарищеский матч',invite:'Пригласить друга',link:'Отправить ссылку',id:'Добавить по ID',mine:'Мой клан',find:'Найти клан',top:'Таблица лидеров',search:'Поиск по названию клана',row:'О клане',apply:'Подать заявку',join:'Вступить',members:'Список участников',leaders:'Список лидеров',member:'Участник',soon:': скоро',again:'Показать загрузку ещё раз',lang:'English'}};
 const label=b=>{const k=b.dataset.k;if(k)return T[lang][k];const n=b.dataset.n;return lang==='en'?n:(NAMES[n]||n.replace('Slot','Слот'));};
-function setLang(){queueMicrotask(paintBoard);queueMicrotask(paintTrophies);queueMicrotask(paintNews);queueMicrotask(paintAwards);queueMicrotask(paintShop);queueMicrotask(paintClub);queueMicrotask(paintAv);queueMicrotask(paintSettings);$('menuImg').src=IMG[lang][0];$('frImg').src=IMG[lang][1];$('clImg').src=IMG[lang][2];$('myImg').src=IMG[lang][3];$('myImg').alt=T[lang].mine;$('ldImg').src=IMG[lang][4];$('ldImg').alt=T[lang].leaders;$('fcImg').src=IMG[lang][5];$('fcImg').alt=T[lang].find;$('tpImg').src=IMG[lang][6];$('tpImg').alt=T[lang].top;$('clImg').alt=label({dataset:{n:'Clan'}});$('menuImg').alt=lang==='en'?'Main menu':'Главное меню';$('frImg').alt=label({dataset:{n:'Friends'}});document.documentElement.lang=lang;
+function setLang(){queueMicrotask(paintMenuLabels);queueMicrotask(paintBoard);queueMicrotask(paintTrophies);queueMicrotask(paintNews);queueMicrotask(paintAwards);queueMicrotask(paintShop);queueMicrotask(paintClub);queueMicrotask(paintAv);queueMicrotask(paintSettings);$('menuImg').src=IMG[lang][0];$('frImg').src=IMG[lang][1];$('clImg').src=IMG[lang][2];$('myImg').src=IMG[lang][3];$('myImg').alt=T[lang].mine;$('ldImg').src=IMG[lang][4];$('ldImg').alt=T[lang].leaders;$('fcImg').src=IMG[lang][5];$('fcImg').alt=T[lang].find;$('tpImg').src=IMG[lang][6];$('tpImg').alt=T[lang].top;$('clImg').alt=label({dataset:{n:'Clan'}});$('menuImg').alt=lang==='en'?'Main menu':'Главное меню';$('frImg').alt=label({dataset:{n:'Friends'}});document.documentElement.lang=lang;
  document.querySelectorAll('.screen button').forEach(b=>b.setAttribute('aria-label',label(b)+(b.disabled?T[lang].soon:'')));document.querySelectorAll('.soonTag').forEach(t=>t.textContent=lang==='ru'?'Скоро':'Soon');$('toast').hidden=true;}
 
 const ST={en:{k:'Time',srv:'Server',own:'Phone: no connection to the server',t:'Settings',l:'Language',s:'Sound',m:'Music',on:'On',off:'Off',c:'Close'},ru:{k:'Время',srv:'Серверное',own:'С телефона: нет связи с сервером',t:'Настройки',l:'Язык',s:'Звук',m:'Музыка',on:'Вкл',off:'Выкл',c:'Закрыть'}};
@@ -642,7 +642,7 @@ function mkCardBlock(c,p){const x=MKT[lang],B=BUY[lang],d=mkData(c.net.id),o=mkO
  if(o){const hint=o.state==='wait'?x.pending(shortPrice(o.price)):o.state==='counter'?x.counter(shortPrice(o.ask)):`${x.accepted(shortPrice(o.price))} · ${x.left} ${left(mkLeft(d,o))}`,
    btn=o.state==='counter'?`<button class="go2" data-act="mkAgree">${x.agree} ${shortPrice(o.ask)}</button>`:o.state==='accepted'?`<button class="go2" data-act="mkClaim"${cashOf(c)<o.price||squadFull(c)?' disabled':''}>${x.claim+shortPrice(o.price)}</button>`:'';
   return `<div class="pcBuy pcMk"><small>${hint}</small><div class="pcTwo">${btn}<button data-act="mkDrop">${x.drop}</button></div></div>`;}
- if(card.price!==undefined)return `<div class="pcBuy pcPick"><div><button data-act="mkDn" aria-label="−">−</button><b>${shortPrice(v)}</b><button data-act="mkUp" aria-label="+">+</button></div><small>${MK[lang].ofValue(card.price)}</small><div><button data-act="mkNo">${MK[lang].cancel}</button><button class="go2" data-act="mkOk">${x.offerSend+shortPrice(v)}</button></div></div>`;
+ if(card.price!==undefined)return `<div class="pcBuy pcPick"><div class="pcSlide"><b>${shortPrice(v)}</b><input type="range" class="pcRange" data-mk="pct" min="50" max="95" step="5" value="${card.price}" aria-label="${MK[lang].ofValue(card.price)}"></div><small>${MK[lang].ofValue(card.price)}</small><div><button data-act="mkNo">${MK[lang].cancel}</button><button class="go2" data-act="mkOk">${x.offerSend+shortPrice(v)}</button></div></div>`;
  /* buy at the asking price (two taps) or bargain, side by side */
  const lack=p.price-cashOf(c),bad=squadFull(c)||buyBlocked(c)||lack>0,size=clubSquad(c).length,
   note=p.held?x.held:squadFull(c)?DL[lang].full(size):buyBlocked(c)?B.limit(boughtNow(c),buyLimit(c)):lack>0?B.short+needText(lack)+B.more:DL[lang].size(size);
@@ -754,6 +754,11 @@ function dealsHtml(c){const x=DLT[lang],d=mkData(c.net.id),S=seasonOf(c),me=d.me
   return `<div class="mkRow off wait">${mkManRow(w)}<span class="to"><small>${incoming?MKT[lang].from:MKT[lang].to}${nameOf(incoming?q.from:q.to)}</small></span><em>${what}</em>${btns}</div>`;};
  const inc=(d.deals||[]).filter(q=>q.to===me&&q.state==='wait'),out=(d.deals||[]).filter(q=>q.from===me&&q.state==='wait');
  return `<h3>${x.head}</h3>${inc.map(q=>line(q,true)).join('')||`<p class="none">${x.noIn}</p>`}<h3>${x.out}</h3>${out.map(q=>line(q,false)).join('')||`<p class="none">${x.noOut}</p>`}`;}
+
+/* the offer for a player on the market: the price is chosen with a slider */
+$('caCard').addEventListener('input',e=>{const el=e.target;if(el.dataset?.mk!=='pct'||!card?.market||card.price===undefined)return;const c=clubs[slot],p=mkListings(c).find(q=>q.num===card.num);if(!p)return;
+ card.price=Math.max(50,Math.min(95,+el.value));const v=round4(p.price*card.price/100),box=$('caCard');
+ box.querySelector('.pcSlide b').textContent=shortPrice(v);const ok=box.querySelector('[data-act=mkOk]');if(ok)ok.textContent=MKT[lang].offerSend+shortPrice(v);const sm=box.querySelector('.pcPick small');if(sm)sm.textContent=MK[lang].ofValue(card.price);});
 /* the flags are our own drawings, not the phone's emoji, so they look the same everywhere. All on a 30×20 field */
 const FLAGS=(()=>{const box=(x,y,w,h,c)=>`<path fill="${c}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`,poly=(c,d)=>`<path fill="${c}" d="${d}"/>`,dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,
  rows=(...c)=>c.map((v,i)=>box(0,+(i*20/c.length).toFixed(3),30,+(20/c.length+.03).toFixed(3),v)).join(''),
@@ -1325,7 +1330,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'1.k',ru:['Все выпадающие списки браузера заменены на игровое окно выбора: тур в результатах и календаре, страна и позиция игрока.','Вкладка «Задания» оформлена заново: карточка награды с монетой, три шайбы прогресса, карточки заданий с иконками и таймер до новых заданий.','Новая вкладка «Менеджеры» в разделе лиги: все менеджеры лиги и когда каждый был в сети. Тех, кто в игре прямо сейчас, видно по зелёной точке.'],en:['All browser drop-down lists are replaced by the game\'s own picker window: the round in results and calendar, a player\'s country and position.','The Tasks tab is redesigned: a reward card with the coin, three progress pucks, task cards with icons and a timer to the new tasks.','New tab "Managers" in the league section: every manager of the league and when each was last online. Those in the game right now have a green dot.']},
+const NEWS=[{v:'1.l',ru:['После обновления при первом заходе появляется окно «Игра обновлена» с номером версии и кнопкой «К новостям».','Вкладка «Менеджеры»: время последнего захода теперь считается точнее, в том числе по действиям клуба.','Новое главное меню: новости слева, внизу четыре плитки (ежедневные награды, боевой пропуск, достижения, кубки), справа только слоты менеджеров покрупнее.','Цена за игрока при предложении теперь выбирается ползунком.','Рынок: верхние вкладки больше не перекрывают баланс. В составе команды рейтинг стоит по центру квадрата.'],en:['After an update, the first start shows an "Game updated" window with the version number and a "To the news" button.','Managers tab: the last-online time is now more accurate, also counting the club\'s actions.','New main menu: news on the left, four tiles below (daily rewards, battle pass, achievements, trophies), and only the bigger manager slots on the right.','The price offered for a player is now set with a slider.','Market: the top tabs no longer cover the balance. In the squad the rating is centered in its square.']},
+{v:'1.k',ru:['Все выпадающие списки браузера заменены на игровое окно выбора: тур в результатах и календаре, страна и позиция игрока.','Вкладка «Задания» оформлена заново: карточка награды с монетой, три шайбы прогресса, карточки заданий с иконками и таймер до новых заданий.','Новая вкладка «Менеджеры» в разделе лиги: все менеджеры лиги и когда каждый был в сети. Тех, кто в игре прямо сейчас, видно по зелёной точке.'],en:['All browser drop-down lists are replaced by the game\'s own picker window: the round in results and calendar, a player\'s country and position.','The Tasks tab is redesigned: a reward card with the coin, three progress pucks, task cards with icons and a timer to the new tasks.','New tab "Managers" in the league section: every manager of the league and when each was last online. Those in the game right now have a green dot.']},
 {v:'1.j',ru:['Исправлено: во вкладке «Тактика» → «Большинство» схемы больше не сжимаются в полоски. Они показываются по три в ряд, лишние прокручиваются.'],en:['Fixed: in the Tactics tab, Power play schemes no longer collapse into thin strips. They show three in a row and the rest scrolls.']},
 {v:'1.i',ru:['Исправлено: страницы персонала и тренеров снова показывают всё содержимое, а не только огромный портрет. Деньги клуба с плюсом в шапке не перекрываются иконкой сумки.','Список трансферов на рынке: теперь в нём видны и игроки, которых менеджеры получили из паков, у скаута и на внешнем рынке. Раньше эти трансферы видел только сам менеджер.'],
  en:['Fixed: the staff and coach pages show their whole content again, not just a huge portrait. The club money with the plus in the header is no longer covered by the bag icon.','Market transfers list: it now also shows players that managers got from packs, from the scout and from the outside market. Before, only the manager himself could see these.']},
@@ -1350,6 +1356,37 @@ function paintNews(){const x=NW[lang],box=$('news');if(box.hidden)return;
  box.innerHTML=`<header><button class="back" data-nwback aria-label="${x.back}">←</button><h2>${x.t}</h2></header><div class="nwList" tabindex="0">${NEWS.map(n=>`<article><h3>${x.ver(n.v)}</h3><ul>${n[lang].map(t=>`<li>${t}</li>`).join('')}</ul></article>`).join('')}</div>`;}
 function openNews(){show('news');paintNews();$('news').querySelector('.back').focus({preventScroll:true});}
 $('news').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-nwback]'))show('menu');});
+
+/* the first start after an update: a big card says the game is updated and leads to the news */
+const UPD={en:{t:'Game updated',v:v=>`Version ${v}`,s:'Tap to see what is new',go:'To the news',x:'Later'},ru:{t:'Игра обновлена',v:v=>`Версия ${v}`,s:'Нажмите, чтобы узнать, что обновилось',go:'К новостям',x:'Позже'}};
+const UPD_ART=`<svg viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="ugl" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#3fd6ea" stop-opacity=".55"/><stop offset="1" stop-color="#3fd6ea" stop-opacity="0"/></radialGradient><linearGradient id="ujr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f9be6"/><stop offset="1" stop-color="#15509a"/></linearGradient></defs>
+<circle cx="150" cy="140" r="140" fill="url(#ugl)"/>
+<g stroke="#bff3fb" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M18 120h52M4 150h66M24 180h46"/></g>
+<ellipse cx="160" cy="268" rx="104" ry="11" fill="#06142b" opacity=".55"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <path d="M128 186L104 226L66 262" stroke="#0b2147" stroke-width="26"/><path d="M104 226L66 262" stroke="#ffd23f" stroke-width="8" opacity=".0"/>
+ <path d="M64 270H100" stroke="#e8f6ff" stroke-width="7"/>
+ <path d="M168 190L196 228L190 262" stroke="#0b2147" stroke-width="26"/><path d="M178 270H214" stroke="#e8f6ff" stroke-width="7"/>
+ <path d="M236 150L262 262" stroke="#c98a4b" stroke-width="7"/><path d="M262 262H292" stroke="#c98a4b" stroke-width="9"/>
+</g>
+<ellipse cx="288" cy="271" rx="12" ry="5" fill="#0b1830" stroke="#e8f6ff" stroke-width="1.5"/>
+<path d="M124 190Q168 206 206 186L212 206Q168 228 130 210Z" fill="#0b2147" stroke="#bff3fb" stroke-width="2.5" stroke-linejoin="round"/><path d="M114 108Q152 90 192 100Q206 146 206 188Q166 204 126 194Q124 150 114 108Z" fill="url(#ujr)" stroke="#bff3fb" stroke-width="3" stroke-linejoin="round"/>
+<path d="M118 150L198 144" stroke="#fff" stroke-width="9" opacity=".9"/>
+<text x="160" y="136" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="#ffd23f" stroke="#7a4d00" stroke-width="1" transform="rotate(-4 160 136)">27</text>
+<g stroke-linecap="round" fill="none"><path d="M196 112L238 148" stroke="#1f7fd0" stroke-width="18"/><path d="M122 114L170 176" stroke="#1f7fd0" stroke-width="18"/></g>
+<circle cx="240" cy="150" r="10" fill="#0b2147" stroke="#bff3fb" stroke-width="2"/><circle cx="170" cy="176" r="10" fill="#0b2147" stroke="#bff3fb" stroke-width="2"/>
+<path d="M150 92v14" stroke="#f0c39b" stroke-width="16" stroke-linecap="round"/>
+<circle cx="152" cy="68" r="30" fill="#ffd23f" stroke="#7a4d00" stroke-width="2.5"/>
+<path d="M130 70c6-10 34-12 44 0v12c-12 12-32 12-44 0Z" fill="#f2c9a0"/>
+<path d="M126 66c12-12 40-12 50 2l2 14c-16 10-40 10-52 0Z" fill="#0b2147" opacity=".55"/>
+<path d="M126 58c14-18 42-14 52 4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+<g fill="#ffd23f"><path d="M34 60l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><path d="M262 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><path d="M40 210l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" opacity=".7"/></g></svg>`;
+function updHide(){const e=document.getElementById('updCard');if(e)e.remove();try{localStorage.setItem('hom-seen-ver',NEWS[0].v);}catch(x){}}
+function updShow(){if(document.getElementById('updCard'))return;const x=UPD[lang],el=document.createElement('div');el.id='updCard';el.className='own';
+ el.innerHTML=`<div class="updBox" role="dialog" aria-label="${x.t}"><div class="updArt">${UPD_ART}</div><div class="updTx"><small>${x.v(NEWS[0].v)}</small><h2>${x.t}</h2><p>${x.s}</p><button type="button" class="go" data-upd="go">${x.go}</button><button type="button" class="updLater" data-upd="x">${x.x}</button></div></div>`;
+ (document.getElementById('game')||document.body).appendChild(el);}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#updCard [data-upd]');if(!b)return;e.stopPropagation();updHide();if(b.dataset.upd==='go')openNews();},true);
+setTimeout(()=>{try{if(navigator.webdriver&&!localStorage.getItem('hom-upd-test'))return;const s=localStorage.getItem('hom-seen-ver');if(s===NEWS[0].v)return;if(s===null&&!(typeof clubs!=='undefined'&&clubs.some(Boolean))){updHide();return;}updShow();}catch(e){}},2500);
 /* twenty colour pairs, every main colour clearly its own; the first eight kept their numbers */
 const COLS=[['#d62630','#ffffff'],['#1457a8','#ffd23f'],['#17a050','#ffffff'],['#f57c0a','#16181f'],['#6a2fb0','#ffffff'],['#16181f','#e2b33c'],['#0d9a96','#ffffff'],['#751230','#d9e4ee'],
 ['#eef2f6','#16181f'],['#12285a','#7fe0f2'],['#59c2f5','#12285a'],['#a4d916','#16181f'],['#ffd91f','#16181f'],['#ff5fa8','#16181f'],['#6b4423','#f4d9a0'],['#727d8c','#ffffff'],
@@ -1403,9 +1440,9 @@ ru:{cr:'Создание клуба',tabs:{emb:'Эмблемы',abc:'Буквы'
 let clubs=[null,null,null,null,null],slot=0,draftC={name:'',shape:0,sym:0,col:1},sure=false;
 try{const v=JSON.parse(localStorage.getItem('hom-clubs'));if(Array.isArray(v))clubs=clubs.map((_,i)=>{const c=newLook(v[i]);return c&&typeof c.name==='string'&&COLS[c.col]&&(SHAPES[c.shape]||c.shape===NONE)&&Number.isInteger(c.sym)&&c.sym>=0&&c.sym<110?c:null;});}catch(e){}
 const saveClubs=()=>{try{localStorage.setItem('hom-clubs',JSON.stringify(clubs));gSeal();}catch(e){}};
-const SLOTS=[[710,67],[920,67],[1130,67],[812,298],[1025,298]];
+const SLOTS=[[684,124],[903,124],[1122,124],[794,371],[1013,371]];
 function paintSlots(){$('menu').querySelectorAll('.slotClub').forEach(e=>e.remove());clubs.forEach((c,i)=>{if(!c)return;const d=document.createElement('div');d.className='slotClub';const [x,y]=SLOTS[i];
- d.style.cssText=`left:${(x+7)/13.76}%;top:${(y+7)/7.68}%;width:${176/13.76}%;height:${197/7.68}%`;d.innerHTML=emblem(c);const s=document.createElement('span');s.textContent=c.name;d.append(s);const n=document.createElement('i');n.textContent=i+1;d.append(n);$('menu').append(d);});}
+ d.style.cssText=`left:${(x+8)/13.76}%;top:${(y+8)/7.68}%;width:${197/13.76}%;height:${221/7.68}%`;d.innerHTML=emblem(c);const s=document.createElement('span');s.textContent=c.name;d.append(s);const n=document.createElement('i');n.textContent=i+1;d.append(n);$('menu').append(d);});}
 /* the picker grid: one tab at a time, rebuilt only when something visible changes */
 const range=(a,n)=>[...Array(n).keys()].map(i=>a+i);
 const EMBLEMS=[0,1,2,3,4,5,32,34,36,37,39,41,45,52,57,63,67,78,82,90];
@@ -1936,6 +1973,11 @@ $('caCard').addEventListener('input',e=>{const el=e.target;if(!el.classList?.con
  box.querySelector('.pcSlide b').textContent=shortPrice(v);
  const sm=box.querySelector('.pcPick small');if(sm)sm.textContent=`${m.ofValue(card.price)}. ${rival?m.offerHint:m.sellHint(Math.round(saleChance(v,price)*100),shortPrice(max))}`;
  const go=box.querySelector('.go2');if(go)go.textContent=(rival?m.send:m.put)+shortPrice(v);el.setAttribute('aria-label',m.ofValue(card.price));});
+
+/* the four small tiles of the menu carry their names as text, in the language of the game */
+const MENU_TL={ru:{'Daily Rewards':'Ежедневные награды','Battle Pass':'Боевой пропуск',Achievements:'Достижения',Trophies:'Трофеи'},en:{'Daily Rewards':'Daily rewards','Battle Pass':'Battle pass',Achievements:'Achievements',Trophies:'Trophies'}};
+function paintMenuLabels(){for(const n of Object.keys(MENU_TL.en)){const b=document.querySelector(`#menu [data-n="${n}"]`);if(!b)continue;let t=b.querySelector('.mnTl');if(!t){t=document.createElement('span');t.className='mnTl';b.prepend(t);}t.textContent=MENU_TL[lang][n];}}
+paintMenuLabels();
 const COIN='data:image/svg+xml;charset=utf-8,'+encodeURIComponent($('coins').querySelector('svg').outerHTML.replaceAll('pcG','pcI'));
 const coin=(c='')=>`<img class="${c}" alt="" src="${COIN}">`;
 /* all prices, contents and odds below are placeholders until payments exist */
@@ -4710,7 +4752,7 @@ function netSlots(){const out={},rest=[];if(!NET_ON)return out;
  for(const l of rest){const i=[0,1,2,3,4].find(i=>!clubs[i]&&!out[i]);if(i!==undefined)out[i]=l;}return out;}
 const paintLocalSlots=paintSlots;
 paintSlots=function(){paintLocalSlots();for(const [i,l] of Object.entries(netSlots())){const c=netClub(l.club),d=document.createElement('div'),[x,y]=SLOTS[i];d.className='slotClub slotNet';
-  d.style.cssText=`left:${(x+7)/13.76}%;top:${(y+7)/7.68}%;width:${176/13.76}%;height:${197/7.68}%`;
+  d.style.cssText=`left:${(x+8)/13.76}%;top:${(y+8)/7.68}%;width:${197/13.76}%;height:${221/7.68}%`;
   d.innerHTML=`${emblem(c)}<span>${safe(c.name)}</span><small>${l.status==='started'?NL[lang].slot:`${+(l.members?.length||0)}/${+l.size||0}`}</small><i>${+i+1}</i>`;$('menu').append(d);}};
 const openLocalSlot=openSlot;
 openSlot=function(i){netPending=null;const l=netSlots()[i];if(l){slot=i;netOpen(l.id);return;}openLocalSlot(i);netRefresh();};
