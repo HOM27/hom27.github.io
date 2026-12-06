@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>(function(){var shown=0;function show(m){if(shown)return;shown=1;try{var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;background:#050d1c;color:#fff;font:15px/1.45 system-ui,sans-serif;padding:20px;overflow:auto';d.innerHTML='<b style="font-size:18px">Не удалось запустить игру / The game failed to start</b><p style="opacity:.8">Сделайте скриншот этого экрана и отправьте разработчику. Ваш прогресс не потерян.</p><pre style="white-space:pre-wrap;font-size:12px;opacity:.85;background:#0b1f3d;padding:10px;border-radius:8px"></pre><p><a href="#" id="hrl" style="color:#9fe8f5;font-weight:700;font-size:17px">Перезагрузить / Reload</a></p>';d.querySelector('pre').textContent=String(m).slice(0,900)+'\n'+(navigator.userAgent||'')+'\nv '+(window.HOM_BUILD||'');document.body.appendChild(d);d.querySelector('#hrl').onclick=function(e){e.preventDefault();location.replace(location.pathname+'?r='+Date.now());};}catch(e){}}window.addEventListener('error',function(e){var started=document.getElementById('menu');if(!started||started.hidden===undefined)return;if(document.getElementById('menu')&&!document.getElementById('menu').hidden)return;show((e.message||'error')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno);});setTimeout(function(){var m=document.getElementById('menu'),l=document.getElementById('load');if(!(m&&!m.hidden)&&!(l&&!l.hidden)&&!document.querySelector('[id]:not(script):not(#turn):not(style)[class]:not([hidden])'))show('start timeout');},9000);})();</script><script>window.HOM_SITE=true;window.HOM_BUILD="202612070017"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050d1c"><title>ХОМ — хоккейный менеджер</title><style>body{margin:0}[hidden]{display:none!important}#turn{display:none}@media (orientation:portrait) and (max-width:700px){#turn{display:block;position:fixed;left:0;right:0;bottom:18%;padding:0 16px;text-align:center;color:#9fe8f5;font:700 17px/1.4 system-ui,sans-serif}}</style><script>(function(){var shown=0;function show(m){if(shown)return;shown=1;try{var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;background:#050d1c;color:#fff;font:15px/1.45 system-ui,sans-serif;padding:20px;overflow:auto';d.innerHTML='<b style="font-size:18px">Не удалось запустить игру / The game failed to start</b><p style="opacity:.8">Сделайте скриншот этого экрана и отправьте разработчику. Ваш прогресс не потерян.</p><pre style="white-space:pre-wrap;font-size:12px;opacity:.85;background:#0b1f3d;padding:10px;border-radius:8px"></pre><p><a href="#" id="hrl" style="color:#9fe8f5;font-weight:700;font-size:17px">Перезагрузить / Reload</a></p>';d.querySelector('pre').textContent=String(m).slice(0,900)+'\n'+(navigator.userAgent||'')+'\nv '+(window.HOM_BUILD||'');document.body.appendChild(d);d.querySelector('#hrl').onclick=function(e){e.preventDefault();location.replace(location.pathname+'?r='+Date.now());};}catch(e){}}window.addEventListener('error',function(e){var started=document.getElementById('menu');if(!started||started.hidden===undefined)return;if(document.getElementById('menu')&&!document.getElementById('menu').hidden)return;show((e.message||'error')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno);});setTimeout(function(){var m=document.getElementById('menu'),l=document.getElementById('load');if(!(m&&!m.hidden)&&!(l&&!l.hidden)&&!document.querySelector('[id]:not(script):not(#turn):not(style)[class]:not([hidden])'))show('start timeout');},9000);})();</script><script>window.HOM_SITE=true;window.HOM_BUILD="202612070033"</script></head><body><div id="turn">↻ Поверните телефон горизонтально<br>Rotate your phone</div>
 <style>
 /* one fixed 16:9 game screen, dark in every theme */
 :root{--bg:#050d1c;--ice:#9fe8f5;--ink:#fff;color-scheme:dark}
@@ -1283,6 +1283,210 @@ button.mgsRow{width:100%;text-align:left;font:inherit;color:inherit;cursor:point
 .dayFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6cqw 2cqw;padding:.6cqw 2cqw 1.8cqw;font-size:2cqw;font-weight:800}.dayFoot time{color:#ffd23f;font-variant-numeric:tabular-nums}.dayFoot button{width:18cqw}#awards .dayFoot button{height:5cqw;font-size:2.2cqw}.dayFoot small{flex-basis:100%;text-align:center;font-size:1.3cqw;font-weight:400;color:#bcd7ec}
 #menu .awDot{position:absolute;right:4%;top:4%;width:1.6cqw;height:1.6cqw;border-radius:50%;background:#ff3b3b;border:.22cqw solid #fff;box-shadow:0 0 .8cqw #ff3b3b;pointer-events:none}
 .mkShut{margin:.8cqw 0;padding:.9cqw 1.4cqw;border:.2cqw solid #ffb347;border-radius:1cqw;background:#3a2606e6;color:#ffdca0;font-size:1.6cqw;font-weight:800;text-align:center}
+/* v1.t: the battle pass, the daily rewards, the achievements and the trophies, drawn again.
+   One look for all four: glass cards with a light edge, metal frames (bronze, silver, gold), glow on what can be taken. */
+:root{--gold1:#fff1a8;--gold2:#ffd23f;--gold3:#e08a00;--gold4:#7a4a00;--ice:#9fe9ff;--card1:#1b4577;--card2:#08183a}
+@keyframes plShine{0%{transform:translateX(-120%) skewX(-18deg)}55%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes plPulse{50%{box-shadow:0 0 2.6cqw var(--pc,#ffd23f),0 0 0 .25cqw var(--pc,#ffd23f) inset}}
+@keyframes plFloat{50%{transform:translateY(-.5cqw)}}
+@keyframes plSpin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ================= the screens' ground ================= */
+#awards,#trophies{background:radial-gradient(120% 90% at 50% -10%,#2f78b8 0,#143a6b 38%,#071531 78%)}
+#awards::before,#trophies::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+ repeating-linear-gradient(115deg,#ffffff05 0 .5cqw,#0000 .5cqw 3cqw),radial-gradient(circle at 12% 88%,#35d0e61f,#0000 38%),radial-gradient(circle at 92% 14%,#ffd23f1f,#0000 34%)}
+#awards>*,#trophies>*{position:relative}
+#awards h2,#trophies h2{font-size:3.3cqw;letter-spacing:.04em;background:linear-gradient(#fff,#bfe4ff 70%,#8cc8f2);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .25cqw .3cqw #0007)}
+#awards .back,#trophies .back{background:linear-gradient(#17407a,#0a1f45);border-color:#7fe3f7;box-shadow:0 .3cqw .8cqw #0006,0 0 0 .15cqw #ffffff22 inset}
+
+/* ================= BATTLE PASS ================= */
+.psHead{position:relative;overflow:hidden;gap:2cqw;padding:1cqw 1.8cqw;border:0;border-radius:1.8cqw;
+ background:radial-gradient(90% 160% at 8% 0,#6b3fd0aa,#0000 55%),radial-gradient(70% 120% at 100% 100%,#16b6d655,#0000 60%),linear-gradient(105deg,#1c1560,#102a66 55%,#0c3d66);
+ box-shadow:0 .6cqw 1.6cqw #0008,0 0 0 .2cqw #8fd0f2aa inset,0 0 0 .5cqw #0b1a3a inset}
+.psHead::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#0000 30%,#ffffff18 45%,#0000 60%);width:40%;animation:plShine 6s ease-in-out infinite}
+.psLv{position:relative;width:8.6cqw;height:8.6cqw;border:0;box-shadow:0 0 2.4cqw #ffb84d88,0 .5cqw 1cqw #0008;
+ background:conic-gradient(from -90deg,#ffe27a var(--p,0%),#06122e 0);color:#fff}
+.psLv::before{content:"";position:absolute;inset:-.25cqw;border-radius:50%;border:.25cqw solid #fff4c4;opacity:.8}
+.psLv>span{position:absolute;inset:.9cqw;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 25%,#ffe9a0,#ffa63a 62%,#d9780a);color:#2a1200;box-shadow:0 0 0 .22cqw #fff7d4 inset,0 .3cqw .6cqw #0006 inset}
+.psLv small{font-size:.85cqw;letter-spacing:0}.psLv b{font-size:3.8cqw;text-shadow:0 .2cqw 0 #fff7;line-height:.95}
+.psMid h3{font-size:2.9cqw;background:linear-gradient(#fff,#ffe9a8 60%,#ffc65a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .2cqw .2cqw #0008)}
+.psMid h3 small{background:#0b2347;border:.15cqw solid #4fc7e6;border-radius:2cqw;padding:.3cqw 1.1cqw;color:#9fe9ff;-webkit-text-fill-color:#9fe9ff;filter:none;font-size:1.25cqw}
+.psBar{height:2.6cqw;margin-top:.7cqw;border:0;background:#030b1c;box-shadow:0 0 0 .2cqw #6fa8d4 inset,0 .3cqw .6cqw #0008 inset}
+.psBar i{background:linear-gradient(#8bffd0,#1cc7ec 55%,#0b8fb0);box-shadow:0 0 1.2cqw #35d0e6aa}
+.psBar i::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff55,#0000 55%)}
+.psBar::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0 calc(10% - .15cqw),#030b1ccc calc(10% - .15cqw) 10%)}
+.psBar span{z-index:2;font-size:1.55cqw}
+.psMid p{color:#b4cde4;font-size:1.25cqw}
+.psBtns{gap:.8cqw;width:25cqw}
+.psBtns button{height:3.9cqw;border-radius:1.2cqw;border:0;font-size:1.45cqw;letter-spacing:0;box-shadow:0 .35cqw 0 #064b5e,0 .7cqw 1.2cqw #0007,0 0 0 .18cqw #d9fbff inset;background:linear-gradient(#5be4f7,#15a3c4 55%,#0f7a96);text-shadow:0 .15cqw .2cqw #0006}
+.psBtns .psBuy{box-shadow:0 .35cqw 0 #8a4c00,0 .7cqw 1.2cqw #0007,0 0 0 .18cqw #fff6c4 inset;background:linear-gradient(#ffe36a,#ffb81f 55%,#e08a00);text-shadow:0 .1cqw 0 #fff6}
+.psBtns .psBuy.sure{box-shadow:0 .35cqw 0 #7a1d05,0 .7cqw 1.2cqw #0007,0 0 0 .18cqw #ffd0b8 inset;background:linear-gradient(#ff9a63,#e2501a 55%,#b53200)}
+.psBtns .psBuy.has{box-shadow:0 .35cqw 0 #0c4a22,0 .7cqw 1.2cqw #0007,0 0 0 .18cqw #c4ffd6 inset;background:linear-gradient(#58d37c,#1c9448 55%,#13703a)}
+.psBtns button:active:not(:disabled){transform:translateY(.25cqw)}
+.psBtns button:disabled:not(.has){filter:grayscale(.6)}
+
+.psTracks{gap:1cqw}
+.psRows{width:6cqw;padding-top:3.4cqw;gap:.8cqw}
+.psRows span{border:0;border-radius:1.2cqw;font-size:1.3cqw;letter-spacing:.12em;color:#d6ecff;background:linear-gradient(#27578f,#0f2a52);box-shadow:0 0 0 .18cqw #7fb4de inset,0 .4cqw .8cqw #0006}
+.psRows span.pm{color:#3a2000;background:linear-gradient(#fff0a0,#ffc02e 50%,#e08a00);box-shadow:0 0 0 .18cqw #fff7d4 inset,0 .4cqw .8cqw #0006,0 0 1.6cqw #ffc34d66}
+.psScroll{gap:.9cqw;padding:0 1cqw .4cqw .2cqw}
+.psCol{width:10.6cqw;gap:.8cqw}
+.psCol>i{position:relative;height:2.6cqw;line-height:2.6cqw;margin:0 auto;width:4.4cqw;border-radius:2cqw;z-index:1;color:#b9d8f2;background:#0b1f42;box-shadow:0 0 0 .18cqw #4f86b6 inset;font-size:1.35cqw}
+.psCol>i::before,.psCol>i::after{content:"";position:absolute;top:50%;height:.4cqw;margin-top:-.2cqw;width:calc(5.1cqw);background:#16365f;z-index:-1}
+.psCol>i::before{right:100%}.psCol>i::after{left:100%}
+.psCol.reach>i{color:#2a1500;background:linear-gradient(#fff0a0,#ffc02e);box-shadow:0 0 0 .18cqw #fff7d4 inset}
+.psCol.reach>i::before,.psCol.reach>i::after{background:linear-gradient(90deg,#ffd23f,#ff9d3c)}
+.psCol.reach:not(.now)+.psCol:not(.reach)>i::before{background:linear-gradient(90deg,#ff9d3c,#16365f)}
+.psCol:first-child>i::before{display:none}
+.psCol.now>i{width:5.6cqw;color:#2a1500;background:linear-gradient(#fff6b8,#ffc02e);box-shadow:0 0 0 .2cqw #fff,0 0 1.6cqw #ffd23f;animation:plFloat 2.4s ease-in-out infinite}
+.psCol.now>i::after{background:#16365f}
+.psCol.tenth>i{font-size:1.5cqw}
+
+.psCell{--pc:#6fe0ff;border:0;border-radius:1.4cqw;gap:.4cqw;padding:.6cqw .4cqw .5cqw;overflow:hidden;
+ background:linear-gradient(170deg,#2a62a0 0,#133a6c 38%,#0a1f44 100%);box-shadow:0 0 0 .2cqw #6fa9d6 inset,0 .5cqw 1cqw #0007}
+.psCell::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(#ffffff2a,#0000 38%)}
+.psCell .psArt{position:relative;width:6.2cqw;height:6.2cqw;filter:drop-shadow(0 .4cqw .5cqw #0009)}
+.psCell .psArt::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,#ffffff44,#0000 66%);z-index:-1}
+.psCell em{font-size:1.1cqw;color:#e1f0ff;text-shadow:0 .1cqw .2cqw #000a}
+.psCell.pm{--pc:#ffd23f;background:linear-gradient(170deg,#6a45c4 0,#3b2486 38%,#1a1048 100%);box-shadow:0 0 0 .22cqw #e4b94a inset,0 .5cqw 1cqw #0007}
+.psCell.pm .psArt::before{background:radial-gradient(circle,#ffe27a66,#0000 66%)}
+.psCell.ms{box-shadow:0 0 0 .25cqw #ffd23f inset,0 0 1.6cqw #ffc34d55,0 .5cqw 1cqw #0007}
+.psCell.ms::after{content:"★";position:absolute;left:.5cqw;top:.3cqw;font-size:1.6cqw;line-height:1;color:#ffd23f;text-shadow:0 0 .6cqw #ffb800,0 .1cqw .2cqw #000}
+.psCell.far{opacity:.7}
+.psCell.can{border:0;box-shadow:0 0 0 .3cqw var(--pc) inset,0 0 1.8cqw var(--pc);animation:plPulse 1.5s ease-in-out infinite}
+.psCell.can .psArt{animation:plFloat 2s ease-in-out infinite}
+.psCell.can::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(100deg,#0000,#ffffff44,#0000);animation:plShine 3.2s ease-in-out infinite;pointer-events:none}
+.psTag{position:absolute;left:50%;bottom:.45cqw;transform:translateX(-50%);padding:.15cqw 1.1cqw;border-radius:1cqw;background:linear-gradient(#fff0a0,#ffc02e);color:#2a1500;font-size:1.15cqw;font-weight:900;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 .2cqw .4cqw #0008;z-index:2}
+.psCell.can em{opacity:0}
+.psCell.got{opacity:1}.psCell.got .psArt,.psCell.got em{opacity:.45;filter:grayscale(.5)}
+#shBody .psTick{right:auto;left:50%;top:50%;width:3.8cqw;height:3.8cqw;margin:-1.9cqw 0 0 -1.9cqw;padding:.6cqw;box-sizing:border-box;border-radius:50%;background:linear-gradient(#58d37c,#14793c);box-shadow:0 0 0 .2cqw #d6ffe2,0 .3cqw .6cqw #0009;z-index:2}
+.psCell.lk::after{content:"";position:absolute;inset:0;background:#0a062066;pointer-events:none;border-radius:inherit}
+.psCell.lk.ms::after{content:"";background:#0a062066}
+#shBody .psLock{z-index:3;right:.5cqw;top:.5cqw;width:2.6cqw;height:2.6cqw;background:#1b1240;box-shadow:0 0 0 .15cqw #e4b94a}
+.psCell.lk .psArt,.psCell.lk em{opacity:.85}
+
+/* ================= DAILY REWARDS ================= */
+.dyTabs{gap:0;margin:.4cqw 2cqw 1.2cqw;padding:.45cqw;border-radius:2cqw;background:#050f26;box-shadow:0 0 0 .18cqw #3d6c9a inset,0 .4cqw .8cqw #0006}
+.dyTabs button{height:4.6cqw;border:0;border-radius:1.7cqw;background:transparent;color:#9cc3e6;font-size:1.9cqw;letter-spacing:.06em}
+.dyTabs button[aria-selected=true]{color:#fff;background:linear-gradient(#4be0f5,#139ab9 60%,#0d7893);box-shadow:0 .25cqw .6cqw #0008,0 0 0 .15cqw #d9fbff inset;text-shadow:0 .15cqw .2cqw #0007}
+.dyTabs button em{font-style:normal;margin-left:.6cqw;padding:.1cqw .9cqw;border-radius:2cqw;background:#ff3b3b;color:#fff}
+.dayProg{position:relative;flex:none;height:1.1cqw;margin:0 2.4cqw .9cqw;border-radius:1cqw;background:#050f26;box-shadow:0 0 0 .15cqw #3d6c9a inset;display:flex;align-items:center;justify-content:space-between}
+.dayProg i{position:absolute;left:0;top:0;bottom:0;border-radius:1cqw;background:linear-gradient(90deg,#ffd23f,#ff9d3c);box-shadow:0 0 1.2cqw #ffb84dbb}
+.dayProg u{position:relative;width:1.9cqw;height:1.9cqw;border-radius:50%;background:#0b1f42;box-shadow:0 0 0 .22cqw #3d6c9a;text-decoration:none}
+.dayProg u.on{background:#ffd23f;box-shadow:0 0 0 .22cqw #fff2b8,0 0 .8cqw #ffb84d}
+.dayProg u.now{background:#fff;box-shadow:0 0 0 .3cqw #ffd23f,0 0 1.4cqw #ffd23f;animation:plFloat 2s ease-in-out infinite}
+#awards .dayGrid{gap:1.1cqw;padding:.2cqw 2cqw .8cqw}
+.dayGrid li{--pc:#6fe0ff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.3cqw;padding:0 .5cqw .7cqw;border:0;border-radius:1.5cqw;
+ background:linear-gradient(170deg,#2a62a0 0,#133a6c 36%,#0a1f44 100%);box-shadow:0 0 0 .2cqw #6fa9d6 inset,0 .5cqw 1cqw #0007}
+.dayGrid li::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(#ffffff26,#0000 36%)}
+.dayGrid li.item{--pc:#c9a0ff;background:linear-gradient(170deg,#6a45c4 0,#3b2486 36%,#1a1048 100%);box-shadow:0 0 0 .2cqw #b995ff inset,0 .5cqw 1cqw #0007}
+.dayGrid li>small{margin:0 -.5cqw;padding:.55cqw 0 .45cqw;font-size:1.25cqw;letter-spacing:.12em;color:#d8efff;background:linear-gradient(#0a1c40cc,#0a1c4099);border-radius:1.5cqw 1.5cqw 0 0;box-shadow:0 -.1cqw 0 #ffffff22 inset}
+.dayGrid li.item>small{color:#eadcff;background:linear-gradient(#1a0f48cc,#1a0f4899)}
+.dayArt{position:relative;min-height:0;overflow:hidden}
+.dayArt::before{content:"";position:absolute;inset:6% 12%;border-radius:50%;background:radial-gradient(circle,#ffffff4d,#0000 68%)}
+.dayArt img,.dayArt svg{position:relative;width:5.2cqw;height:5.2cqw;flex:none;filter:drop-shadow(0 .4cqw .5cqw #000a)}
+.dayGrid b{min-height:2.35em;justify-content:center;font-size:1.25cqw;color:#eaf5ff;text-shadow:0 .1cqw .2cqw #000a}
+.dayGrid li.ready{box-shadow:0 0 0 .35cqw var(--gold2) inset,0 0 2.4cqw #ffd23fcc;transform:scale(1.04);z-index:1;animation:plPulse 1.5s ease-in-out infinite;--pc:#ffd23f}
+.dayGrid li.ready>small{color:#2a1500;background:linear-gradient(#fff0a0,#ffc02e)}
+.dayGrid li.ready::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(100deg,#0000,#ffffff55,#0000);animation:plShine 2.8s ease-in-out infinite;pointer-events:none}
+.dayGrid li.ready .dayArt img,.dayGrid li.ready .dayArt svg{animation:plFloat 2s ease-in-out infinite}
+.dayGrid li.got>small,.dayGrid li.got>.dayArt,.dayGrid li.got>b{opacity:.5;filter:grayscale(.4)}
+.dayGrid li>i{top:56%;display:grid;place-items:center;width:4.6cqw;height:4.6cqw;font-size:3cqw;border-radius:50%;color:#fff;background:linear-gradient(#58d37c,#14793c);box-shadow:0 0 0 .22cqw #d6ffe2,0 .3cqw .8cqw #000a;text-shadow:none;line-height:1}
+.dayFoot{gap:.6cqw 2.4cqw;padding:.2cqw 2cqw 1.4cqw;color:#fff}
+.dayFoot time{padding:.3cqw 1.4cqw;border-radius:2cqw;background:#050f26;box-shadow:0 0 0 .18cqw #3d6c9a inset;color:#ffd23f}
+.dayFoot button,#awards .dayFoot button{border:0;border-radius:1.6cqw;font-size:2.3cqw;letter-spacing:.05em;color:#2a1500;background:linear-gradient(#ffe97a,#ffb81f 55%,#e08a00);box-shadow:0 .4cqw 0 #8a4c00,0 .8cqw 1.4cqw #0008,0 0 0 .2cqw #fff6c4 inset,0 0 2cqw #ffc34d88;animation:plPulse 1.8s ease-in-out infinite}
+.dayFoot button:active{transform:translateY(.3cqw)}
+
+/* ================= ACHIEVEMENTS ================= */
+.awOf{display:flex;flex-direction:column;align-items:stretch;gap:.4cqw;width:24cqw;margin-left:auto;margin-right:var(--wal,20cqw)}
+.awOf b{font-size:1.5cqw;color:#ffe27a;text-align:right;letter-spacing:.04em}
+.awOf i{display:block;height:1.3cqw;border-radius:1cqw;background:#050f26;box-shadow:0 0 0 .15cqw #3d6c9a inset;overflow:hidden}
+.awOf u{display:block;height:100%;border-radius:1cqw;background:linear-gradient(#fff0a0,#ffc02e 60%,#e08a00);box-shadow:0 0 1cqw #ffc34d}
+.achList{gap:1.1cqw 1.2cqw;padding:.6cqw 2cqw 3cqw}
+.achList li{--m1:#cf8a52;--m2:#7a431c;position:relative;gap:1.2cqw;padding:1cqw 1.3cqw 1cqw 1cqw;border:0;border-radius:1.6cqw;overflow:hidden;
+ background:linear-gradient(105deg,color-mix(in srgb,var(--c) 38%,#143a6c) 0,#102f5b 38%,#0a1f44 100%);box-shadow:0 0 0 .2cqw #4f86b6 inset,0 .5cqw 1cqw #0006}
+.achList li.t2{--m1:#e3edf7;--m2:#7d8da0}.achList li.t3{--m1:#fff0a0;--m2:#c07a05}
+.achList li::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#ffffff1c,#0000 45%)}
+.achList li.ready{box-shadow:0 0 0 .3cqw #ffd23f inset,0 0 2cqw #ffd23f88,0 .5cqw 1cqw #0006;background:linear-gradient(105deg,color-mix(in srgb,var(--c) 45%,#3a3010) 0,#2e2a10 45%,#1d1a08 100%);animation:plPulse 1.8s ease-in-out infinite;--pc:#ffd23f}
+.achList li.ready::after{content:"";position:absolute;inset:0;width:35%;background:linear-gradient(100deg,#0000,#ffffff40,#0000);animation:plShine 3.4s ease-in-out infinite;pointer-events:none}
+.achList li.got{opacity:1;background:linear-gradient(105deg,#17583d 0,#0f3b2d 45%,#0a2620 100%);box-shadow:0 0 0 .2cqw #4fc782 inset,0 .5cqw 1cqw #0006}
+.achList li>div>b{font-size:1.8cqw;letter-spacing:.02em;text-shadow:0 .1cqw .2cqw #000a}.achList li>div>small{color:#c3dcf0}
+.awBadge{position:relative;width:6cqw;height:6cqw;border:0;background:conic-gradient(from 210deg,var(--m1),var(--m2),var(--m1) 40%,var(--m2) 70%,var(--m1));box-shadow:0 .4cqw .8cqw #000a,0 0 0 .12cqw #0006;filter:grayscale(.65) brightness(.85)}
+.awBadge::before{content:"";position:absolute;inset:.55cqw;border-radius:50%;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 .25cqw .5cqw #0008 inset,0 0 0 .15cqw #0005}
+.awBadge::after{content:"";position:absolute;left:18%;top:10%;width:46%;height:30%;border-radius:50%;background:linear-gradient(#ffffffaa,#fff0);transform:rotate(-20deg)}
+.awBadge.t1{--m1:#e6a572;--m2:#7a431c}.awBadge.t2{--m1:#f4f8fc;--m2:#7d8da0}.awBadge.t3{--m1:#fff3b0;--m2:#c07a05}
+.awBadge b{position:relative;z-index:1;font-size:2.4cqw;text-shadow:0 .2cqw .3cqw #0009;color:#fff}.awBadge b.small{font-size:1.8cqw}
+.achList li.ready .awBadge,.achList li.got .awBadge{filter:none}
+.achList li.ready .awBadge{animation:plFloat 2.2s ease-in-out infinite}
+.awBar{height:1.5cqw;margin-top:.3cqw;background:#030b1c;box-shadow:0 0 0 .15cqw #3d6c9a inset}
+.awBar i{background:linear-gradient(#8bffd0,#1cc7ec 55%,#0b8fb0)}.awBar i::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff55,#0000 55%)}
+.achList li.ready .awBar i,.achList li.got .awBar i{background:linear-gradient(#fff0a0,#ffc02e 55%,#e08a00)}
+.achList li.got .awBar i{background:linear-gradient(#8bffa8,#2fc15d 55%,#15833a)}
+.awBar em{text-shadow:0 .1cqw .2cqw #000}
+.awPay{padding:.5cqw 1.1cqw;border-radius:2cqw;background:#050f26a8;box-shadow:0 0 0 .15cqw #8a6a14 inset;font-size:1.7cqw}
+.achList li.got .awPay{opacity:.55}
+#awards .achList button{width:10cqw;height:4.4cqw;border:0;border-radius:1.3cqw;font-size:1.6cqw;background:linear-gradient(#ffe97a,#ffb81f 55%,#e08a00);box-shadow:0 .3cqw 0 #8a4c00,0 .6cqw 1cqw #0008,0 0 0 .18cqw #fff6c4 inset}
+#awards .achList button:active:not(:disabled){transform:translateY(.25cqw)}
+#awards .achList button:disabled{background:#0e2549;color:#7aa0c4;box-shadow:0 0 0 .15cqw #3d6c9a inset}
+.awOk{display:grid;place-items:center;height:4.4cqw;border-radius:1.3cqw;background:#0b3a28;box-shadow:0 0 0 .18cqw #4fc782 inset;color:#9dffbb}
+
+/* ================= TROPHIES ================= */
+#trophies header nav{padding:.45cqw;border-radius:2cqw;background:#050f26;box-shadow:0 0 0 .18cqw #3d6c9a inset,0 .4cqw .8cqw #0006;gap:0}
+#trophies header nav button{height:4cqw;border:0;border-radius:1.6cqw;background:transparent;color:#9cc3e6;font-size:1.8cqw;letter-spacing:.06em}
+#trophies header nav button[aria-pressed=true]{color:#fff;background:linear-gradient(#4be0f5,#139ab9 60%,#0d7893);box-shadow:0 .25cqw .6cqw #0008,0 0 0 .15cqw #d9fbff inset;text-shadow:0 .15cqw .2cqw #0007}
+.trSum{flex:none;display:flex;justify-content:center;gap:2cqw;padding:0 2cqw .4cqw}
+.trSum span{display:flex;align-items:center;gap:.8cqw;padding:.3cqw 1.8cqw .3cqw 1cqw;border-radius:2cqw;background:#050f26b0;box-shadow:0 0 0 .18cqw #3d6c9a inset}
+.trSum span.p1{box-shadow:0 0 0 .18cqw #ffd23f inset,0 0 1.2cqw #ffd23f44}.trSum span.p2{box-shadow:0 0 0 .18cqw #cfd9e4 inset}.trSum span.p3{box-shadow:0 0 0 .18cqw #d98a4e inset}
+.trSum i{display:block;width:3.2cqw;height:3.4cqw}.trSum i .cup{width:100%;height:100%;filter:drop-shadow(0 .2cqw .3cqw #000a)}
+.trSum b{font-size:2.6cqw;font-weight:900;line-height:1}.trSum .p1 b{color:#ffe27a}.trSum .p2 b{color:#eef4fa}.trSum .p3 b{color:#ffc79c}
+#trophies .shelf{gap:1.6cqw 1.4cqw;padding:.8cqw 2.4cqw 3cqw}
+.shelf .trophy{--m:#ffd23f;--g:#ffd23f33;position:relative;width:21.4cqw;padding:1cqw .8cqw 1cqw;gap:.5cqw;border-radius:1.8cqw;
+ background:radial-gradient(70% 55% at 50% 30%,var(--g),#0000 70%),linear-gradient(170deg,#1d4a7e,#0b2147 60%,#071531);box-shadow:0 0 0 .22cqw var(--m) inset,0 .8cqw 1.4cqw #0008}
+.shelf .trophy.p2{--m:#cfd9e4;--g:#cfd9e433}.shelf .trophy.p3{--m:#d98a4e;--g:#d98a4e33}
+.shelf .trophy::before{content:"";position:absolute;left:12%;right:12%;top:0;height:46%;background:conic-gradient(from 180deg at 50% 0,#0000 70deg,#ffffff1f 90deg,#ffffff0d 110deg,#0000 125deg 235deg,#ffffff0d 250deg,#ffffff1f 270deg,#0000 290deg);pointer-events:none}
+.shelf .trophy .cupBox{position:relative;height:15cqw;align-items:flex-end}
+.shelf .trophy .cupBox::after{content:"";position:absolute;left:14%;right:14%;bottom:-.9cqw;height:1.8cqw;border-radius:50%;background:radial-gradient(#0009,#0000 70%);z-index:0}
+.shelf .trophy .cup{position:relative;z-index:1;filter:drop-shadow(0 .6cqw .8cqw #000a) drop-shadow(0 0 1.6cqw var(--g))}
+.shelf .trophy.p1 .cup{width:12cqw}.shelf .trophy.p2 .cup{width:10.4cqw}.shelf .trophy.p3 .cup{width:9cqw}
+.shelf .trophy figcaption{width:100%;justify-content:center;border:0;border-radius:.9cqw;background:linear-gradient(#5a4208,#2b1f03);box-shadow:0 0 0 .18cqw #ffd23f inset,0 .3cqw .6cqw #0008;font-size:1.7cqw}
+.shelf .trophy.p2 figcaption{background:linear-gradient(#4a5868,#222b36);box-shadow:0 0 0 .18cqw #cfd9e4 inset,0 .3cqw .6cqw #0008}
+.shelf .trophy.p3 figcaption{background:linear-gradient(#6b3a18,#32180a);box-shadow:0 0 0 .18cqw #d98a4e inset,0 .3cqw .6cqw #0008}
+.shelf .trophy small{font-size:1.5cqw}.shelf .trophy time{font-size:1.2cqw;letter-spacing:.04em;color:#a9c2dc}
+
+#trophies .resList{gap:1.2cqw;padding:.6cqw 2.4cqw 3cqw}
+.resList li{--m:#6fa9d6;--m1:#8fc4e8;--m2:#32597f;position:relative;grid-template-columns:8.6cqw 15cqw minmax(0,1fr) auto;gap:1.6cqw;padding:1cqw 1.8cqw 1cqw 1.2cqw;border:0;border-radius:1.8cqw;overflow:hidden;
+ background:linear-gradient(105deg,#1d4a7e 0,#102f5b 40%,#0a1f44 100%);box-shadow:0 0 0 .22cqw var(--m) inset,0 .6cqw 1.2cqw #0007}
+.resList li::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#ffffff1c,#0000 45%)}
+.resList li.p1{--m:#ffd23f;--m1:#fff3b0;--m2:#c07a05;background:linear-gradient(105deg,#5a4208 0,#2e2410 40%,#14120a 100%),#000;box-shadow:0 0 0 .25cqw #ffd23f inset,0 0 2cqw #ffd23f44,0 .6cqw 1.2cqw #0007}
+.resList li.p2{--m:#cfd9e4;--m1:#f4f8fc;--m2:#7d8da0;background:linear-gradient(105deg,#46566a 0,#222d3b 45%,#10151d 100%)}
+.resList li.p3{--m:#d98a4e;--m1:#f0b88a;--m2:#7a431c;background:linear-gradient(105deg,#6b3a18 0,#35200f 45%,#170d06 100%)}
+.resMed{position:relative;display:grid;place-items:center;width:7.4cqw;height:7.4cqw;border-radius:50%;background:conic-gradient(from 210deg,var(--m1),var(--m2),var(--m1) 40%,var(--m2) 70%,var(--m1));box-shadow:0 .5cqw 1cqw #000a}
+.resMed::before{content:"";position:absolute;inset:.7cqw;border-radius:50%;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--m1) 55%,#1a2c4c),color-mix(in srgb,var(--m2) 60%,#0a1530));box-shadow:0 .3cqw .6cqw #000a inset}
+.resMed::after{content:"";position:absolute;left:16%;top:8%;width:46%;height:28%;border-radius:50%;background:linear-gradient(#ffffff88,#fff0);transform:rotate(-20deg)}
+.resMed b{position:relative;z-index:1;font-size:3.6cqw;font-weight:900;color:#fff;text-shadow:0 .25cqw .4cqw #000}
+.resList li.p4 .resMed{--m1:#8fc4e8;--m2:#32597f}
+.resPlace{font-size:2.4cqw;color:#fff}.p1 .resPlace{color:#ffe27a}.p2 .resPlace{color:#eef4fa}.p3 .resPlace{color:#ffc79c}
+.resWho time{font-size:1.2cqw;color:#a9c2dc;letter-spacing:.04em}
+.resRec{display:grid;grid-template-columns:repeat(6,auto);gap:.5cqw;margin:0}
+.resRec div{display:flex;flex-direction:column;align-items:center;min-width:4.6cqw;padding:.4cqw .7cqw;border-radius:1cqw;background:#050f26a8;box-shadow:0 0 0 .15cqw #ffffff22 inset}
+.resRec dt{font-size:1.05cqw;letter-spacing:.1em;color:#9cc3e6;font-weight:800}.resRec dd{margin:0;font-size:1.8cqw;font-weight:900;color:#fff}
+.resRec div:last-child dd{color:#ffe27a}
+#trophies .empty{gap:1.2cqw}
+#trophies .empty .cup{filter:grayscale(1) drop-shadow(0 .6cqw .8cqw #000a);opacity:.4}
+
+.achList{grid-auto-rows:min-content}
+.achList li{overflow:clip;min-height:8.4cqw}
+
+.dayArt{display:flex;align-items:center;justify-content:center}.dayArt>*{margin:0 auto}
+.dayGrid b{text-align:center;width:100%}
+
+.psMid{overflow:hidden}.psMid h3{font-size:2.6cqw}.psMid h3 small{font-size:1.1cqw;padding:.25cqw .8cqw;flex:none}
+
+.dayGrid li{grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:stretch;align-items:stretch}
+
+.dayGrid li>i{top:26%;left:auto;right:12%;width:3.4cqw;height:3.4cqw;font-size:2.2cqw;transform:none}
+.dayGrid li.got .dayArt img,.dayGrid li.got .dayArt svg{opacity:.8}
 #cloudBox{position:absolute;inset:0;z-index:9;background:#020814ee;display:flex;align-items:flex-start;justify-content:center;font-family:'Roboto Condensed','Arial Narrow',system-ui,sans-serif;color:#fff;line-height:1.3}
 #cloudBox .clBox{margin-top:1.6cqw;width:78cqw;max-height:calc(100% - 3.2cqw);box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:1.3cqw;padding:2cqw 2.6cqw;background:linear-gradient(#1d3a60,#0d1f3a);border:.2cqw solid var(--ice);border-radius:1.6cqw;box-shadow:0 0 3cqw #57d8f066}
 #cloudBox header{display:flex;align-items:center;gap:1.4cqw}#cloudBox h3{margin:0;flex:1;font-size:max(16px,3cqw);text-transform:uppercase}
@@ -2662,9 +2866,9 @@ setInterval(()=>{if($('club').hidden||!clubs[slot]||view!=='staff')return;
 /* the cups and the results of the manager. They belong to him, not to one club, so they stay after the league is gone:
    hom-trophies [{key,place,en,ru,lg:{emb,col},club,crest,at}] (cups of earlier versions have no place and no lg: all of them were won)
    hom-results [{key,lg:{id,en,ru,emb,col},club,crest,place,reg,teams,gp,w,otl,l,gf,ga,pts,at}] */
-const TRO={en:{t:'Trophies',back:'Back',cups:'Cups',res:'Results',none:'No cups yet',how:'Finish a league in the top three and the cup will appear here',noRes:'No results yet',howRes:'Every finished season stays here',league:'League',
+const TRO={en:{t:'Trophies',back:'Back',cups:'Cups',res:'Results',none:'No cups yet',how:'Finish a league in the top three and the cup will appear here',noRes:'No results yet',howRes:'Every finished season stays here',league:'League',cols:[['gp','GP'],['w','W'],['otl','OTL'],['l','L'],['gf','GF–GA'],['pts','PTS']],
   place:n=>`${n}${n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'} place`,of:n=>`of ${n} teams`,reg:n=>`Regular season: ${n}`,rec:q=>`Games ${q.gp} · wins ${q.w} · overtime losses ${q.otl} · losses ${q.l} · goals ${q.gf}–${q.ga} · points ${q.pts}`},
- ru:{t:'Трофеи',back:'Назад',cups:'Кубки',res:'Результаты',none:'Кубков пока нет',how:'Займите в лиге место в первой тройке, и кубок появится здесь',noRes:'Результатов пока нет',howRes:'Здесь остаётся каждый законченный сезон',league:'Лига',
+ ru:{t:'Трофеи',back:'Назад',cups:'Кубки',res:'Результаты',none:'Кубков пока нет',how:'Займите в лиге место в первой тройке, и кубок появится здесь',noRes:'Результатов пока нет',howRes:'Здесь остаётся каждый законченный сезон',league:'Лига',cols:[['gp','И'],['w','В'],['otl','ПО'],['l','П'],['gf','Ш'],['pts','О']],
   place:n=>`${n}-е место`,of:n=>`из ${n} команд`,reg:n=>`Регулярный сезон: ${n}-е место`,rec:q=>`Игры ${q.gp} · победы ${q.w} · поражения в ОТ ${q.otl} · поражения ${q.l} · шайбы ${q.gf}–${q.ga} · очки ${q.pts}`}};
 /* ---- league emblems: fifty signs (from game-icons.net, none of them used by the club crests) in fifty colours */
 const LG_ICONS=[1,3,6,8,10,11,12,14,15,16,17,18,19,22,23,24,26,27,28,29,30,32,33,34,36,37,38,40,41,42,43,44,45,47,48,49,51,52,53,54,55,56,57,59,60,62,63,64,66,67];
@@ -2737,8 +2941,9 @@ function paintTrophies(){const x=TRO[lang],box=$('trophies');if(box.hidden)retur
  /* cups won before the results were kept show there too */
  all=[...results(),...cups().filter(q=>!results().some(r=>r.key===q.key)).map(q=>({...q,place:q.place||1,lg:q.lg||{...oldLook(q),en:q.en,ru:q.ru}}))].sort((a,b)=>b.at-a.at);
  const empty=(t,h)=>`<div class="empty">${cupSvg(1,'e')}<b>${t}</b><p>${h}</p></div>`;
- const body=trTab==='cups'?(won.length?`<div class="shelf" tabindex="0">${won.map((q,i)=>cupHtml(q,q[lang],i)).join('')}</div>`:empty(x.none,x.how))
-  :all.length?`<ol class="resList" tabindex="0">${all.map(q=>`<li class="p${q.place}"><b class="resPlace">${x.place(q.place)}${q.teams?`<small>${x.of(q.teams)}</small>`:''}</b><div class="resWho"><p>${lgIcon(q.lg)}<span>${safe(q.lg[lang])}</span></p><p>${teamLine(q)}</p></div></li>`).join('')}</ol>`:empty(x.noRes,x.howRes);
+ const cnt=p=>won.filter(q=>(q.place||1)===p).length,strip=`<div class="trSum" aria-hidden="true">${[1,2,3].map(p=>`<span class="p${p}"><i>${cupSvg(p,'s'+p)}</i><b>${cnt(p)}</b></span>`).join('')}</div>`;
+ const body=trTab==='cups'?(won.length?`${strip}<div class="shelf" tabindex="0">${won.map((q,i)=>cupHtml(q,q[lang],i)).join('')}</div>`:empty(x.none,x.how))
+  :all.length?`<ol class="resList" tabindex="0">${all.map(q=>`<li class="p${q.place>3?4:q.place}"><span class="resMed"><b>${q.place}</b></span><b class="resPlace">${x.place(q.place)}${q.teams?`<small>${x.of(q.teams)}</small>`:''}</b><div class="resWho"><p>${lgIcon(q.lg)}<span>${safe(q.lg[lang])}</span></p><p>${teamLine(q)}</p>${q.at?`<time>${longDay(q.at)}</time>`:''}</div>${q.gp?`<dl class="resRec">${x.cols.map(([k,t],j)=>`<div><dt>${t}</dt><dd>${k==='gf'?q.gf+'–'+q.ga:q[k]??'–'}</dd></div>`).join('')}</dl>`:''}</li>`).join('')}</ol>`:empty(x.noRes,x.howRes);
  box.innerHTML=`<header><button class="back" data-trback aria-label="${x.back}">←</button><h2>${x.t}</h2><nav>${[['cups',x.cups,won.length],['res',x.res,all.length]].map(([k,t,n])=>`<button data-trtab="${k}" aria-pressed="${trTab===k}">${t}${n?` <small>${n}</small>`:''}</button>`).join('')}</nav></header>${body}`;}
 function openTrophies(){awardAll();trTab='cups';show('trophies');paintTrophies();$('trophies').querySelector('.back').focus({preventScroll:true});}
 $('trophies').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-trback]')){show('menu');return;}const t=e.target.closest('[data-trtab]');if(t){trTab=t.dataset.trtab;paintTrophies();$('trophies').querySelector(`[data-trtab="${trTab}"]`).focus({preventScroll:true});}});
@@ -2751,7 +2956,7 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'1.s',ru:['Исправлено: новости снова нажимаются, при нажатии открывается подробная страница.','Статистика: новая вкладка «Рекорды» с разделами «Команды» и «Игроки». Команды: крупнейшая победа, самый результативный матч, самый жёсткий камбэк, серии побед и поражений, матч с наибольшим числом штрафных минут, лучшее большинство и меньшинство, самый быстрый гол, рекорд бросков за матч, самый дорогой трансфер. Игроки: больше всего голов, передач и очков, самый быстрый гол, дубль и хет-трик, серия матчей с очками, серия вратаря без пропущенных голов.'],en:['Fixed: news items can be tapped again and open a detail page.','Statistics: new Records tab with Teams and Players sections. Teams: biggest win, highest-scoring match, toughest comeback, win and loss streaks, most penalty minutes in a match, best power play and penalty kill, fastest goal, shots record per match, most expensive transfer. Players: most goals, assists and points, fastest goal, brace and hat-trick, points streak, goalie streak without a goal against.']},{v:'1.r',ru:['Исправлена трансляция матча: когда заканчивался штраф, на экране появлялся пустой квадрат с буквами в столбик, а строки ленты событий наезжали друг на друга. Теперь строка «Штраф окончен» показывается как обычное событие.','Главное меню снова прежнее: профиль, друзья и клан слева, ежедневные награды, боевой пропуск, достижения и трофеи под ними, справа слоты менеджера и большая кнопка «Новости».'],en:['Fixed the match broadcast: when a penalty ended, an empty square with letters in a column appeared on the screen and the lines of the feed overlapped. The line "Penalty over" is now shown like any other event.','The main menu is the old one again: profile, friends and clan on the left, daily rewards, battle pass, achievements and trophies under them, the manager slots and the big News button on the right.']},
+const NEWS=[{v:'1.t',ru:['Боевой пропуск, ежедневные награды, достижения, трофеи и результаты оформлены заново: рамки из бронзы, серебра и золота, свечение у наград, которые можно забрать, медали у достижений, витрина для кубков. В результатах теперь видны игры, победы, поражения, шайбы и очки каждого сезона.','Исправлено: если переименовать игрока, новое имя теперь показывается в рекордах, в новостях и на страницах новостей, а не только старое.'],en:['The battle pass, daily rewards, achievements, trophies and results have a new look: bronze, silver and gold frames, a glow on rewards you can take, medals for achievements, a showcase for cups. Results now show games, wins, losses, goals and points of every season.','Fixed: when a player is renamed, the new name is now shown in the records and in the news and news pages, not just the old one.']},{v:'1.s',ru:['Исправлено: новости снова нажимаются, при нажатии открывается подробная страница.','Статистика: новая вкладка «Рекорды» с разделами «Команды» и «Игроки». Команды: крупнейшая победа, самый результативный матч, самый жёсткий камбэк, серии побед и поражений, матч с наибольшим числом штрафных минут, лучшее большинство и меньшинство, самый быстрый гол, рекорд бросков за матч, самый дорогой трансфер. Игроки: больше всего голов, передач и очков, самый быстрый гол, дубль и хет-трик, серия матчей с очками, серия вратаря без пропущенных голов.'],en:['Fixed: news items can be tapped again and open a detail page.','Statistics: new Records tab with Teams and Players sections. Teams: biggest win, highest-scoring match, toughest comeback, win and loss streaks, most penalty minutes in a match, best power play and penalty kill, fastest goal, shots record per match, most expensive transfer. Players: most goals, assists and points, fastest goal, brace and hat-trick, points streak, goalie streak without a goal against.']},{v:'1.r',ru:['Исправлена трансляция матча: когда заканчивался штраф, на экране появлялся пустой квадрат с буквами в столбик, а строки ленты событий наезжали друг на друга. Теперь строка «Штраф окончен» показывается как обычное событие.','Главное меню снова прежнее: профиль, друзья и клан слева, ежедневные награды, боевой пропуск, достижения и трофеи под ними, справа слоты менеджера и большая кнопка «Новости».'],en:['Fixed the match broadcast: when a penalty ended, an empty square with letters in a column appeared on the screen and the lines of the feed overlapped. The line "Penalty over" is now shown like any other event.','The main menu is the old one again: profile, friends and clan on the left, daily rewards, battle pass, achievements and trophies under them, the manager slots and the big News button on the right.']},
 {v:'1.q',ru:['Статистика команд: новые категории «Штрафы» (какие команды удаляются больше всех) и «1-й период», «2-й период», «3-й период» (победа в периоде 2 очка, ничья 1, поражение 0). Прошедшие матчи уже учтены.','Статистика вратарей: колонка «СМ», сухие матчи. Матч без пропущенных шайб засчитывается и при 0:0 с буллитами, обоим вратарям. Топ по-прежнему считается по проценту отражённых бросков.','Новости: по нажатию на новость открывается подробная страница: счёт по периодам, голы, штрафы, таблица или последние матчи команды.','Исправлена продажа игроков из пака: можно продать всех трёх, пока идёт показ. Если продажа закрыта, игра пишет об этом, а не про 18 полевых и 2 вратарей.'],en:['Team statistics: new categories Penalties (which teams are sent off most) and 1st, 2nd and 3rd period (a win in a period is 2 points, a draw 1, a loss 0). Matches already played are counted.','Goalie statistics: an SO column, shutouts. A game with no goals against counts, a 0:0 draw settled by a shootout too, for both goalies. The top is still ordered by save percentage.','News: a tap on a story opens a detailed page: score by periods, goals, penalties, the table or the latest matches of the team.','Fixed selling players from a pack: all three can be sold while the show is on. If selling is closed, the game says so instead of talking about 18 skaters and 2 goalies.']},
 {v:'1.p',ru:['Состав на игру: три тройки овертайма (любые позиции, все зелёные) и пять буллитеров. Если они не заполнены, играют звенья, как раньше. У всех клубов они заполнены лучшими игроками автоматически, кнопка «Авто» делает так же. Список вкладок сверху листается.','Вратарь теперь влияет на матч как один из 22 игроков, а не как раньше. Это касается матчей, сыгранных после обновления.','Открытие пака: пока на экране идёт показ игроков, под каждым есть кнопка «Продать сразу» с ценой, деньги идут на счёт клуба, для которого открыт пак. После закрытия показа продать так уже нельзя.','Календарь: плей-ин и плей-офф видны заранее («ПИ 1», «ПО 1»). Когда вы выходите в них и определяется пара, там появляется соперник.','Рынок: в списке трансферов теперь видны сделки других менеджеров. Рейтинг игрока в статистике лиги всегда сегодняшний.','Исправлено: нельзя поставить одного игрока в два слота персонала. Закончившаяся лига больше не возвращает вас и не начинается заново. Ползунки в магазине паков убраны.'],en:['Lineup: three overtime trios (any positions, all green) and five shootout shooters. Every club got them filled with the best players automatically; "Auto" does the same. The strip of tabs scrolls.','The goalie now counts in a match like one of 22 players, not as before. This applies to matches played after the update.','Opening a pack: while the players are on the screen, each has a "Sell now" button with the price; the money goes to the club that opened the pack. Once the show is closed, this is no longer possible.','Calendar: the play-in and playoff days are shown ahead ("PI 1", "PO 1"). When you get there and the pair is set, the opponent appears.','Market: the transfer list now shows the deals of other managers. A player\'s rating in the league statistics is always today\'s.','Fixed: one player cannot stand in two staff slots. A finished league no longer brings you back and does not start again. The sliders in the pack shop are gone.']},
 {v:'1.o',ru:['Красная точка на кнопках «Тренировки» и «Персонал» в левом меню, когда что-то готово и ждёт, чтобы его забрали.','Рынок и состав: выбранная сортировка запоминается, у состава и рынка она своя, и после перезапуска игры сохраняется.','Магазин, паки: под каждым паком ползунок «Количество» от 1 до 10, цена считается сразу. Купленные паки лежат в сумке.','Массажист и психолог: когда за тур уже взяты три игрока, готовые ячейки показывают «Ждёт следующего тура», а не «Готово». Взятые игроки остаются на карточках с подписью «Усилен до матча».'],en:['A red dot on the Training and Staff buttons of the left menu when something is ready to collect.','Market and squad: the chosen sorting is remembered. The squad and the market each keep their own, and it stays after the game restarts.','Shop, packs: every pack has an "Amount" slider from 1 to 10 and the price updates at once. Bought packs go to the bag.','Masseur and psychologist: when three players are already taken this round, ready cells say "Waits for the next round" instead of "Ready". Players already taken stay on their cards labelled "Boosted until the match".']},
@@ -4231,7 +4436,9 @@ const loc=()=>lang==='ru'?'ru-RU':'en-GB',dayText=(d,o={day:'numeric',month:'lon
  /* a date of the game's time zone: read it with the UTC getters */
  gameDate=d=>new Date(+d+GAME_TZ),noon=(y,m,d)=>new Date(Date.UTC(y,m,d,12)),dayKey=d=>{const g=gameDate(d);return g.getUTCFullYear()*10000+g.getUTCMonth()*100+g.getUTCDate();};
 const teamName=(S,id)=>S.teams[id].name[lang],teamMgr=(S,id)=>{const m=S.teams[id]?.mgr;return m?`<em class="mgr">${safe(m)}</em>`:'';},teamIcon=(S,id)=>`<span class="emb">${emblem(S.teams[id].crest)}</span>`;
-const shortName=p=>{const [f,...l]=p.name.en.trim().split(' ');return l.length?f[0]+'. '+l.join(' '):f;};
+/* a player the manager renamed: matches played before the change still carry the old name, the lists show the new one */
+const edNow=p=>{try{const e=clubs[slot]?.edits?.[p.num+':'+p.name.en];return e?e.name:p.name.en;}catch(x){return p.name.en;}};
+const shortName=p=>{const [f,...l]=edNow(p).trim().split(' ');return l.length?f[0]+'. '+l.join(' '):f;};
 const formDots=(f,n=5)=>{const x=HU[lang];return `<span class="fm">${f.slice(-n).map(r=>`<i class="${r}" role="img" aria-label="${x.formT[r]}" title="${x.formT[r]}">${x.form[r]}</i>`).join('')}</span>`;};
 /* what a day of the season is called: a round, or a match of a knockout stage */
 function dayLabel(S,r){const x=HU[lang],d=S.sched[r];if(!d||d.kind==='reg')return x.round(r+1);if(d.kind==='off')return x.pause;return (d.kind==='pi'?x.pi:x.stage(d.series))+' · '+x.no(d.no);}
@@ -4640,7 +4847,8 @@ function recHtml(S,c){const x=REC[lang],R=recordsOf(S,c),H=HU[lang];
   none=(k,title)=>`<div class="rc off" style="--c:${REC_COL[k]}"><i class="rcIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${REC_ICON[k]}</svg></i><div class="rcB"><small>${title}</small><strong>–</strong><span class="rcS">${x.empty}</span></div></div>`,
   duel=(R0)=>{const [a,b]=S.sched[R0.r].games[R0.g];return `${ico(a)}<b>${nm(a)}</b><i class="vs">${R0.sc[0]}:${R0.sc[1]}</i>${ico(b)}<b>${nm(b)}</b>`;},
   gameTap=R0=>tap('match',R0.r+':'+R0.g),
-  pName=q=>`<b>${safe(shortName(q.p))}</b>`,
+  cur=(team,p)=>{try{const num=p.num,now=team===null||team===undefined?null:team===0?(S.teams[0].roster.find(q=>q.num===num)||S.bought.find(q=>q.num===num)):S.teams[team].all.find(q=>q.num===num);return now?{...p,name:now.name}:p;}catch(e){return p;}},
+  pName=q=>`<b>${safe(shortName(cur(q.team,q.p)))}</b>`,
   put=(R0,k,title,big,unit,sub,foot,tapA)=>R0?card(k,title,big,unit,sub,foot,tapA):none(k,title);
  let list;
  if(hubRecT==='pl'){
@@ -4665,10 +4873,10 @@ function recHtml(S,c){const x=REC[lang],R=recordsOf(S,c),H=HU[lang];
    put(R.pim,'pim',x.pim,R.pim?.v,x.min,R.pim&&duel(R.pim),R.pim&&`${R.pim.pims[0]} + ${R.pim.pims[1]} · ${when(R.pim.r)}`,R.pim&&gameTap(R.pim)),
    put(R.pp,'pp',x.pp,R.pp&&R.pp.v.toFixed(1)+'%','',R.pp&&`${ico(R.pp.id)}<b>${nm(R.pp.id)}</b>`,R.pp&&x.of(R.pp.g,R.pp.o),R.pp&&tap('team',R.pp.id)),
    put(R.pk,'pk',x.pk,R.pk&&R.pk.v.toFixed(1)+'%','',R.pk&&`${ico(R.pk.id)}<b>${nm(R.pk.id)}</b>`,R.pk&&x.allowed(R.pk.g,R.pk.o),R.pk&&tap('team',R.pk.id)),
-   put(R.fast,'fast',x.fast,R.fast&&recClock(R.fast.v),'',R.fast&&(()=>{const [a,b]=S.sched[R.fast.r].games[R.fast.g],id=[a,b][R.fast.s];return `${ico(id)}<b>${nm(id)}</b><small>${safe(shortName(R.fast.e.p))}</small>`;})(),R.fast&&`${when(R.fast.r)} · ${R.fast.sc[0]}:${R.fast.sc[1]}`,R.fast&&gameTap(R.fast)),
+   put(R.fast,'fast',x.fast,R.fast&&recClock(R.fast.v),'',R.fast&&(()=>{const [a,b]=S.sched[R.fast.r].games[R.fast.g],id=[a,b][R.fast.s];return `${ico(id)}<b>${nm(id)}</b><small>${safe(shortName(cur(id,R.fast.e.p)))}</small>`;})(),R.fast&&`${when(R.fast.r)} · ${R.fast.sc[0]}:${R.fast.sc[1]}`,R.fast&&gameTap(R.fast)),
    (()=>{const q=R.shots;if(!q)return none('shots',x.shots);const [a,b]=S.sched[q.r].games[q.g],id=[a,b][q.s],foe=[a,b][q.foe];
     return card('shots',x.shots,q.v,x.shotsW,`${ico(id)}<b>${nm(id)}</b><small>${x.vs} ${nm(foe)}</small>`,`${q.sc[0]}:${q.sc[1]} · ${when(q.r)}`,gameTap(q));})(),
-   (()=>{const q=R.trans;if(!q)return none('trans',x.trans);const t=q.t,P0=t.p;
+   (()=>{const q=R.trans;if(!q)return none('trans',x.trans);const t=q.t,P0=(()=>{const e=c.edits?.[t.p.num+':'+(t.p.name?.en||'')];return e?{...t.p,name:{en:e.name,ru:e.name}}:t.p;})();
     return card('trans',x.trans,shortPrice(t.price),'',`<b>${safe(shortName(P0))}</b><small>${P0.rating||''}</small>`,`${logSide(c,t.from)} → ${logSide(c,t.to)}`,'');})()];
  }
  return `<div class="chips recT"><button data-rec="team" aria-pressed="${hubRecT==='team'}">${x.team}</button><button data-rec="pl" aria-pressed="${hubRecT==='pl'}">${x.pl}</button></div><div class="recs">${list.join('')}</div>`;}
@@ -5918,14 +6126,14 @@ function passCell(L,prem){const x=PS[lang],r=passReward(L,prem),taken=passTaken(
  else if(r.t==='emb'){const i=PASS_EMB.findIndex(q=>q[1]===r.id);art=`<span class="psEmb">${passEmbArt(r.id,PASS_COLS[i])}</span>`;label=x.emb(x.names.emb[i]);}
  else{const i=PASS_COL.findIndex(q=>q[1]===r.id);art=`<span class="psClr">${passColArt(r.id)}</span>`;label=x.col(x.names.col[i]);}
  const big=r.t==='emb'||r.t==='col';
- return `<button class="psCell${prem?' pm':''}${big?' big':''}${taken?' got':can?' can':L>passLevel()?' far':''}${locked?' lk':''}" data-ps="${L}:${prem?1:0}" aria-label="${safe(label)}"><span class="psArt">${art}</span><em>${safe(label)}</em>${taken?TICK:locked?LOCK:''}</button>`;}
+ return `<button class="psCell${prem?' pm':''}${big?' big':''}${big||L%10===0?' ms':''}${taken?' got':can?' can':L>passLevel()?' far':''}${locked?' lk':''}" data-ps="${L}:${prem?1:0}" aria-label="${safe(label)}"><span class="psArt">${art}</span><em>${safe(label)}</em>${can?`<b class="psTag">${x.empty}</b>`:''}${taken?TICK:locked?LOCK:''}</button>`;}
 /* ---- the screen: the Battle pass tab of the shop ---- */
 let psX=null;
 function passPaint(){if(Date.now()-passAt>4000)passSync();const x=PS[lang],L=passLevel(),body=$('shBody'),old=body.querySelector('.psScroll');if(old)psX=old.scrollLeft;
  const ready=passReady();
- body.innerHTML=`<div class="psHead"><div class="psLv"><small>${x.level}</small><b>${L}</b></div><div class="psMid"><h3>${x.name}<small>${x.season}</small></h3><div class="psBar"><i style="width:${L}%"></i><span>${L>=PASS_MAX?x.max:`${pass.wins} / ${PASS_MAX} ${x.wins}`}</span></div><p>${x.how}</p></div>
+ body.innerHTML=`<div class="psHead"><div class="psLv" style="--p:${L}%"><span><small>${x.level}</small><b>${L}</b></span></div><div class="psMid"><h3>${x.name}<small>${x.season}</small></h3><div class="psBar"><i style="width:${L}%"></i><span>${L>=PASS_MAX?x.max:`${pass.wins} / ${PASS_MAX} ${x.wins}`}</span></div><p>${x.how}</p></div>
  <div class="psBtns"><button class="psAll" data-ps="all"${ready?'':' disabled'}>${x.claim}${ready?` · ${ready}`:''}</button><button class="psBuy${pass.prem?' has':''}${psAsk?' sure':''}" data-ps="buy"${pass.prem?' disabled':''}>${pass.prem?x.own:psAsk?x.sure:`${x.buy} · ${coin()}${PASS_PRICE}`}</button></div></div>
- <div class="psTracks"><div class="psRows"><span>${x.free}</span><span class="pm">${x.prem}</span></div><div class="psScroll">${Array.from({length:PASS_MAX},(_,i)=>i+1).map(n=>`<div class="psCol${n===L?' now':''}"><i>${n}</i>${passCell(n,false)}${passCell(n,true)}</div>`).join('')}</div></div>`;
+ <div class="psTracks"><div class="psRows"><span>${x.free}</span><span class="pm">${x.prem}</span></div><div class="psScroll">${Array.from({length:PASS_MAX},(_,i)=>i+1).map(n=>`<div class="psCol${n===L?' now':''}${n<=L?' reach':''}${n%10===0?' tenth':''}"><i>${n}</i>${passCell(n,false)}${passCell(n,true)}</div>`).join('')}</div></div>`;
  const sc=body.querySelector('.psScroll');sc.scrollLeft=psX===null?Math.max(0,(Math.max(L,1)-2)*sc.scrollWidth/PASS_MAX):psX;paintShopDot();}
 let psAsk=false;
 /* no red dot: it would tell who won the evening match before the manager has looked */
@@ -6058,18 +6266,19 @@ function paintDots(){for(const [n,on] of [['Achievements',achWaiting()>0],['Dail
 function menuAwards(){if(seasonCache&&clubs[slot])achClub(slot);paintDots();}
 /* ---- the screen ---- */
 let awTab='ach';
-const badge=(col,sign)=>`<span class="awBadge" style="--c:${col}" aria-hidden="true"><b${sign.length>2?' class="small"':''}>${sign}</b></span>`;
+const badge=(col,sign,tier)=>`<span class="awBadge t${tier}" style="--c:${col}" aria-hidden="true"><b${sign.length>2?' class="small"':''}>${sign}</b></span>`;
+const awTier=pay=>pay>=6?3:pay>=3?2:1;
 function achHtml(){const x=AW[lang],ru=lang==='ru',rank=a=>achData.got[a[0]]?2:achData.done[a[0]]?0:1;
  return `<ol class="achList" tabindex="0">${[...ACH].sort((a,b)=>rank(a)-rank(b)).map(a=>{const [id,col,sign,k,goal,pay]=a,done=achData.done[id],got=achData.got[id],v=done?goal:Math.min(goal,achValue(k));
-  return `<li data-ach="${id}" class="${got?'got':done?'ready':''}">${badge(col,sign)}<div><b>${a[ru?7:6]}</b><small>${a[ru?9:8]}</small><span class="awBar"><i style="width:${v/goal*100}%"></i><em>${v} / ${goal}</em></span></div>
+  return `<li data-ach="${id}" class="${got?'got':done?'ready':''} t${awTier(pay)}" style="--c:${col}">${badge(col,sign,awTier(pay))}<div><b>${a[ru?7:6]}</b><small>${a[ru?9:8]}</small><span class="awBar"><i style="width:${v/goal*100}%"></i><em>${v} / ${goal}</em></span></div>
    <span class="awPay">+${pay} ${coin()}</span>${got?`<span class="awOk">✓ ${x.taken}</span>`:`<button data-take="${id}"${done?'':' disabled'}>${x.take}</button>`}</li>`;}).join('')}</ol>`;}
 function dailyHtml(){const x=AW[lang],tabs=`<div class="dyTabs" role="tablist"><button role="tab" data-dytab="rew" aria-selected="${dyTab==='rew'}">${x.tabRew}</button><button role="tab" data-dytab="task" aria-selected="${dyTab==='task'}">${x.tabTask}${taskLeft()?` <em>${taskLeft()}</em>`:''}</button></div>`;return tabs+(dyTab==='task'?tasksHtml():rewardsHtml());}
 function rewardsHtml(){const x=AW[lang],ready=dailyReady(),at=ready||!daily.n?daily.n%DAILY.length:(daily.n-1)%DAILY.length;
- return `<ol class="dayGrid">${DAILY.map((g,i)=>{const got=i<at||i===at&&!ready,cur=i===at&&ready,item=typeof g!=='number';
+ return `<div class="dayProg" aria-hidden="true"><i style="width:${(at+(ready?0:1))/DAILY.length*100}%"></i>${DAILY.map((g,i)=>`<u class="${i<at||i===at&&!ready?'on':i===at?'now':''}"></u>`).join('')}</div><ol class="dayGrid">${DAILY.map((g,i)=>{const got=i<at||i===at&&!ready,cur=i===at&&ready,item=typeof g!=='number';
   return `<li class="${got?'got':cur?'ready':''}${item?' item':''}"${cur?' aria-current="date"':''}><small>${x.day(i+1)}</small><span class="dayArt">${item?itemArt(g):coin()}</span><b>${item?BG[lang].names[g]:x.coins(g)}</b>${got?'<i aria-label="'+x.taken+'">✓</i>':''}</li>`;}).join('')}</ol>
   <div class="dayFoot">${ready?`<span>${x.now}</span><button data-daily>${x.take}</button>`:`<span>${x.next} <time id="awTime">${left(untilNext())}</time></span>`}<small>${x.round}</small></div>`;}
 function paintAwards(){const box=$('awards');if(box.hidden)return;const x=AW[lang],top=box.querySelector('.achList')?.scrollTop||0,done=ACH.filter(([id])=>achData.done[id]).length;
- box.className='own '+awTab;box.innerHTML=`<header><button class="back" data-awback aria-label="${x.back}">←</button><h2>${x[awTab]}</h2>${awTab==='ach'?`<span class="awOf">${x.of(done,ACH.length)}</span>`:''}</header>${awTab==='ach'?achHtml():dailyHtml()}`;
+ box.className='own '+awTab;box.innerHTML=`<header><button class="back" data-awback aria-label="${x.back}">←</button><h2>${x[awTab]}</h2>${awTab==='ach'?`<span class="awOf"><b>${x.of(done,ACH.length)}</b><i><u style="width:${done/ACH.length*100}%"></u></i></span>`:''}</header>${awTab==='ach'?achHtml():dailyHtml()}`;
  const l=box.querySelector('.achList');if(l)l.scrollTop=top;}
 function openAwards(tab){awTab=tab;dyTab='rew';if(tab==='daily')tasksSync(true);if(tab==='ach'){awardAll();clubs.forEach((c,i)=>achClub(i));achCheck();}show('awards');$('toast').hidden=true;paintAwards();$('awards').querySelector('.back').focus({preventScroll:true});}
 $('awards').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b||b.disabled)return;
