@@ -2698,7 +2698,10 @@ function playGame(S,r,g,a,b){const rnd=seeded(`game:${S.seed}:${r}:${g}`),ids=[a
  let m=gameMemo.get(key),lines=null;
  if(m)lines=m.lines;else{if(gameMemo.size>9000)gameMemo.clear();const T=sides.map(x=>prepare(x,old,goal2));T.home=true;T.long=long;T.next=next;T.cup=cup;T.goal=goal;T.goal2=goal2;m=simulate(rnd,T,hurt?seeded(`hurt:${S.seed}:${r}:${g}`):null,old);lines=m.lines=T.map((x,i)=>({id:ids[i],sk:x.sk,g:x.g,rating:Math.round(x.rating2)}));gameMemo.set(key,m);}
  const out={a,b,score:m.score,end:m.end,so:m.so,rating:lines.map(l=>l.rating),who:lines.map(l=>[l.sk.map(p=>p.num),l.g?l.g.num:0]),...S.net&&{used:sides.map(x=>x.snap)}};
- const stat=(side,p)=>{const key=lines[side].id+':'+p.num;let s=S.players.get(key);if(!s){s={team:lines[side].id,p,gp:0,g:0,a:0,pm:0,pim:0,sa:0,ga:0,so:0};S.players.set(key,s);}return s;};
+ const stat=(side,p)=>{let key=lines[side].id+':'+p.num;let s=S.players.get(key);
+  /* online league: a number can pass to another player (a signing takes the number of one who left): his numbers are kept apart */
+  if(S.net&&s&&s.p.name&&p.name&&s.p.name.en!==p.name.en&&(s.p.age!==p.age||s.p.nat!==p.nat||s.p.pos!==p.pos)){key+='~'+p.name.en;s=S.players.get(key);}
+  if(!s){s={team:lines[side].id,p,gp:0,g:0,a:0,pm:0,pim:0,sa:0,ga:0,so:0};S.players.set(key,s);}return s;};
  lines.forEach((l,side)=>{for(const p of l.sk)stat(side,p).gp++;if(l.g)stat(side,l.g).gp++;});
  for(const q of m.stats){const s=stat(q.s,q.p);if(q.k==='g')s.g++;else if(q.k==='a')s.a++;else if(q.k==='plus')s.pm++;else if(q.k==='minus')s.pm--;else s.pim+=q.v||2;}
  for(const side of [0,1]){const id=ids[side],other=ids[1-side],chances=m.pens.filter(q=>q.s!==side).length,pp=m.goals.filter(q=>q.s===side&&q.pp).length;
@@ -2839,11 +2842,11 @@ function followMoves(S,c){
  const merge=map=>{const out=new Map();
   /* the older clubs first, so that the player is shown as he is at the latest one */
   const depth=key=>{let n=0;while(S.next.has(key)&&n<50){key=S.next.get(key);n++;}return n;};
-  for(const [key,s] of [...map].sort((a,b)=>depth(b[0])-depth(a[0]))){const at=S.holder(key),[team,num]=at.split(':').map(Number);let sum=out.get(at);
+  for(const [key,s] of [...map].sort((a,b)=>depth(b[0])-depth(a[0]))){const at=S.holder(key),[team,num]=at.replace(/~.*$/,'').split(':').map(Number);let sum=out.get(at);
    if(!sum){out.set(at,sum={team:gone.has(at)?null:team,num,gp:0,g:0,a:0,pm:0,pim:0,sa:0,ga:0});}
    sum.p=s.p;for(const k of ['gp','g','a','pm','pim','sa','ga'])sum[k]+=s[k];}
   /* the name and number he has now */
-  for(const [at,s] of out){const now=s.team===null?null:s.team?(S.teams[s.team].all||S.teams[s.team].now||S.teams[s.team].roster||[]).find(q=>q.num===s.num):S.teams[0].roster.find(q=>q.num===s.num)||S.bought.find(q=>q.num===s.num);if(now)s.p={...s.p,num:now.num,name:now.name,nat:now.nat};}
+  for(const [at,s] of out){const now=s.team===null?null:s.team?(S.teams[s.team].all||S.teams[s.team].now||S.teams[s.team].roster||[]).find(q=>q.num===s.num):S.teams[0].roster.find(q=>q.num===s.num)||S.bought.find(q=>q.num===s.num);if(now&&(!S.net||!s.p.name||!now.name||s.p.name.en===now.name.en||s.p.age===now.age&&s.p.pos===now.pos))s.p={...s.p,num:now.num,name:now.name,nat:now.nat};}
   return out;};
  const all=merge(S.players),cup=merge(S.poPlayers);
  S.stats=all;S.poStats=cup;
