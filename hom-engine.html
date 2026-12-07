@@ -2835,7 +2835,7 @@ function followMoves(S,c){
   const mine=(c.bought||[]).filter(b=>b.sid===`rival:${S.seed}:${p.name.en}`).sort((a,b)=>Math.abs(a.at-t.at)-Math.abs(b.at-t.at))[0];if(mine)S.next.set(t.team+':'+t.num,'0:'+mine.num);}
  const gone=new Set((S.sold||[]).map(q=>'0:'+q.num));
  /* in an online league a player traded between managers is found by his name in the squads as they are now, so his numbers go with him */
- const nowBy=new Map(),nowAt=new Map(),dup=new Set();if(S.net)try{S.teams.forEach((t,id)=>{for(const p of (t.now||t.roster||[]))if(p&&p.name){const n=p.name.en+'|'+p.nat;if(nowBy.has(n))dup.add(n);nowBy.set(n,id+':'+p.num);nowAt.set(id+':'+p.num,n);}});dup.forEach(n=>nowBy.delete(n));}catch(e){}
+ const nowBy=new Map(),nowAt=new Map(),dup=new Set();if(S.net)try{S.teams.forEach((t,id)=>{for(const p of [...(t.now||t.roster||[]),...(id===0?S.bought||[]:[])])if(p&&p.name){const n=p.name.en+'|'+p.nat;if(nowBy.has(n))dup.add(n);nowBy.set(n,id+':'+p.num);nowAt.set(id+':'+p.num,n);}});dup.forEach(n=>nowBy.delete(n));}catch(e){}
  S.holder=key=>{for(let i=0;i<50&&S.next.has(key);i++)key=S.next.get(key);
   if(S.net&&nowBy.size){const e=S.players.get(key)||S.poPlayers?.get(key);const n=e&&e.p&&e.p.name&&e.p.name.en+'|'+e.p.nat,h=n&&nowAt.get(key)!==n&&nowBy.get(n);if(h)return h;}
   return key;};
