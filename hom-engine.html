@@ -1896,7 +1896,7 @@ function paintHome(c){const x=HM[lang],u=HU[lang];paintHub(c);if(view!=='home'||
  $('caMatch').classList.toggle('sim',test);$('mxClock').hidden=test;$('mxPlay').hidden=!test||over;
  if(test){$('mxIn').textContent=x.simT;$('mxPlay').textContent=!g?x.simDay:S.po?x.simMatch:x.simGo;$('mxAt').textContent=x.simN(S.played,S.total);}
  $('caMatch').classList.toggle('over',over);$('caMatch').classList.toggle('gone',!over&&!myGame(S,S.played)&&!stillIn(S));
- $('m1').closest('.mxvs').classList.toggle('away',!!g&&!g.home); $('m1').parentElement.dataset.team=0;if(g)$('m2').parentElement.dataset.team=g.foe;else delete $('m2').parentElement.dataset.team;
+ $('m1').closest('.mxvs').classList.toggle('away',!!g&&!g.home);$('f1').parentElement.classList.toggle('away',!!g&&!g.home); $('m1').parentElement.dataset.team=0;if(g)$('m2').parentElement.dataset.team=g.foe;else delete $('m2').parentElement.dataset.team;
  for(const id of ['m1','m2']){const e=$(id).parentElement,on=e.dataset.team!==undefined;e.toggleAttribute('tabindex',on);if(on){e.setAttribute('role','button');e.tabIndex=0;}else e.removeAttribute('role');}
  $('m1').innerHTML=emblem(c);$('n1').innerHTML=safe(c.name)+teamMgr(S,0);$('m2').innerHTML=g?emblem(S.teams[g.foe].crest):'';/* a day without my match: a day off, or the playoffs go on without me */
  const gone=!over&&!g&&!stillIn(S),idle=over||gone;$('n2').innerHTML=g?safe(teamName(S,g.foe))+teamMgr(S,g.foe):safe(over?'':gone?(S.po.ids.indexOf(0)<S.po.rules.playoff+S.po.playin.length?x.out:x.miss):u.off);
