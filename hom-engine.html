@@ -2115,7 +2115,7 @@ function mgOpen(id){const c=clubs[slot];if(mg||!c||!mgCan(c,id))return;const k=i
  <div class="mgOv" data-i="ovEnd" hidden><h2 data-i="endHead">${x.head}</h2><div class="mgBig" data-i="endTime"></div><p data-i="endText"></p><div class="mgLadder" data-i="ladder"></div><button class="mgGo" data-i="finish">${x.done}</button></div>
  <div class="mgOv ask" data-i="ovAsk" hidden><p data-i="askText"></p><div class="mgRow"><button class="mgGo" data-i="keep">${x.keep}</button><button class="mgOut" data-i="leave">${x.leave}</button></div></div></div></div>`;
  box.hidden=false;
- const api={root:box,now:mgNow,L:mgL,off:[],dead:false,raf:0,done:s=>mgFinish(s)};
+ const api={root:box,now:mgNow,L:mgL,off:[],dead:false,raf:0,done:(h,s)=>mgFinish(s)};
  mg={id,k,who:String(j.who),api,began:false,fin:false,box};
  const q=n=>box.querySelector(`[data-i="${n}"]`);
  box.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;
