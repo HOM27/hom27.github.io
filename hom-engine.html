@@ -481,7 +481,11 @@ function netTeams(c){const id=c.net.id,all=[...c.net.members].sort((a,b)=>a.n-b.
   if(prof?.length){const by=new Map(now.map(p=>[p.num,p]));for(const p of prof){const o=seen.get(p.num);seen.set(p.num,o?{...o,name:p.name,nat:p.nat,no:p.no,face:p.face}:p);}
    now=prof.map(p=>{const o=by.get(p.num)||seen.get(p.num);return o?{...o,name:p.name,nat:p.nat,no:p.no,face:p.face}:p;});}
   return {n:m.n,k,mgr:String(m.manager||'').slice(0,24),name:{en:club.name,ru:club.name},crest:club,str:1,roster:[...seen.values()],now,...prof?.length&&{prof}};});}
-function netPairs(S,r){const {games,bye}=pairsOf(S.canon.length,r);return {games:games.map(g=>g.map(k=>S.local[k])),bye:bye===null?null:S.local[bye]};}
+function netPairs(S,r){
+ /* divisions that play only inside: every division has its own round, all at once */
+ if(S.divN>1&&S.divMode==='in'){const games=[],byes=[];for(const ks of S.dvKs){const p=pairsOf(ks.length,r);for(const [a,b] of p.games)games.push([S.local[ks[a]],S.local[ks[b]]]);if(p.bye!==null)byes.push(S.local[ks[p.bye]]);}
+  return {games,bye:byes.length?byes[0]:null,byes};}
+ const {games,bye}=pairsOf(S.canon.length,r);return {games:games.map(g=>g.map(k=>S.local[k])),bye:bye===null?null:S.local[bye]};}
 /* the side of a team for round r. snap: the entry it really plays, in the shape of my own snapshot */
 function netSide(S,id,r){const t=S.teams[id],d=netData(S.net),seed=netSeed(S.net,t.n);
  let e=null;for(const q of netEntries(d,t.n)){if(q.r>r)break;e=q;}
@@ -1062,7 +1066,7 @@ function trainCells(c,k){const x=TR[lang],all=clubSquad(c);
  return trainOf(c).slots[k].map((s,i)=>{const p=s&&all.find(q=>q.num===s.n),key=`${k}:${i}`,label=`${x.cell} ${i+1}`;
   if(!p)return `<div class="tcell"><button class="cell" data-tslot="${key}" aria-label="${label}: ${x.empty}"><em>+</em><span>${x.empty}</span></button></div>`;
   if(isDone(s))return `<div class="tcell"><button class="cell full done" data-tslot="${key}" aria-label="${label}: ${p.name.en}. ${x.tap}">${trainCard(c,k,p)}<span class="tcFoot">${x.claim}</span></button></div>`;
-  return `<div class="tcell"><button class="cell full" data-tslot="${key}" aria-label="${label}: ${p.name.en}">${trainCard(c,k,p)}<span class="tcFoot"><span>${x.rest}</span><time data-end="${s.end}">${left(s.end-srvNow())}</time></span><i class="tcBar" aria-hidden="true"><s data-end="${s.end}" data-len="${TRAIN_MS}" style="width:${barPct(s.end,TRAIN_MS)}%"></s></i></button><span class="skips">${mgBtn(key)}<button class="boost" data-boost="${key}" aria-label="${x.watch}: ${p.name.en}">▶︎ ${x.boost}</button>${coinBtn(key,s.end)}</span></div>`;}).join('');}
+  return `<div class="tcell"><button class="cell full" data-tslot="${key}" aria-label="${label}: ${p.name.en}">${trainCard(c,k,p)}<span class="tcFoot"><span>${x.rest}</span><time data-end="${s.end}">${left(s.end-srvNow())}</time></span><i class="tcBar" aria-hidden="true"><s data-end="${s.end}" data-len="${TRAIN_MS}" style="width:${barPct(s.end,TRAIN_MS)}%"></s></i></button><span class="skips">${mgBtn(key)}<button class="boost"${lockVid()} data-boost="${key}" aria-label="${x.watch}: ${p.name.en}">▶︎ ${x.boost}</button>${coinBtn(key,s.end)}</span></div>`;}).join('');}
 function paintCoach(c,k){const x=TR[lang],col=COACHES.find(q=>q[0]===k)[1];
  return `<div class="tHead" style="--c:${col};--a:${ACCENT[k]}"><button class="tBack" data-act="coachBack" aria-label="${x.back}">←</button><span class="art" aria-hidden="true">${person(k)}</span><div><b>${cardName(k)}</b><small>${x.hours}${STAT[k]==='form'?' · '+x.form:''}</small></div><button class="inf" data-info="${k}" aria-label="${INFO[lang].btn}: ${cardName(k)}"><span>i</span></button></div><div class="tBody">${trainCells(c,k)}</div>`;}
 /* a coach with a finished session glows on the list, so it is not missed */
@@ -1200,7 +1204,7 @@ function officeDone(c){const o=officeOf(c),out=[];for(const k in CARE)for(const 
 const roleReady=(c,k)=>officeDone(c).some(s=>s.startsWith(k+':'));
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(t);t=setTimeout(()=>$('toast').hidden=true,2800);}
 const timer=end=>`<time data-end="${end}">${left(end-srvNow())}</time>`;
-const skipBtn=(id,who='')=>`<span class="skips">${mgBtn(id)}<button class="boost" data-skip="${id}" aria-label="${OF[lang].watch}${who?': '+who:''}">▶︎ ${TR[lang].boost}</button>${coinBtn(id,jobOf(clubs[slot],id).end)}</span>`;
+const skipBtn=(id,who='')=>`<span class="skips">${mgBtn(id)}<button class="boost"${lockVid()} data-skip="${id}" aria-label="${OF[lang].watch}${who?': '+who:''}">▶︎ ${TR[lang].boost}</button>${coinBtn(id,jobOf(clubs[slot],id).end)}</span>`;
 /* the job behind a button: doctor:12, psych:0, scout */
 function jobOf(c,id){const [k,i]=id.split(':'),o=officeOf(c);
  /* played: the mini-game of this very job has been played; the flag lives in the job, so a new job starts without it */
@@ -1216,7 +1220,7 @@ const MG_DAY=6;/* at most 10 mini-games per round (tour) for each coach and each
 const mgToday=()=>nextMatch();
 const mgUsed=(c,k)=>{const o=officeOf(c);return o.mgd.day===mgToday()?(o.mgd.n[k]||0):0;};
 const mgHours=score=>score>=13?4:score>=9?3:score>=5?2:1;
-const mgCan=(c,id)=>{const k=String(id).split(':')[0],j=MG_KEYS.includes(k)&&jobOf(c,id);return !!j&&!ended(j.end)&&!j.played()&&mgUsed(c,k)<MG_DAY;};
+const mgCan=(c,id)=>{const k=String(id).split(':')[0],j=MG_KEYS.includes(k)&&jobOf(c,id);return !!j&&leagueOf(c)?.games!==false&&!ended(j.end)&&!j.played()&&mgUsed(c,k)<MG_DAY;};
 const mgFull=(c,id)=>{const k=String(id).split(':')[0],j=MG_KEYS.includes(k)&&jobOf(c,id);return !!j&&!ended(j.end)&&!j.played()&&mgUsed(c,k)>=MG_DAY;};
 /* returns the milliseconds taken off; if less time is left than the reward, the job finishes at once */
 function mgApply(c,id,h){if(!mgCan(c,id)||!(Number.isInteger(h)&&h>=1&&h<=4))return 0;const j=jobOf(c,id),cut=Math.min(h*3600000,Math.max(0,j.end-srvNow()));j.cut(cut);j.mark();const o=officeOf(c);o.mgd.n[id.split(':')[0]]=mgUsed(c,id.split(':')[0])+1;return cut;}
@@ -1282,9 +1286,9 @@ const BOSS={en:{start:'The season has not begun yet. We are expecting good hocke
   last:'Если честно, вы ужасный тренер. Я пожалел, что вас нанял. Последнее место — это не то, что мы от вас ждали.'}};
 /* the face: 3 overjoyed, 0 pleased, 1 calm, 2 angry */
 const BOSS_FACE={start:1,first:3,po:0,pin:1,out:2,last:2};
-function bossKind(S,place){const q=S.cup,direct=q.playin?q.playoff-q.playinTeams/2:q.playoff;
+function bossKind(S,place){const q=S.cup,dv=S.divN>1,direct=dv?q.per:q.playin?q.playoff-q.playinTeams/2:q.playoff;
  if(!S.table.some(t=>t.gp))return 'start';
- return place===1?'first':place===S.teams.length?'last':place<=direct?'po':q.playin&&place<=direct+q.playinTeams?'pin':'out';}
+ return place===1?'first':place===(dv?S.divSize:S.teams.length)?'last':place<=direct?'po':q.playin&&place<=direct+q.playinTeams?'pin':'out';}
 function bossScreen(c){const x=OF[lang],y=BOSS[lang],S=seasonOf(c),place=S.rank(0),kind=bossKind(S,place),mood=BOSS_FACE[kind];
  return `<div class="boss m${mood} b-${kind}"><div class="who">${talker('boss',mood)}</div><div class="say"><small>${x.place}<b>${place}</b></small><p>${kind==='start'?'':y.at(place)}${y[kind]}</p></div><button class="del" data-act="del" id="clDel">${sure?C[lang].sure:C[lang].del}</button></div>`;}
 function roleScreen(c,k){const x=OF[lang];
@@ -1393,7 +1397,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'2.06',ru:['Исправлена ошибка версии 2.05: из-за неё сервер отказывал в товарищеских матчах и некоторых других действиях.'],
+const NEWS=[{v:'2.07',ru:['Новые настройки лиги. Открытая лига: заходит любой, пароль не нужен (закрытая, как раньше, по паролю).','Дивизионы: лигу на 8–64 команд можно разделить на 2, 4, 8 или 16 дивизионов. Название и цвет каждого создатель выбирает сам. Регулярка либо только внутри дивизиона, либо со всеми. В плей-офф выходит равное число команд из каждого дивизиона, плей-ина нет: первые раунды внутри дивизиона, потом победители дивизионов играют друг с другом.','У таблиц и статистики появились вкладки дивизионов и «Общая».','Создатель лиги может выключить предметы, видео и мини-игры. Выключенные кнопки остаются серыми, при нажатии пишут, что в этой лиге нельзя.','Уже созданные лиги не изменились.'],
+ en:['New league settings. Open league: anybody can join, no password (a closed one still needs it).','Divisions: a league of 8–64 teams can be split into 2, 4, 8 or 16 divisions. The creator picks the name and colour of each. The regular season is either only inside the division or with everybody. The same number of teams from each division reach the playoffs, no play-in: the first rounds are inside the division, then the division winners play each other.','Tables and statistics got division tabs and «Overall».','The creator can switch off items, videos and mini-games. Those buttons stay grey and say they are off in this league when tapped.','Leagues already created are unchanged.']},{v:'2.06',ru:['Исправлена ошибка версии 2.05: из-за неё сервер отказывал в товарищеских матчах и некоторых других действиях.'],
  en:['Fixed a bug of version 2.05 that made the server refuse friendlies and some other actions.']},{v:'2.05',ru:['Анимация прокачки после товарищеского матча теперь проходит каждый раз, а не только в первый.','Блок «Следующий матч»: названия клубов и ники менеджеров всегда на одной высоте. Длинное название сжимается, а не сдвигает всё вниз.'],
  en:['The upgrade animation after a friendly now plays every time, not only the first.','The «Next match» block: club names and manager nicks always line up. A long name shrinks instead of pushing everything down.']},{v:'2.04',ru:['Рейтинг, стоимость и состав соперников теперь обновляются в прямом эфире: на экране команды и в списках везде свежие данные с сервера, а не копия, снятая в начале сезона.'],
  en:['Rivals’ rating, value and squad now update live: the team screen and the lists show fresh data from the server, not a copy taken at the start of the season.']},{v:'2.03',ru:['Новый вид экрана тренера: две яркие ячейки с игроками. Светящийся рейтинг, таймер с полоской, золотая кнопка мини-игры, синяя кнопка видео, светящийся плюс в пустой ячейке. Так же оформлены ячейки персонала.'],
@@ -1997,7 +2002,7 @@ function paintVid(){const box=$('caVid');if(box.hidden)return;const c=clubs[slot
  box.innerHTML=`<div role="dialog" aria-labelledby="vdT"><b id="vdT">${x.t}</b><p>${x.n(VID_MONEY)}</p><div class="vdDots">${Array.from({length:VID_MAX.money},(_,i)=>`<i class="${i<used?'on':''}"></i>`).join('')}</div><p>${left?x.left(left,VID_MAX.money):x.out}</p><button class="go" data-act="vidWatch"${left?'':' disabled'}>${x.go} · +${shortPrice(VID_MONEY)}</button><button data-act="vidClose">${x.close}</button></div>`;}
 function moneyVid(){const c=clubs[slot];if(vidsOut(c,'money')){toast(VD[lang].out);return;}
  countVid(c,'money');c.money=cashOf(c)+VID_MONEY;saveClubs();if(srvOn(c))srvDo(slot,'moneyVid',{},1);squadSig='';paintClub();paintVid();}
-function vidAct(a){if(a==='vidOpen'){$('caVid').hidden=false;paintVid();return true;}if(a==='vidClose'){$('caVid').hidden=true;return true;}
+function vidAct(a){if(a==='vidOpen'){if(vidsOut(clubs[slot],'money')&&leagueOf(clubs[slot])?.video===false){toast(MT[lang].noVid);return true;}$('caVid').hidden=false;paintVid();return true;}if(a==='vidClose'){$('caVid').hidden=true;return true;}
  if(a==='vidWatch'){if(vidsOut(clubs[slot],'money'))return true;$('caVid').hidden=true;startAd({money:1});return true;}return false;}
 function closeAd(){if($('caAd').hidden)return;const done=!adLeft,reward=adFor;stopAd();if(!done)return;if(reward){if(reward.money)moneyVid();else boost(reward);return;}if(!adsLeft())return;if(netReady()){coinEarn('ad','',()=>{countAd();paintShop();},null,e=>{if(e==='limit'){while(adLog().length<AD_MAX)countAd();toast(DL[lang].adsOut(adWait()));paintShop();}else toast(WL[lang].err);});return;}countAd();wallet++;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();paintShop();}
 /* a new club in the open slot */
@@ -2036,8 +2041,8 @@ for(const id of ['create','club'])$(id).addEventListener('click',e=>{e.stopPropa
  if(b.dataset.act==='pickX'){closePick(clubs[slot]);return;}
  if(b.dataset.mg){mgOpen(b.dataset.mg);return;}
  if(b.dataset.coin){coinSkip(b.dataset.coin);return;}
- if(b.dataset.boost){const [k,i]=b.dataset.boost.split(':'),s=trainOf(clubs[slot]).slots[k][+i];if(vidsOut(clubs[slot],k)){toast(MT[lang].max(VID_MAX[k]));return;}if(s){$('toast').hidden=true;startAd({key:b.dataset.boost,n:s.n});}return;}
- if(b.dataset.skip){const id=b.dataset.skip,j=jobOf(clubs[slot],id),k=id.split(':')[0];if(vidsOut(clubs[slot],k)){toast(MT[lang].max(VID_MAX[k]));return;}if(j&&!ended(j.end)){$('toast').hidden=true;startAd({id,who:j.who,end:j.end});}return;}
+ if(b.dataset.boost){const [k,i]=b.dataset.boost.split(':'),s=trainOf(clubs[slot]).slots[k][+i];if(vidsOut(clubs[slot],k)){toast(vidMsg(k));return;}if(s){$('toast').hidden=true;startAd({key:b.dataset.boost,n:s.n});}return;}
+ if(b.dataset.skip){const id=b.dataset.skip,j=jobOf(clubs[slot],id),k=id.split(':')[0];if(vidsOut(clubs[slot],k)){toast(vidMsg(k));return;}if(j&&!ended(j.end)){$('toast').hidden=true;startAd({id,who:j.who,end:j.end});}return;}
  if(b.dataset.tslot){openTrain(b.dataset.tslot);return;}
  if(b.dataset.tmax!==undefined){toast(TR[lang].full[b.dataset.tmax]);return;}
  if(b.dataset.tpick!==undefined){pickTrain(clubs[slot],b.dataset.tpick);return;}
@@ -2140,6 +2145,7 @@ function mgFreeze(why,on){const was=mgWhy.hid||mgWhy.ask;mgWhy[why]=on;const is=
 try{document.addEventListener('visibilitychange',()=>mgFreeze('hid',document.hidden));}catch(e){}
 const mgBtn=id=>{const c=clubs[slot];if(!c)return '';const sh=id.startsWith('massage:')||id.startsWith('psych:');
  if(mgCan(c,id))return `<button class="mgBtn" data-mg="${id}" aria-label="${MGT[lang].btn}">${sh?MGT[lang].short:MGT[lang].btn}</button>`;
+ if(leagueOf(c)?.games===false){const k=String(id).split(':')[0],j=MG_KEYS.includes(k)&&jobOf(c,id);if(j&&!ended(j.end))return `<button class="mgBtn off" data-lock="games" aria-label="${MGT[lang].btn}">${sh?MGT[lang].short:MGT[lang].btn}</button>`;}
  return mgFull(c,id)?`<button class="mgBtn off" disabled aria-label="${MGT[lang].lim}">${sh?MGT[lang].limS:MGT[lang].lim}</button>`:'';};
 function mgOpen(id){const c=clubs[slot];if(mg||!c||!mgCan(c,id))return;const k=id.split(':')[0],j=jobOf(c,id),x=MGT[lang],d=MGD[k][lang],box=$('caMg');
  $('toast').hidden=true;mgWhy.ask=false;
@@ -3119,8 +3125,9 @@ const minTeams=()=>NET_ON?2:MIN_TEAMS;
 const teamsOk=t=>Number.isInteger(t)&&t>=minTeams()&&t<=MAX_TEAMS;
 /* keeps the choices possible for the number of teams; a choice not made by hand follows the advice */
 function fitLeague(l){if(!teamsOk(l.teams))return;if(!l.poOwn||!playoffSizes(l.teams).includes(l.playoff)){l.playoff=bestPlayoff(l.teams);l.poOwn=false;}
- const a=playinSizes(l.teams,l.playoff);if(!l.piOwn||!a.includes(l.playinTeams)){l.playinTeams=bestPlayin(a,l.playoff)||0;l.piOwn=false;}}
-const hasPlayin=l=>!!l.playin&&teamsOk(l.teams)&&playinSizes(l.teams,l.playoff).length>0;
+ const a=playinSizes(l.teams,l.playoff);if(!l.piOwn||!a.includes(l.playinTeams)){l.playinTeams=bestPlayin(a,l.playoff)||0;l.piOwn=false;}
+ divFit(l);}
+const hasPlayin=l=>!(l.div>1)&&!!l.playin&&teamsOk(l.teams)&&playinSizes(l.teams,l.playoff).length>0;
 const LG={en:{choice:'League',create:'Create a league',createHint:'Set your own rules',join:'Join a league',joinHint:'Choose a league from the list',go:'Join',full:'Full',mine:'Already in',coinsL:'Speeding up timers with Puck Coins',yes2:'On',no2:'Off',taken:(a,b)=>`Places taken: ${a} of ${b}`,search:'Find a league by name',emblem:'League emblem',embTab:'Emblem',colTab:'Colour',embN:'Emblem ',colN:'Colour ',none:'No leagues found',back:'Back',
  name:'Name',namePh:'League name',type:'Type',open:'Open',closed:'Closed',pass:'4-digit password',passPh:'4 digits',teams:'Teams',range:(a,b)=>`From ${a} to ${b}`,rounds:'Rounds',less:'Fewer',more:'More',tours:n=>`${n} match day${n===1?'':'s'} in a season`,playoff:'Playoff teams',poWins:'Playoff: wins to take a series',pinWins:'Play-in: wins to take a series',playin:'Play-in',pinTeams:'Direct + play-in',next:'Next',playoffTitle:'Playoff',variant:(d,p)=>`${d} direct and ${p} in the play-in`,advice:'recommended',no:'No',yes:'Yes',buy:'Buy limit per match day',sell:'Sell limit per match day',any:'No limit',
  needTeams:'Teams: a number from 4 to 64',noPlayin:'Play-in needs more teams than playoff places',direct:(a,b)=>a===b?`Place ${a}`:`Places ${a}–${b}`,toPlayoff:s=>`${s} go to the playoffs`,toPlayin:(s,n)=>`${s} play in: ${n} pair${n===1?'':'s'} for ${n} place${n===1?'':'s'}`,
@@ -3157,20 +3164,24 @@ function paintLeagueInfo(){const box=$('lgInfo'),cm=lgInfo&&cmLeagues.find(q=>q.
  const x=LG[lang],y=LR[lang],[id,en,ru,,max]=l,own=myLeagues.find(m=>m.id===id),n=members(l),busy=mineElsewhere(id),full=n>=max||busy;
  box.innerHTML=rulesCard(lang==='ru'?ru:en,'lgInfoX',[[y.type,own?.closed?y.closed:y.open],[y.places,x.taken2(n,max)],...ruleRows(own,seasonRules({league:id}))],playoffText(seasonRules({league:id}).cup),
   `<button class="liGo" data-league="${id}"${full?' disabled':''}>${busy?x.mine:full?x.full:x.go}</button>`,'',lgLook(id));}
-const leagueDays=l=>(l.teams%2?l.teams:l.teams-1)*l.rounds;
+const leagueDays=l=>{const m=l.div>1&&l.reg!=='all'&&divOk(l.teams,l.div)?l.teams/l.div:l.teams;return (m%2?m:m-1)*l.rounds;};
 const nameBusy=s=>!NET_ON&&(allLeagues().some(l=>plain(l[1])===plain(s)||plain(l[2])===plain(s))||cmLeagues.some(l=>plain(l.name)===plain(s)));
 const leagueError=l=>l.name.trim().length<3?'needName':badText(l.name)?'badName':nameBusy(l.name)?'busy':l.closed&&!/^\d{4}$/.test(l.pass)?'needPass':!teamsOk(l.teams)?'needTeams':'';
 const seg=(key,items,value)=>items.map(([v,text,label,cls,off])=>`<button type="button" data-set="${key}:${v}" aria-pressed="${v===value}"${label?` aria-label="${label}" title="${label}"`:''}${cls?` class="${cls}"`:''}${off?' disabled':''}>${text}</button>`).join('');
 /* who gets where, in places of the final table */
-function playoffText(l){const x=LG[lang];if(!hasPlayin(l))return x.toPlayoff(x.direct(1,l.playoff));const d=l.playoff-l.playinTeams/2,pin=x.toPlayin(x.direct(d+1,d+l.playinTeams),l.playinTeams/2);return d?x.toPlayoff(x.direct(1,d))+'. '+pin:pin;}
-function paintForm(){const x=LG[lang],l=lgNew;fitLeague(l);const err=leagueError(l),ok=teamsOk(l.teams),po=ok?playoffSizes(l.teams):[],pin=ok?playinSizes(l.teams,l.playoff):[],on=hasPlayin(l),two=lgStep==='create2',three=lgStep==='create3';
- $('lfOne').hidden=lgStep!=='create';$('lfTwo').hidden=!two;$('lfThree').hidden=!three;if(three)paintEmblems(l,x);
+function playoffText(l){const x=LG[lang];if(l.div>1)return DV[lang].perN(l.div,l.per)+'. '+DV[lang].poNote(l.div,l.per);if(!hasPlayin(l))return x.toPlayoff(x.direct(1,l.playoff));const d=l.playoff-l.playinTeams/2,pin=x.toPlayin(x.direct(d+1,d+l.playinTeams),l.playinTeams/2);return d?x.toPlayoff(x.direct(1,d))+'. '+pin:pin;}
+function paintForm(){const x=LG[lang],l=lgNew;fitLeague(l);paintDivs(l,x);const err=leagueError(l),ok=teamsOk(l.teams),po=ok?playoffSizes(l.teams):[],pin=ok?playinSizes(l.teams,l.playoff):[],on=hasPlayin(l),two=lgStep==='create2',three=lgStep==='create3';
+ $('lfOne').hidden=lgStep!=='create';$('lfRules').hidden=lgStep!=='createR';$('lfTwo').hidden=!two;$('lfThree').hidden=!three;if(three)paintEmblems(l,x);
  for(const [id,t] of [['lfNameL',x.name],['lfTypeL',x.type],['lfTeamsL',x.teams],['lfRoundsL',x.rounds],['lfPlayoffL',x.playoff],['lfPoWinsL',x.poWins],['lfPlayinL',x.playin],['lfPinL',x.pinTeams],['lfPinWinsL',x.pinWins],['lfBuyL',x.buy],['lfSellL',x.sell],['lfCoinsL',x.coinsL]])$(id).textContent=t;
  $('lfName').placeholder=x.namePh;$('lfName').setAttribute('aria-label',x.name);$('lfPass').placeholder=x.passPh;$('lfPass').setAttribute('aria-label',x.pass);$('lfPass').hidden=!l.closed;
  $('lfType').innerHTML=seg('closed',[[false,x.open],[true,x.closed]],l.closed);
  $('lfTeams').setAttribute('aria-label',x.teams);$('lfTeams').setAttribute('aria-invalid',!ok);$('lfRange').textContent=x.range(minTeams(),MAX_TEAMS);
  const star=(n,best,text=n,label='')=>[n,text,[label,n===best?x.advice:''].filter(Boolean).join(' · '),n===best?'best':''];
- $('lfPlayoff').innerHTML=seg('playoff',po.map(n=>star(n,bestPlayoff(l.teams))),l.playoff);
+ const dvOn=ok&&divOk(l.teams,l.div),dvs=DV[lang];
+ $('lfPlayin').parentElement.style.display=dvOn?'none':'';$('lfPinRow').style.display=$('lfPinWinsRow').style.display=dvOn?'none':'';
+ if(dvOn){$('lfPlayoffL').textContent=dvs.perL;const sz=l.teams/l.div;$('lfAdvice').textContent='★ '+x.advice;
+  $('lfPlayoff').innerHTML=seg('per',perOpts(sz).map(k=>star(k,perBest(sz))),l.per);}
+ else $('lfPlayoff').innerHTML=seg('playoff',po.map(n=>star(n,bestPlayoff(l.teams))),l.playoff);
  $('lfPlayin').innerHTML=seg('playin',[[false,x.no],[true,x.yes,'','',ok&&!pin.length]],on);
  /* each variant reads "direct + play-in" and adds up to the bracket chosen above */
  $('lfPin').innerHTML=on?seg('playinTeams',[...pin].reverse().map(p=>star(p,bestPlayin(pin,l.playoff),`${l.playoff-p/2} + ${p}`,x.variant(l.playoff-p/2,p))),l.playinTeams):`<small>${x.noPlayin}</small>`;
@@ -3182,7 +3193,7 @@ function paintForm(){const x=LG[lang],l=lgNew;fitLeague(l);const err=leagueError
  const box=$('lfRounds'),[less,more]=box.querySelectorAll('button');box.querySelector('output').textContent=l.rounds;less.disabled=l.rounds<=1;more.disabled=l.rounds>=MAX_ROUNDS;less.setAttribute('aria-label',x.less);more.setAttribute('aria-label',x.more);
  $('lfDays').textContent=ok?x.tours(leagueDays(l)):'';
  $('lfErr1').textContent=err?x[err]:'';$('lfNext').textContent=x.next+' →';$('lfNext').disabled=!!err;
- $('lfSum').textContent=ok?playoffText(l):'';$('lfNext2').textContent=x.next+' →';$('lfNext2').disabled=!!err;$('lfGo').textContent=l.cm?CM[lang].next:x.create;if(l.cm)cmKeep();$('lfGo').disabled=!!err;}
+ $('lfSum').textContent=!ok?'':dvOn?dvs.perN(l.div,l.per)+'. '+dvs.poNote(l.div,l.per):playoffText(l);$('lfNext2').textContent=x.next+' →';$('lfNext2').disabled=!!err;$('lfGo').textContent=l.cm?CM[lang].next:x.create;if(l.cm)cmKeep();$('lfGo').disabled=!!err;}
 let lgTab='emb';
 function paintEmblems(l,x){const box=$('lfEmbGrid'),look={emb:l.emb,col:l.col},sig=[lang,lgTab,l.emb,l.col].join();$('lfEmbPrev').innerHTML=lgIcon(look);$('lfEmbName').textContent=l.name.trim();
  $('lfEmbTabs').innerHTML=seg('lgTab',[['emb',x.embTab+' · '+LG_ICONS.length],['col',x.colTab+' · '+LG_COLS.length]],lgTab);
@@ -3190,7 +3201,7 @@ function paintEmblems(l,x){const box=$('lfEmbGrid'),look={emb:l.emb,col:l.col},s
  box.innerHTML=(lgTab==='emb'?LG_ICONS:LG_COLS).map((v,i)=>`<button type="button" data-set="${lgTab}:${i}" aria-pressed="${l[lgTab]===i}" aria-label="${(lgTab==='emb'?x.embN:x.colN)+(i+1)}">${lgTab==='emb'?lgSvg({emb:i,col:l.col}):`<i style="background:${v}"></i>`}</button>`).join('');}
 function paintAsk(){const x=LG[lang],box=$('lgAsk');box.hidden=!lgAsk;if(!lgAsk)return;$('laName').textContent='🔒 '+lgAsk.name;$('laText').textContent=x.askPass;$('laErr').textContent=lgWrong?x.wrong:'';
  $('laPass').setAttribute('aria-label',x.askPass);$('laNo').textContent=x.cancel;$('laYes').textContent=x.go;$('laYes').disabled=$('laPass').value.length!==4;}
-function paintLeague(){const x=LG[lang],y=CM[lang],make=lgNew?.cm?y.make:x.create;$('lgTitle').textContent={join:x.join,create:make,create2:make+': '+x.playoffTitle,create3:x.emblem,choice:x.choice,cm:y.t,cmList:y.list,cmTeams:y.t,cmTeam:y.t,cmEdit:y.teamsT,cmEditTeam:y.teamsT,cmCrest:y.crest,cmPlayer:ED[lang].title}[lgStep];document.querySelector('#league .back').setAttribute('aria-label',x.back);
+function paintLeague(){const x=LG[lang],y=CM[lang],make=lgNew?.cm?y.make:x.create;$('lgTitle').textContent={join:x.join,create:make,createR:make+': '+DV[lang].rulesT,create2:make+': '+x.playoffTitle,create3:x.emblem,choice:x.choice,cm:y.t,cmList:y.list,cmTeams:y.t,cmTeam:y.t,cmEdit:y.teamsT,cmEditTeam:y.teamsT,cmCrest:y.crest,cmPlayer:ED[lang].title}[lgStep];document.querySelector('#league .back').setAttribute('aria-label',x.back);
  $('lgChoice').hidden=lgStep!=='choice';$('lgFind').hidden=lgStep!=='join';$('lgForm').hidden=!lgStep.startsWith('create');
  $('lgCreateT').textContent=x.create;$('lgCreateH').textContent=x.createHint;$('lgJoinT').textContent=x.join;$('lgJoinH').textContent=x.joinHint;$('lgCmT').textContent=y.t;$('lgCmH').textContent=y.hint;paintCm();
  $('lgInput').placeholder=x.search;$('lgInput').setAttribute('aria-label',x.search);if(lgStep==='join')paintLeagueList();if(lgStep.startsWith('create')&&lgNew)paintForm();paintAsk();paintLeagueInfo();}
@@ -3220,12 +3231,14 @@ $('league').addEventListener('click',e=>{e.stopPropagation();const b=e.target.cl
  if(b.dataset.cm){cmClick(b);return;}
  if(a==='lgCm'){cmGo('cm');return;}
  if(b.dataset.infoLeague){lgInfo=b.dataset.infoLeague;paintLeagueInfo();$('lgInfo').querySelector('button').focus({preventScroll:true});return;}
- if(a==='lgBack'){if(lgInfo){closeLeagueInfo();}else if(lgAsk){lgAsk=null;paintAsk();}else if(lgStep.startsWith('cm'))cmBack();else if(lgStep!=='choice'){lgStep=lgStep==='create3'?'create2':lgStep==='create2'?'create':lgNew?.cm?'cm':'choice';paintLeague();}else show('menu');return;}
- if(a==='lgCreate'){lgStep='create';if(!lgNew||lgNew.cm){lgNew={id:'my'+srvNow().toString(36),name:'',closed:false,pass:'',teams:16,rounds:2,playoff:8,playoffWins:4,playin:false,playinTeams:4,playinWins:2,buy:0,sell:0,coins:true,emb:0,col:15};lgTab='emb';$('lfName').value='';$('lfPass').value='';$('lfTeams').value=lgNew.teams;}paintLeague();return;}
+ if(a==='lgBack'){if(lgInfo){closeLeagueInfo();}else if(lgAsk){lgAsk=null;paintAsk();}else if(lgStep.startsWith('cm'))cmBack();else if(lgStep!=='choice'){lgStep=lgStep==='create3'?'create2':lgStep==='create2'?'createR':lgStep==='createR'?'create':lgNew?.cm?'cm':'choice';paintLeague();}else show('menu');return;}
+ if(a==='lgCreate'){lgStep='create';if(!lgNew||lgNew.cm){lgNew={id:'my'+srvNow().toString(36),name:'',closed:false,pass:'',teams:16,rounds:2,playoff:8,playoffWins:4,playin:false,playinTeams:4,playinWins:2,buy:0,sell:0,coins:true,emb:0,col:15,items:true,video:true,games:true,div:1,reg:'in',per:2,dn:[],dc:[]};lgTab='emb';dvEdit=-1;$('lfName').value='';$('lfPass').value='';$('lfTeams').value=lgNew.teams;}paintLeague();return;}
  if(a==='lgJoin'){lgStep='join';$('lgInput').value='';paintLeague();$('lgList').scrollTop=0;return;}
- if(b.dataset.set){const [k,v]=b.dataset.set.split(':');if(k==='lgTab'){lgTab=v;paintForm();$('lfEmbTabs').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}lgNew[k]=v==='true'?true:v==='false'?false:+v;if(k==='playoff')lgNew.poOwn=true;if(k==='playinTeams')lgNew.piOwn=true;paintForm();$('lgForm').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}
+ if(divClick(b))return;
+ if(b.dataset.set){const [k,v]=b.dataset.set.split(':');if(k==='lgTab'){lgTab=v;paintForm();$('lfEmbTabs').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}lgNew[k]=v==='true'?true:v==='false'?false:k==='reg'?v:+v;if(k==='playoff')lgNew.poOwn=true;if(k==='playinTeams')lgNew.piOwn=true;paintForm();$('lgForm').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}
  if(b.dataset.step){lgNew.rounds=Math.max(1,Math.min(MAX_ROUNDS,lgNew.rounds+ +b.dataset.step));paintForm();return;}
- if(a==='lfNext'){if(!leagueError(lgNew)){lgStep='create2';paintLeague();}return;}
+ if(a==='lfNext'){if(!leagueError(lgNew)){lgStep='createR';paintLeague();}return;}
+ if(a==='lfNextR'){if(!leagueError(lgNew)){lgStep='create2';paintLeague();}return;}
  if(a==='lfNext2'){if(!leagueError(lgNew)){lgStep='create3';paintLeague();}return;}
  if(a==='lfGo'){if(!leagueError(lgNew)){if(lgNew.cm){cmFit(lgNew);cmKeep();cmI=0;cmGo('cmEdit');}else enterLeague(lgNew.id);}return;}
  if(a==='laNo'){lgAsk=null;paintAsk();return;}
@@ -3234,12 +3247,14 @@ $('league').addEventListener('click',e=>{e.stopPropagation();const b=e.target.cl
 function closeLeagueInfo(){const id=lgInfo;lgInfo=null;paintLeagueInfo();$('league').querySelector(`[data-info-league="${id}"],[data-cm="info:${id}"]`)?.focus({preventScroll:true});}
 $('league').addEventListener('keydown',e=>{if(e.key==='Escape'&&lgInfo)closeLeagueInfo();});
 /* the playoffs a league plays: its own settings, the advised ones for the ready leagues */
-function poRules(own,teams){const playin=!!own&&hasPlayin(own);
- return {teams,playin,playoff:own?.playoff||bestPlayoff(teams)||2,playinTeams:playin?own.playinTeams:0,playoffWins:own?.playoffWins||MAX_WINS,playinWins:own?.playinWins||2};}
+function poRules(own,teams){const playin=!!own&&hasPlayin(own),dv=divRules(own||{},teams);
+ return {teams,playin,div:dv.div,per:dv.per,reg:dv.reg,playoff:dv.div>1?dv.div*dv.per:own?.playoff||bestPlayoff(teams)||2,playinTeams:playin?own.playinTeams:0,playoffWins:own?.playoffWins||MAX_WINS,playinWins:own?.playinWins||2};}
 /* one card of rules for both places: the list before joining and the club's top bar */
 function ruleRows(own,r){const x=LR[lang],rows=[[x.teams,r.teams],[x.rounds,r.rounds],[x.days,r.total]];
+ const dv=DV[lang];if(r.cup.div>1)rows.push([dv.div,r.cup.div],[dv.reg,r.cup.reg==='all'?dv.regAll:dv.regIn]);
  rows.push([x.poW,r.cup.playoffWins]);if(r.cup.playin)rows.push([x.pinW,r.cup.playinWins]);
- return [...rows,[x.buy,own?.buy||x.any],[x.sell,own?.sell||x.any],[x.coins,own?.coins===false?x.off:x.on]];}
+ const off=[['items',dv.items],['video',dv.video],['games',dv.games]].filter(([k])=>own?.[k]===false).map(([,t])=>[t,x.off]);
+ return [...rows,[x.buy,own?.buy||x.any],[x.sell,own?.sell||x.any],[x.coins,own?.coins===false?x.off:x.on],...off];}
 /* may timers be finished with Puck Coins in the league of this club */
 const coinsAllowed=c=>leagueOf(c)?.coins!==false;
 const rulesCard=(name,close,rows,po,foot='',none='',look=null)=>`<div role="dialog" aria-modal="true" aria-labelledby="${close}N"><header>${look?lgIcon(look):''}<b id="${close}N">${safe(name)}</b><button data-act="${close}" aria-label="${LR[lang].close}">✕</button></header>${none?`<p>${none}</p>`:`<dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${safe(String(v))}</dd></div>`).join('')}</dl><p><span>${LR[lang].po}</span>${safe(po)}</p>`}${foot}</div>`;
@@ -3251,6 +3266,87 @@ function leagueName(c){const own=leagueOf(c),ready=LEAGUES.find(l=>l[0]===c.leag
 function paintRules(c){const x=LR[lang],name=leagueName(c),box=$('caRules');$('caLgK').textContent=x.k;const look=name?lgLook(c.league):null,mark=(look?lgIcon(look):'')+safe(name||x.none);if($('caLgN').dataset.h!==mark){$('caLgN').dataset.h=mark;$('caLgN').innerHTML=mark;}box.hidden=!rules;if(!rules){box.innerHTML='';return;}
  const own=leagueOf(c),rows=name?[...(own?[[x.type,own.closed?x.closed:x.open],...(own.closed?[[x.pass,own.pass]]:[])]:[]),...ruleRows(own,seasonRules(c))]:[];
  box.innerHTML=rulesCard(name||x.none,'lgRulesX',rows,name?playoffText(seasonRules(c).cup):x.noPo,'',name?'':x.noneT,look);}
+/* divisions of an online league, and the switches of the league (items, video, mini-games).
+   Everything here is optional in the rules of a league: a league made before has none of these keys and plays as it always did
+   (no divisions, everything on). Rules: div (2,4,8,16; 1 = none), reg ('in' = the regular season only inside the division, 'all' = with everybody),
+   per (teams of each division in the playoff), dn / dc (names and colour numbers of the first 8 divisions), items / video / games (false = off) */
+const DIV_PAL=['#e5484d','#f97316','#eab308','#84cc16','#22c55e','#14b8a6','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#f43f5e','#64748b'];
+const DIV_EN=['North','South','West','East','Center','Lakeland','Polesie','Neman','Dvina','Dnieper','Pripyat','Berezina','Motol','Naroch','Sviatsk','Braslav'];
+const DIV_RU=['Север','Юг','Запад','Восток','Центр','Поозёрье','Полесье','Неман','Двина','Днепр','Припять','Березина','Мотоль','Нарочь','Свитязь','Браслав'];
+const DIV_NAME=/^[A-Za-z0-9 .'&-]{1,14}$/;
+/* the numbers of divisions that split n teams evenly, with at least 4 teams in each */
+const divOpts=n=>{const r=[1];if(Number.isInteger(n))for(let d=2;d<=16&&d<=n/4;d*=2)if(n%d===0)r.push(d);return r;};
+const divOk=(n,d)=>Number.isInteger(d)&&d>1&&divOpts(n).includes(d);
+/* how many teams of each division go to the playoff: 1, 2, 4... up to half of it */
+const perOpts=size=>{const r=[];for(let k=1;k<=size/2;k*=2)r.push(k);return r;};
+const perBest=size=>perOpts(size).includes(2)?2:perOpts(size).at(-1)||1;
+/* the rules of divisions, from any rules object (made by the creator, or read from the server) */
+function divRules(r,teams){const d=divOk(teams,r?.div)?r.div:1,size=d>1?teams/d:teams,names=[],cols=[];
+ for(let i=0;i<d&&i<8;i++){const n=Array.isArray(r?.dn)?r.dn[i]:null,c=Array.isArray(r?.dc)?r.dc[i]:null;
+  names.push(typeof n==='string'&&DIV_NAME.test(n)?n:DIV_EN[i]);cols.push(Number.isInteger(c)&&c>=0&&c<DIV_PAL.length?c:i);}
+ return {div:d,size,reg:d>1&&r?.reg==='all'?'all':'in',per:d>1?(perOpts(size).includes(r?.per)?r.per:perBest(size)):0,dn:names,dc:cols,
+  items:r?.items!==false,video:r?.video!==false,games:r?.games!==false};}
+/* the name and the colour of division i as the viewer sees them: a default name is shown in the language of the viewer */
+function divName(r,i){const n=Array.isArray(r?.dn)?r.dn[i]:null;
+ if(!n||n===DIV_EN[i])return(lang==='ru'?DIV_RU:DIV_EN)[i]||('D'+(i+1));return n;}
+const divCol=(r,i)=>DIV_PAL[Array.isArray(r?.dc)&&Number.isInteger(r.dc[i])&&DIV_PAL[r.dc[i]]?r.dc[i]:i%DIV_PAL.length]||DIV_PAL[0];
+const DV={en:{rulesT:'Rules',div:'Divisions',none:'None',one:'One table for everybody',hint:'split the league into parts',of:(d,s)=>`${d} × ${s} teams, a table for each`,teams:s=>`${s} teams`,edit:'Division',name:'Name',colour:'Colour',ok:'Done',
+  items:'Items',video:'Videos',games:'Mini-games',itemsH:'packs, energy drinks, boosters',on:'On',off:'Off',reg:'Regular season',regIn:'Own division',regAll:'All teams',
+  regH:{in:'only the teams of the division',all:'everybody, divisions only for the playoff'},perL:'Teams of each division in the playoff',perN:(d,k)=>`${d} × ${k} = ${d*k} teams`,
+  poNote:(d,k)=>{const q=Math.log2(k);return `No play-in. ${q?`${q>1?`The first ${q} rounds`:'The first round'} inside the division, then `:''}the winners of the divisions play each other.`;},
+  badDiv:'Division name: English letters, digits, space . \' & -',pcs:'teams',offT:'Off in this league',
+  divRound:n=>`Division · round ${n}`,tabDiv:'Divisions',tabAll:'Overall',my:'My division',inDiv:'in the division'},
+ ru:{rulesT:'Правила',div:'Дивизионы',none:'Нет',one:'Одна общая таблица',hint:'разделить лигу на части',of:(d,s)=>`${d} × ${s} команд, у каждого своя таблица`,teams:s=>`${s} команд`,edit:'Дивизион',name:'Название',colour:'Цвет',ok:'Готово',
+  items:'Предметы',video:'Видео',games:'Мини-игры',itemsH:'паки, энергетики, ускорители',on:'Вкл',off:'Выкл',reg:'Регулярный чемпионат',regIn:'Внутри',regAll:'Со всеми',
+  regH:{in:'только с командами своего дивизиона',all:'со всеми, дивизионы только для плей-офф'},perL:'Из каждого дивизиона в плей-офф',perN:(d,k)=>`${d} × ${k} = ${d*k} команд`,
+  poNote:(d,k)=>{const q=Math.log2(k);return `Плей-ина нет. ${q?`${q>1?`Первые ${q} раунда`:'Первый раунд'} внутри дивизиона, `:''}потом победители дивизионов играют между собой.`;},
+  badDiv:'Название дивизиона: английские буквы, цифры, пробел . \' & -',pcs:'команд',offT:'В этой лиге выключено',
+  divRound:n=>`Дивизион · раунд ${n}`,tabDiv:'Дивизионы',tabAll:'Общая',my:'Мой дивизион',inDiv:'в дивизионе'}};
+/* the form of the league: what the creator chose, made valid for the number of teams */
+function divFit(l){if(!teamsOk(l.teams)){return;}
+ if(!divOk(l.teams,l.div)){const o=divOpts(l.teams).filter(d=>d<=(l.div||1));l.div=o.at(-1)||1;}
+ if(l.div<=1){l.div=1;return;}
+ const size=l.teams/l.div;if(!perOpts(size).includes(l.per))l.per=perBest(size);
+ l.playoff=l.div*l.per;l.playin=false;l.poOwn=true;}
+const divsOn=l=>!!l&&l.div>1;
+/* the rules the server gets */
+function divPayload(l){const d=divRules(l,l.teams),o={items:l.items!==false,video:l.video!==false,games:l.games!==false};
+ if(d.div>1){o.div=d.div;o.reg=d.reg;o.per=d.per;o.dn=d.dn;o.dc=d.dc;}return o;}
+let dvEdit=-1;
+function paintDivs(l,x){const y=DV[lang],ok=teamsOk(l.teams),opts=ok?divOpts(l.teams):[1],d=ok&&divOk(l.teams,l.div)?l.div:1;
+ $('lfDivL').textContent=y.div;$('lfDivH').textContent=d===1?y.hint:y.of(d,l.teams/d);
+ $('lfDiv').innerHTML=seg('div',opts.map(v=>[v,v===1?y.none:v]),d);
+ const box=$('lfDvPrev');
+ if(d===1){box.innerHTML=`<div class="dvPl" style="--c:#3b82f6;grid-column:1/-1">${y.one}<small>${ok?y.teams(l.teams):''}</small></div>`;}
+ else{const r=divRules(l,l.teams);box.innerHTML=Array.from({length:Math.min(d,8)},(_,i)=>`<button type="button" class="dvPl" data-dv="${i}" style="--c:${divCol(r,i)}">${safe(divName(r,i))}<small>${y.teams(r.size)} ✎</small></button>`).join('')+(d>8?`<div class="dvPl" style="--c:#64748b;grid-column:span 4">+${d-8}</div>`:'');}
+ box.style.gridTemplateColumns=`repeat(${Math.min(Math.max(d,2),4)},minmax(0,1fr))`;
+ /* the window of one division */
+ const ed=$('lfDvEdit');ed.hidden=dvEdit<0||d===1||dvEdit>=Math.min(d,8);
+ if(!ed.hidden){const r=divRules(l,l.teams),i=dvEdit,cur=l.dc?.[i]??i;
+  const sig=[lang,i,cur].join();if(ed.dataset.sig!==sig){ed.dataset.sig=sig;
+   ed.innerHTML=`<div role="dialog" aria-modal="true"><b>${y.edit} ${i+1}</b><label>${y.name}<input id="lfDvName" type="text" maxlength="14" autocomplete="off" value="${safe(divName(r,i))}"></label><small id="lfDvBad"></small><div class="lfDvPal">${DIV_PAL.map((c,k)=>`<button type="button" data-dvc="${k}" aria-pressed="${k===cur}" aria-label="${y.colour} ${k+1}" style="background:${c}"></button>`).join('')}</div><button type="button" class="lfBig" data-act="dvOk">${y.ok}</button></div>`;}}
+ /* the rules step */
+ for(const [id,t] of [['lfItemsL',y.items],['lfVideoL',y.video],['lfGamesL',y.games],['lfRegL',y.reg]])$(id).textContent=t;
+ for(const [k,id] of [['items','lfItems'],['video','lfVideo'],['games','lfGames']])$(id).innerHTML=seg(k,[[true,y.on],[false,y.off]],l[k]!==false);
+ $('lfItemsL').innerHTML=`${y.items} <small>${y.itemsH}</small>`;
+ $('lfRegRow').style.visibility=d>1?'visible':'hidden';
+ $('lfReg').innerHTML=seg('reg',[['in',y.regIn],['all',y.regAll]],l.reg==='all'?'all':'in');$('lfRegH').textContent=d>1?y.regH[l.reg==='all'?'all':'in']:'';
+ $('lfNextR').textContent=x.next+' →';}
+/* taps on the divisions and on the window of a division. true if handled */
+function divClick(b){const l=lgNew,a=b.dataset.act;if(!l)return false;
+ if(b.dataset.dv!==undefined){dvEdit=+b.dataset.dv;$('lfDvEdit').dataset.sig='';paintForm();$('lfDvName')?.focus({preventScroll:true});return true;}
+ if(b.dataset.dvc!==undefined){(l.dc=l.dc||[])[dvEdit]=+b.dataset.dvc;paintForm();return true;}
+ if(a==='dvOk'){dvEdit=-1;$('lfDvEdit').dataset.sig='';paintForm();return true;}
+ return false;}
+document.addEventListener('input',e=>{if(e.target.id!=='lfDvName'||!lgNew||dvEdit<0)return;const v=e.target.value.replace(/[^A-Za-z0-9 .'&-]/g,'').slice(0,14);
+ if(v!==e.target.value)e.target.value=v;$('lfDvBad').textContent=DIV_NAME.test(v.trim())?'':DV[lang].badDiv;
+ if(DIV_NAME.test(v.trim())){(lgNew.dn=lgNew.dn||[])[dvEdit]=v.trim();}});
+
+/* what is off in the league stays on the screen, grey; a tap says why */
+const lockVid=()=>leagueOf(clubs[slot])?.video===false?' data-lock="video"':'';
+const DV_LOCK={en:{video:'Videos are off in this league',games:'Mini-games are off in this league',coins:'Speeding up with Puck Coins is off in this league'},
+ ru:{video:'В этой лиге видео выключены',games:'В этой лиге мини-игры выключены',coins:'В этой лиге ускорение за Puck Coins выключено'}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lock]');if(!b)return;e.stopPropagation();e.preventDefault();toast(DV_LOCK[lang][b.dataset.lock]||'');},true);
 /* community leagues: a manager makes a static league — rules, teams, emblems and players — and others pick it from the
    list and take one of its teams. For now they are kept on this device (hom-community); the online list comes with the server.
    A club keeps its own copy of the league (c.cm, c.pick), so the season never depends on the list */
@@ -3640,8 +3736,13 @@ function seeded(text){let h=2166136261;for(const ch of text)h=Math.imul(h^ch.cod
  return()=>{h=(h+0x6d2b79f5)|0;let v=Math.imul(h^(h>>>15),1|h);v=(v+Math.imul(v^(v>>>7),61|v))^v;return((v^(v>>>14))>>>0)/4294967296;};}
 /* league size, circles and playoff settings come from the league's rules */
 function seasonRules(c){const own=leagueOf(c),ready=LEAGUES.find(l=>l[0]===c.league),teams=Math.max(2,own?own.teams:ready?ready[4]:SEASON_DEFAULT),rounds=own?own.rounds:2;
- return {teams,rounds,total:(teams%2?teams:teams-1)*rounds,per:Math.floor(teams/2),own,cup:poRules(own,teams)};}
+ return {teams,rounds,total:c.net&&own&&own.div>1?leagueDays({...own,teams}):(teams%2?teams:teams-1)*rounds,per:Math.floor(teams/2),own,cup:poRules(own,teams)};}
 /* circle method: team 0 stays, the others turn; with an odd number the extra place means a day off. Home ice swaps every circle */
+/* divisions: who is in which division (the same on every phone: a shuffle of the numbers of the managers by the id of the league),
+   and the division tables. Only for online leagues made with divisions */
+function divSetup(S,cup){const n=S.canon.length,D=cup.div,rnd=seeded('div:'+S.seed),ks=[...Array(n).keys()];
+ for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]];}
+ const of=[];ks.forEach((k,i)=>of[k]=i%D);S.divN=D;S.divMode=cup.reg;S.divSize=n/D;S.dv=S.canon.map(k=>of[k]);S.dvKs=Array.from({length:D},(_,d)=>ks.filter(k=>of[k]===d).sort((a,b)=>a-b));}
 function pairsOf(n,r){const m=n+n%2,turn=m-1,k=r%turn,circle=Math.floor(r/turn),at=i=>i?1+(i-1+k)%turn:0,games=[];let bye=null;
  for(let i=0;i<m/2;i++){let a=at(i),b=at(m-1-i);if(a>=n||b>=n){bye=a>=n?b:a;continue;}if(((i?i:k)+circle)%2)[a,b]=[b,a];games.push([a,b]);}return {games,bye};}
 function seasonStart(c,rules){if(!c.season||!Number.isFinite(c.season.from)){c.season={from:nextMatch()-Math.min(SEASON_AGO,rules.total-1)*864e5};saveClubs();}return c.season.from;}
@@ -3768,19 +3869,26 @@ function cupDay(po){
   games:ser.map(q=>{const home=(HOME_ICE[q.need-1]||HOME_ICE[3])[q.w[0]+q.w[1]]!=='A';return home?[q.a,q.b]:[q.b,q.a];})};};
  if(po.playin.some(q=>!decided(q)))return day('pi',po.playin,0);
  if(!po.rounds.length){if(!po.rested){po.rested=true;return {kind:'off',games:[],ser:[]};}
-  const n=po.rules.playoff,direct=n-po.playin.length,field=po.ids.slice(0,direct).concat(po.playin.map(winnerOf).sort((a,b)=>po.ids.indexOf(a)-po.ids.indexOf(b))),order=bracketOrder(n);
-  po.rounds.push(Array.from({length:n/2},(_,i)=>{const [x,y]=[order[2*i],order[2*i+1]].sort((a,b)=>a-b);return newSeries(field[x-1],field[y-1],x,y,po.rules.playoffWins);}));}
+  if(po.fields){const per=po.rules.per,ord=bracketOrder(per),w=po.rules.playoffWins;
+   if(per===1)po.rounds.push(crossRound(po,po.fields.map(f=>f[0])));
+   else po.rounds.push(po.fields.flatMap(f=>Array.from({length:per/2},(_,i)=>{const [x,y]=[ord[2*i],ord[2*i+1]].sort((a,b)=>a-b);return newSeries(f[x-1],f[y-1],x,y,w);})));}
+  else{const n=po.rules.playoff,direct=n-po.playin.length,field=po.ids.slice(0,direct).concat(po.playin.map(winnerOf).sort((a,b)=>po.ids.indexOf(a)-po.ids.indexOf(b))),order=bracketOrder(n);
+  po.rounds.push(Array.from({length:n/2},(_,i)=>{const [x,y]=[order[2*i],order[2*i+1]].sort((a,b)=>a-b);return newSeries(field[x-1],field[y-1],x,y,po.rules.playoffWins);}));}}
  let last=po.rounds.at(-1);
  if(last.every(decided)){if(last.length===1){po.champion=winnerOf(last[0]);return null;}
+  if(po.fields&&!po.crossed&&last.length===po.fields.length){po.rounds.push(last=crossRound(po,last.map(winnerOf)));return day('po',last,po.rounds.length-1);}
   const seed=q=>winnerOf(q)===q.a?[q.sa,q.a]:[q.sb,q.b];
   po.rounds.push(last=Array.from({length:last.length/2},(_,i)=>{const [x,y]=[seed(last[2*i]),seed(last[2*i+1])].sort((a,b)=>a[0]-b[0]);return newSeries(x[1],y[1],x[0],y[0],po.rules.playoffWins);}));}
  return day('po',last,po.rounds.length-1);}
-function newCup(ids,rules){const direct=rules.playin?rules.playoff-rules.playinTeams/2:0;
- return {rules,ids,rested:false,champion:null,rounds:[],playin:rules.playin?Array.from({length:rules.playinTeams/2},(_,i)=>{const x=direct+i,y=direct+rules.playinTeams-1-i;return newSeries(ids[x],ids[y],x+1,y+1,rules.playinWins);}):[]};}
+/* the winners of the divisions meet: the best of the regular season against the weakest, by the table of the whole league */
+function crossRound(po,ids){po.crossed=true;const w=[...ids].sort((a,b)=>po.ids.indexOf(a)-po.ids.indexOf(b)),ord=bracketOrder(w.length);
+ return Array.from({length:w.length/2},(_,i)=>{const [x,y]=[ord[2*i],ord[2*i+1]].sort((a,b)=>a-b);return newSeries(w[x-1],w[y-1],x,y,po.rules.playoffWins);});}
+function newCup(ids,rules,fields=null){const direct=rules.playin?rules.playoff-rules.playinTeams/2:0;
+ return {rules,ids,rested:false,champion:null,rounds:[],...fields&&{fields,field:fields.flat(),crossed:false,dr:Math.log2(rules.per)},playin:rules.playin?Array.from({length:rules.playinTeams/2},(_,i)=>{const x=direct+i,y=direct+rules.playinTeams-1-i;return newSeries(ids[x],ids[y],x+1,y+1,rules.playinWins);}):[]};}
 /* is my club still in the fight for the cup */
 function stillIn(S){const po=S.po;if(!po)return true;const all=[...po.playin,...po.rounds.flat()],mine=all.filter(q=>q.a===0||q.b===0);
  if(mine.some(q=>decided(q)&&winnerOf(q)!==0))return false;
- if(mine.length)return true;const place=po.ids.indexOf(0);return place<po.rules.playoff-po.playin.length;}
+ if(mine.length)return true;if(po.field)return po.field.includes(0);const place=po.ids.indexOf(0);return place<po.rules.playoff-po.playin.length;}
 /* the table of the regular season. Level on points: the games between those level (points taken in them), then goal
    difference, then wins, then goals scored. Seasons whose playoffs began before this rule keep the old order */
 function tableOrder(meet,canon){return table=>{const mutual=new Map(table.map(t=>[t.id,meet?table.reduce((s,u)=>s+(u!==t&&u.pts===t.pts?t.vs.get(t.id+':'+u.id)||0:0),0):0])),diff=t=>t.gf-t.ga;
@@ -3795,7 +3903,7 @@ elapsed=c.net?Math.min(clock,netData(c.net.id).upto):clock,
 seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.born:''),sig=[typeof nick==='string'?nick:'',c.net?c.net.members.map(m=>m.manager||'').join('|'):'',seed,rules.teams,rules.total,elapsed,Object.values(rules.cup),c.rule89,c.rule93,c.rule94,c.rule99,c.rule101,c.rule102,c.rule111,from,c.shape,c.sym,c.col,c.net&&[c.net.me,netData(c.net.id).ver,mkData(c.net.id).sqVer,slot],bought.map(p=>p.num+'@'+p.at),sold.map(p=>p.num+'@'+p.at),taken.map(p=>p.team+':'+p.num+'@'+p.at),absent.map(a=>a.n+'@'+a.from+'x'+a.g),JSON.stringify(dressed),JSON.stringify(setup),JSON.stringify(moves),JSON.stringify(c.edits),Math.floor(srvNow()/36e5)].join('|');
  if(seasonCache?.sig===sig)return seasonCache;
  const S={sig,seed,rule:c.rule87,hurtFrom:c.rule89,longFrom:c.rule101,engineFrom:c.rule93,nextFrom:c.rule111,fair:!!c.rule94,from,played:0,reg:rules.total,sched:[],po:null,out:new Map(),bought:bought.map(p=>seasonLook(c,p)),sold,taken,absent,moves,dressed,setup,...rules,teams:buildTeams(c,rules.teams,seed),players:new Map(),poPlayers:new Map(),next:new Map(),results:[],...c.net&&{net:c.net.id}};
- if(c.net){S.canon=S.teams.map(t=>t.k);S.local=[];S.canon.forEach((k,i)=>S.local[k]=i);}
+ if(c.net){S.canon=S.teams.map(t=>t.k);S.local=[];S.canon.forEach((k,i)=>S.local[k]=i);if(rules.cup.div>1&&S.canon.length%rules.cup.div===0)divSetup(S,rules.cup);}
  /* all: everybody the season started with; roster: who is still there */
  for(let i=1;i<S.teams.length;i++)S.teams[i].all=[...S.teams[i].roster];
  S.deals=botDeals(S,c);
@@ -3812,7 +3920,7 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  for(let r=0;;r++){let day;
   if(r<S.reg)day={kind:'reg',...c.net?netPairs(S,r):pairsOf(rules.teams,r),ser:[]};
   else if(elapsed<S.reg)break;
-  else{S.po||(S.po=newCup(order(table).map(t=>t.id),rules.cup));day=cupDay(S.po);if(!day)break;}
+  else{S.po||(S.po=newCup(order(table).map(t=>t.id),rules.cup,S.divN>1?Array.from({length:S.divN},(_,d)=>order(table).filter(t=>S.dv[t.id]===d).map(t=>t.id).slice(0,rules.cup.per)):null));day=cupDay(S.po);if(!day)break;}
   S.sched.push(day);
   /* the days still to come: every round of the league; in the knockout only as far as the next day with matches, the rest depends on results */
   if(r>=elapsed){if(day.kind!=='reg'&&day.games.length)break;continue;}
@@ -3831,7 +3939,7 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
   if(!cup&&m.end!=='void'){const k=id+':'+[b,a][side];t.vs.set(k,(t.vs.get(k)||0)+(won?2:m.end==='ot'||m.end==='so'?1:0));}
   if(cup){if(m.end!=='void')S.mood[id]=Math.round(clamp(MORALE_MID+(S.mood[id]-MORALE_MID)*.7+(won?7:-7),45,95));return;}
   /* a match that did not take place counts as played and nothing else */
-  if(m.end==='void'){t.gp++;t.form.push('v');return;}S.mood[id]=Math.round(clamp(MORALE_MID+(S.mood[id]-MORALE_MID)*.7+(won?7:-7),45,95));t.gp++;t.gf+=m.score[side];t.ga+=m.score[1-side];if(won){t.w++;t.pts+=2;t.form.push('w');}else if(m.end==='ot'||m.end==='so'){t.otl++;t.pts++;t.form.push('o');}else{t.l++;t.form.push('l');}});return m;}));{const od=order(table);S.places.push(od.findIndex(t=>t.id===0)+1);if(!cup)S.ranks.push(od.map(t=>t.id));}}
+  if(m.end==='void'){t.gp++;t.form.push('v');return;}S.mood[id]=Math.round(clamp(MORALE_MID+(S.mood[id]-MORALE_MID)*.7+(won?7:-7),45,95));t.gp++;t.gf+=m.score[side];t.ga+=m.score[1-side];if(won){t.w++;t.pts+=2;t.form.push('w');}else if(m.end==='ot'||m.end==='so'){t.otl++;t.pts++;t.form.push('o');}else{t.l++;t.form.push('l');}});return m;}));{const od=order(table),mine=S.divN>1?od.filter(t=>S.dv[t.id]===S.dv[0]):od;S.places.push(mine.findIndex(t=>t.id===0)+1);if(!cup)S.ranks.push(od.map(t=>t.id));}}
  S.total=S.sched.length;
  /* my squad shows the positions of today */
  if(moves)S.teams[0].roster=S.teams[0].roster.map(p=>{const pos=posNow(moves,p);return pos===p.pos?p:{...p,pos,pos0:p.pos};});
@@ -3839,7 +3947,8 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  /* home and away tables, and the goals of the knockout, from the same results */
  const byPts=(x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.id-y.id;S.home=home.sort(byPts);S.away=away.sort(byPts);S.cupG=cupG;
  followMoves(S,c);
- S.rank=id=>S.table.findIndex(t=>t.id===id)+1;
+ S.rank=id=>S.divN>1?S.table.filter(t=>S.dv[t.id]===S.dv[id]).findIndex(t=>t.id===id)+1:S.table.findIndex(t=>t.id===id)+1;
+ if(S.divN>1){S.dTable=Array.from({length:S.divN},(_,d)=>S.table.filter(t=>S.dv[t.id]===d));S.overall=id=>S.table.findIndex(t=>t.id===id)+1;}
  return seasonCache=S;}
 /* the statistics follow the player: sold to a club of this league, he is listed with it, all his numbers together;
    sold out of the league, he stays in the lists with no club (team null) */
@@ -3873,7 +3982,7 @@ function followMoves(S,c){
 function myGame(S,r){const games=S.sched[r]?.games||[],i=games.findIndex(g=>g.includes(0));if(i<0)return null;const [a,b]=games[i];return {a,b,home:a===0,foe:a===0?b:a,result:S.results[r]?.[i]||null};}
 /* the Home tab: the next match and four screens of the league - table, calendar, statistics, results */
 const HUBS=['table','cal','stats','res','news','fr'],STATS=['pts','goals','assists','plus','pim','goalies','val'],TLIST=['st','pp','pk','gf','ga','gd','pim','p1','p2','p3','home','away'],TLIST_PO=['po','gf','ga','gd','pim','p1','p2','p3'];
-let hub=null,hubTab='st',hubTPo=false,hubStat='pts',/* the statistics shown: false the regular season, true play-in and playoffs */hubPo=false,hubRound=null,hubDay=null,hubMonth=null,hubSig='';
+let hubDv=null,hub=null,hubTab='st',hubTPo=false,hubStat='pts',/* the statistics shown: false the regular season, true play-in and playoffs */hubPo=false,hubRound=null,hubDay=null,hubMonth=null,hubSig='';
 const HU={en:{nav:{table:'Table',cal:'Calendar',stats:'Statistics',res:'Results',news:'League news',fr:'Friendlies',mgs:'Managers'},back:'Back',
  stat:{val:'Squad value',pts:'Points',goals:'Goals',assists:'Assists',plus:'Plus-minus',pim:'Penalties',goalies:'Goalies',pp:'Power play',pk:'Penalty kill'},
  tl:{st:'Standings',pp:'Power play',pk:'Penalty kill',gf:'Goals scored',ga:'Goals against',gd:'Goal difference',home:'Home',away:'Away',po:'Bracket',per:'Per game',pim:'Penalties',p1:'1st period',p2:'2nd period',p3:'3rd period',min:'PIM'},
@@ -3899,29 +4008,31 @@ const edNow=p=>{try{const e=clubs[slot]?.edits?.[p.num+':'+p.name.en];return e?e
 const shortName=p=>{const [f,...l]=edNow(p).trim().split(' ');return l.length?f[0]+'. '+l.join(' '):f;};
 const formDots=(f,n=5)=>{const x=HU[lang];return `<span class="fm">${f.slice(-n).map(r=>`<i class="${r}" role="img" aria-label="${x.formT[r]}" title="${x.formT[r]}">${x.form[r]}</i>`).join('')}</span>`;};
 /* what a day of the season is called: a round, or a match of a knockout stage */
-function dayLabel(S,r){const x=HU[lang],d=S.sched[r];if(!d||d.kind==='reg')return x.round(r+1);if(d.kind==='off')return x.pause;return (d.kind==='pi'?x.pi:x.stage(d.series))+' · '+x.no(d.no);}
+function dayLabel(S,r){const x=HU[lang],d=S.sched[r];if(!d||d.kind==='reg')return x.round(r+1);if(d.kind==='off')return x.pause;return (d.kind==='pi'?x.pi:stageOf(S,d.round,d.series))+' · '+x.no(d.no);}
+/* a stage of the knockout: in a league with divisions the first rounds are played inside the division */
+const stageOf=(S,idx,len)=>S.po?.fields&&idx<S.po.dr?DV[lang].divRound(idx+1):HU[lang].stage(len);
 /* the bracket: a column for every stage that has begun, then the champion */
 function bracketHtml(c,S){const x=HU[lang],po=S.po;
  if(!po)return `<p class="none">${x.soon(dayText(roundDate(S.from,S.reg+(S.cup.playin?0:1))))}</p><p class="note">${playoffText(S.cup)}</p>`;
- const card=q=>`<div class="ser${q.a&&q.b?'':' mine'}">${[0,1].map(s=>{const id=s?q.b:q.a,over=decided(q);return `<div class="${over?q.w[s]>=q.need?'won':'out':''}"${tap('team',id)}><small>${s?q.sb:q.sa}</small>${teamIcon(S,id)}<b>${safe(teamName(S,id))}${teamMgr(S,id)}</b><u>${q.w[s]}</u></div>`;}).join('')}</div>`;
- const cols=[po.playin.length?[x.pi,po.playin]:null,...po.rounds.map(l=>[x.stage(l.length),l])].filter(Boolean);
+ const card=q=>`<div class="ser${q.a&&q.b?'':' mine'}${po.fields&&S.dv[q.a]===S.dv[q.b]?' dvs':''}" style="--c:${po.fields?dvColor(S,S.dv[q.a]):'#5f93bd'}">${[0,1].map(s=>{const id=s?q.b:q.a,over=decided(q);return `<div class="${over?q.w[s]>=q.need?'won':'out':''}"${tap('team',id)}><small>${s?q.sb:q.sa}</small>${teamIcon(S,id)}<b>${safe(teamName(S,id))}${teamMgr(S,id)}</b><u>${q.w[s]}</u></div>`;}).join('')}</div>`;
+ const cols=[po.playin.length?[x.pi,po.playin]:null,...po.rounds.map((l,i)=>[stageOf(S,i,l.length),l])].filter(Boolean);
  return `<div class="bracket">${cols.map(([t,l])=>`<div class="bcol"><h4>${t}</h4><div class="list">${l.map(card).join('')}</div></div>`).join('')}${po.champion===null?'':`<div class="bcol champ"><h4>${x.champion}</h4><div${tap('team',po.champion)}>${cupHtml(null,teamName(S,po.champion))}</div></div>`}</div>`;}
 /* the lists of the statistics screen */
-function leaders(S,k,po=false,full=false){const map=po?S.poStats:S.stats,all=[...map.values()],special=po?S.poSpecial:S.special,
+function leaders(S,k,po=false,full=false){const map=po?S.poStats:S.stats,all=dvF(S,[...map.values()],s=>s.team),special=po?S.poSpecial:S.special,
   /* in the knockout only the clubs that played there are listed */
   played=po&&new Set([...S.poPlayers.values()].map(s=>s.team));
  if(k==='pp'||k==='pk'){const pct=s=>k==='pp'?(s.ppo?s.ppg/s.ppo*100:0):(s.sh?(1-s.ppga/s.sh)*100:0);
-  return special.map((s,id)=>({id,...s,pct:pct(s)})).filter(s=>!played||played.has(s.id)).sort((a,b)=>b.pct-a.pct||(k==='pp'?b.ppg-a.ppg:a.ppga-b.ppga)||a.id-b.id);}
+  return dvF(S,special.map((s,id)=>({id,...s,pct:pct(s)}))).filter(s=>!played||played.has(s.id)).sort((a,b)=>b.pct-a.pct||(k==='pp'?b.ppg-a.ppg:a.ppga-b.ppga)||a.id-b.id);}
  if(k==='goalies'){const least=Math.max(1,Math.ceil((po?Math.max(0,...all.map(s=>s.gp)):Math.min(S.played,S.reg))/3));return all.filter(s=>s.p.pos==='G'&&s.gp>=least).map(s=>({...s,sv:(s.sa-s.ga)/s.sa*100,gaa:s.ga/s.gp})).sort((a,b)=>b.sv-a.sv||a.gaa-b.gaa).slice(0,full?1e9:20);}
  const v={pts:s=>[s.g+s.a,s.g],goals:s=>[s.g,s.g+s.a],assists:s=>[s.a,s.g+s.a],plus:s=>[s.pm,s.g+s.a],pim:s=>[s.pim,-s.gp]}[k];
  return all.filter(s=>s.p.pos!=='G'&&s.gp).sort((a,b)=>v(b)[0]-v(a)[0]||v(b)[1]-v(a)[1]||a.gp-b.gp||(a.team??99)-(b.team??99)||a.num-b.num).slice(0,full?1e9:20);}
 /* the rows of a table of the league: standings of the season, or of home games only, or of away games only */
 /* how far each club moved since the round before: from the order the table had after each round */
-function moveOf(S,id,i){const n=Math.min(S.played,S.reg);if(!S.ranks||n<2||!S.ranks[n-2]||!S.ranks[n-1])return '';const before=S.ranks[n-2].indexOf(id);if(before<0)return '';const d=before-i;
+function moveOf(S,id,i){const n=Math.min(S.played,S.reg);if(!S.ranks||n<2||!S.ranks[n-2]||!S.ranks[n-1])return '';const dvv=curDv(S),before=(dvv>=0?S.ranks[n-2].filter(x=>S.dv[x]===dvv):S.ranks[n-2]).indexOf(id);if(before<0)return '';const d=before-i;
  return d>0?`<i class="mv up" aria-label="+${d}">▲${d}</i>`:d<0?`<i class="mv dn" aria-label="${d}">▼${-d}</i>`:`<i class="mv eq" aria-hidden="true">—</i>`;}
 function standRows(S,list,form,direct,last,mv){const h=HU[lang].th;
  return `<div class="tbl st${form?'':' nf'}${mv?' mvs':''}" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${h.w}</span><span>${h.l}</span><span>${h.otl}</span><span>${h.goals}</span><span>${h.pts}</span>${form?`<span>${h.form}</span>`:''}</div>${list.map((t,i)=>
-  `<div class="tr${t.id?'':' me'}${direct!==undefined?(i<direct?' po':i<last?' pin':''):''}" role="row"><span>${i+1}${mv?moveOf(S,t.id,i):''}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span>${t.w}</span><span>${t.l}</span><span>${t.otl}</span><span>${t.gf}–${t.ga}</span><span class="pt">${t.pts}</span>${form?formDots(t.form):''}</div>`).join('')}</div>`;}
+  `<div class="tr${t.id?'':' me'}${direct!==undefined?(direct instanceof Set?(direct.has(t.id)?' po':''):i<direct?' po':i<last?' pin':''):''}" role="row"><span>${i+1}${mv?moveOf(S,t.id,i):''}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span>${t.w}</span><span>${t.l}</span><span>${t.otl}</span><span>${t.gf}–${t.ga}</span><span class="pt">${t.pts}</span>${form?formDots(t.form):''}</div>`).join('')}</div>`;}
 /* goals scored or conceded, in total and per game */
 function goalRows(S,list,k){const x=HU[lang],h=x.th;
  return `<div class="tbl gl" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${k==='pim'?x.tl.min:k==='gf'?x.tl.gf:x.tl.ga}</span><span>${x.tl.per}</span></div>${list.map((t,i)=>
@@ -3934,28 +4045,34 @@ function diffRows(S,list){const x=HU[lang],h=x.th,sg=n=>(n>0?'+':'')+n;
 function periodRows(S,list){const h=HU[lang].th;
  return `<div class="tbl st nf" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${h.team}</span><span>${h.gp}</span><span>${h.w}</span><span>${h.d}</span><span>${h.l}</span><span>${h.goals}</span><span>${h.pts}</span></div>${list.map((t,i)=>
   `<div class="tr${t.id?'':' me'}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.gp}</span><span>${t.w}</span><span>${t.d}</span><span>${t.l}</span><span>${t.gf}–${t.ga}</span><span class="pt">${t.pts}</span></div>`).join('')}</div>`;}
+/* divisions: the division shown in the tables and the statistics (mine at first), the chips to change it, the filter */
+const curDv=S=>S.divN>1?(hubDv===null?S.dv[0]:hubDv):-1;
+const dvF=(S,list,f=t=>t.id)=>{const d=curDv(S);return d<0||!S.dv?list:list.filter(t=>f(t)!=null&&S.dv[f(t)]===d);};
+const dvName=(S,d)=>divName(leagueOf(clubs[slot]),d),dvColor=(S,d)=>divCol(leagueOf(clubs[slot]),d);
+function dvChips(S){if(!(S.divN>1))return '';const cur=curDv(S);
+ return `<div class="chips dvs">${Array.from({length:S.divN},(_,d)=>`<button data-dvt="${d}" aria-pressed="${d===cur}" style="--c:${dvColor(S,d)}"><i></i>${safe(dvName(S,d))}</button>`).join('')}<button data-dvt="all" aria-pressed="${cur<0}">${DV[lang].tabAll}</button></div>`;}
 function tableHtml(S){const x=HU[lang],po=hubTPo,kinds=po?TLIST_PO:TLIST;if(!kinds.includes(hubTab))hubTab=kinds[0];
- const head=`<div class="chips parts">${x.parts.map((t,i)=>`<button data-tpart="${i}" aria-pressed="${!!i===po}">${t}</button>`).join('')}</div><div class="chips lst">${kinds.map(k=>`<button data-tbl="${k}" aria-pressed="${k===hubTab}">${x.tl[k]}</button>`).join('')}</div>`;
+ const head=`<div class="chips parts">${x.parts.map((t,i)=>`<button data-tpart="${i}" aria-pressed="${!!i===po}">${t}</button>`).join('')}</div><div class="chips lst">${kinds.map(k=>`<button data-tbl="${k}" aria-pressed="${k===hubTab}">${x.tl[k]}</button>`).join('')}</div>${hubTab==='po'?'':dvChips(S)}`;
  if(hubTab==='po')return head+bracketHtml(clubs[slot],S);
  if(hubTab==='pp'||hubTab==='pk')return head+statBody(S,hubTab,false);
- if(hubTab==='gf'||hubTab==='ga'){const src=po?S.cupG.filter(t=>t.gp):S.table.map(t=>t),k=hubTab,list=[...src].sort(k==='gf'?(a,b)=>b.gf-a.gf||a.ga-b.ga||a.id-b.id:(a,b)=>a.ga-b.ga||b.gf-a.gf||a.id-b.id);
+ if(hubTab==='gf'||hubTab==='ga'){const src=dvF(S,po?S.cupG.filter(t=>t.gp):S.table.map(t=>t)),k=hubTab,list=[...src].sort(k==='gf'?(a,b)=>b.gf-a.gf||a.ga-b.ga||a.id-b.id:(a,b)=>a.ga-b.ga||b.gf-a.gf||a.id-b.id);
   return head+(list.length?goalRows(S,list,k):`<p class="none">${x.poSoon}</p>`);}
 
- if(hubTab==='gd'){const src=po?S.cupG.filter(t=>t.gp):S.table.map(t=>t),list=[...src].sort((a,b)=>(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id-b.id);
+ if(hubTab==='gd'){const src=dvF(S,po?S.cupG.filter(t=>t.gp):S.table.map(t=>t)),list=[...src].sort((a,b)=>(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id-b.id);
   return head+(list.length?diffRows(S,list):`<p class="none">${x.poSoon}</p>`);}
- if(hubTab==='pim'){const src=(po?S.pimPo:S.pimT).filter(t=>t.gp),list=[...src].sort((a,b)=>b.pim-a.pim||a.gp-b.gp||a.id-b.id);
+ if(hubTab==='pim'){const src=dvF(S,(po?S.pimPo:S.pimT).filter(t=>t.gp)),list=[...src].sort((a,b)=>b.pim-a.pim||a.gp-b.gp||a.id-b.id);
   return head+(list.length?goalRows(S,list,'pim'):`<p class="none">${po?x.poSoon:x.empty}</p>`);}
- if(/^p[123]$/.test(hubTab)){const j=+hubTab[1]-1,src=(po?S.perPo:S.per)[j].filter(t=>t.gp),list=[...src].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id-b.id);
+ if(/^p[123]$/.test(hubTab)){const j=+hubTab[1]-1,src=dvF(S,(po?S.perPo:S.per)[j].filter(t=>t.gp)),list=[...src].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id-b.id);
   return head+(list.length?periodRows(S,list):`<p class="none">${po?x.poSoon:x.empty}</p>`);}
- if(hubTab==='home'||hubTab==='away')return head+standRows(S,hubTab==='home'?S.home:S.away,false);
- const o=S.cup,direct=o?(o.playin?o.playoff-o.playinTeams/2:o.playoff):0,last=o?.playin?direct+o.playinTeams:direct;
- return head+standRows(S,S.table,true,direct,last,true)+`<p class="note">${direct?`<i class="po"></i>${x.legend.direct}${o.playin?` <i class="pin"></i>${x.legend.pin}`:''} · `:''}${x.help}</p>`;}
-function valueHtml(S){const x=HU[lang],c=clubs[slot],list=S.teams.map((_,id)=>({id,v:squadValue(c,S,id),n:teamSquad(c,S,id).length})).sort((a,b)=>b.v-a.v);
+ if(hubTab==='home'||hubTab==='away')return head+standRows(S,dvF(S,hubTab==='home'?S.home:S.away),false);
+ const o=S.cup,dvv=curDv(S),direct=S.divN>1?(dvv>=0?o.per:new Set(S.dTable.flatMap(l=>l.slice(0,o.per).map(t=>t.id)))):o?(o.playin?o.playoff-o.playinTeams/2:o.playoff):0,last=o?.playin?direct+o.playinTeams:direct;
+ return head+standRows(S,dvv>=0?S.dTable[dvv]:S.table,true,direct,last,true)+`<p class="note">${direct&&(direct.size||direct)?`<i class="po"></i>${x.legend.direct}${o.playin?` <i class="pin"></i>${x.legend.pin}`:''} · `:''}${x.help}</p>`;}
+function valueHtml(S){const x=HU[lang],c=clubs[slot],list=dvF(S,S.teams.map((_,id)=>({id,v:squadValue(c,S,id),n:teamSquad(c,S,id).length}))).sort((a,b)=>b.v-a.v);
  return `<div class="tbl val" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${x.th.team}</span><span>${x.players}</span><span>${x.avg}</span><span>${VW[lang].value}</span></div>${list.map((t,i)=>`<div class="tr${t.id?'':' me'}" role="row"><span>${i+1}</span><span class="nm"${tap('team',t.id)}>${teamIcon(S,t.id)}<b>${safe(teamName(S,t.id))}${teamMgr(S,t.id)}</b></span><span>${t.n}</span><span data-v="${t.n?t.v/t.n:0}">${shortPrice(t.v/t.n)}</span><span class="pt" data-v="${t.v}">${shortPrice(t.v)}</span></div>`).join('')}</div>`;}
 function statsHtml(S){const x=HU[lang],k=hubStat,list=hubPo?STATS.filter(s=>s!=='val'):STATS;if(!list.includes(k))hubStat=k0(list);
  const kk=hubStat,parts=`<div class="chips parts p3">${[...x.parts,REC[lang].tab].map((t,i)=>`<button data-part="${i}" aria-pressed="${hubRecs?i===2:i<2&&(i===1)===hubPo}">${t}</button>`).join('')}</div>`;
  if(hubRecs)return parts+recHtml(S,clubs[slot]);
- const chips=parts+`<div class="chips lst">${list.map(s=>`<button data-stat="${s}" aria-pressed="${s===kk}">${x.stat[s]}</button>`).join('')}</div>`;
+ const chips=parts+`<div class="chips lst">${list.map(s=>`<button data-stat="${s}" aria-pressed="${s===kk}">${x.stat[s]}</button>`).join('')}</div>`+dvChips(S);
  if(kk==='val')return chips+valueHtml(S);
  return chips+statBody(S,kk,hubPo);}
 const k0=l=>l[0];
@@ -3975,9 +4092,9 @@ function statBody(S,k,po){const x=HU[lang],h=x.th,teams=k==='pp'||k==='pk';
  const strong={pts:'pts',goals:'g',assists:'a',plus:'pm',pim:'pim',goalies:'sv',pp:'pct',pk:'pct'}[k];
  return `<div class="tbl ${teams?'teams':'pl'} c${cols.length}" style="--n:${cols.length}" role="table"><div class="tr th" role="row"><span>#</span><span class="nm">${teams?h.team:h.player}</span>${teams?'':`<span class="cl">${h.team}</span>`}${cols.map(c=>`<span data-k="${c}">${h[c]}</span>`).join('')}</div>${srvRows(S,k,po,teams,now).map((s,i)=>{const id=teams?s.id:s.team,none=id===null,key=(none?0:id)+':'+(teams?'':s.num);
   return `<div class="tr${id===0?' me':''}${teams?'':' t'+(rcls(now(s))||'n')}" role="row"><span>${i+1}</span><span class="nm"${teams?tap('team',id):tap('pl',key)}>${teams?teamIcon(S,id)+`<b>${safe(teamName(S,id))}${teamMgr(S,id)}</b>`:`<b>${shortName(s.p)}</b>`}</span>${teams?'':none?`<span class="cl free"><small>${x.noClub}</small></span>`:`<span class="cl"${tap('team',id)}>${teamIcon(S,id)}<small>${safe(teamName(S,id))}</small></span>`}${cols.map(c=>`<span${c===strong?' class="pt"':''}${c==='nat'?` data-v="${safe((NATIONS[s.p.nat]||['','',''])[lang==='ru'?2:1]||'')}"`:''}>${val(s,c)}</span>`).join('')}</div>`;}).join('')}</div>${k==='goalies'?`<p class="note">${x.pctNote}</p>`:''}`;}
-function resultsHtml(S){const x=HU[lang];hubRound=Math.max(0,Math.min(S.total-1,hubRound??Math.max(0,S.played-1)));const r=hubRound,{games,bye=null,ser,kind}=S.sched[r],res=S.results[r];
+function resultsHtml(S){const x=HU[lang];hubRound=Math.max(0,Math.min(S.total-1,hubRound??Math.max(0,S.played-1)));const r=hubRound,{games,bye=null,ser,kind}=S.sched[r],byes=S.sched[r].byes||(bye===null?[]:[bye]),res=S.results[r];
  return `<div class="rhead"><button data-round="-1"${r?'':' disabled'} aria-label="${x.prev}">‹</button><b id="hubSel">${dayLabel(S,r)}</b><button data-round="1"${r<S.total-1?'':' disabled'} aria-label="${x.fwd}">›</button></div>
-  <div class="games">${games.map(([a,b],i)=>{const m=res?.[i],q=ser[i],w=m?.series||q&&(q.a===a?q.w:[q.w[1],q.w[0]]),wins=s=>w?`<i class="sw">${w[s]}</i>`:'';return `<div class="gm${a&&b?'':' me'}"><b class="h"${tap('team',a)}>${safe(teamName(S,a))}${wins(0)}</b><span${tap('team',a)}>${teamIcon(S,a)}</span><span class="sc${m?'':' wait'}"${m?tap('match',r+':'+i)+` aria-label="${VW[lang].sheet}"`:''}>${m?`${scoreText(m)}${m.end?`<small title="${x[m.end+'L']}">${x[m.end]}</small>`:''}`:MATCH_HOUR+':00'}</span><span${tap('team',b)}>${teamIcon(S,b)}</span><b${tap('team',b)}>${wins(1)}${safe(teamName(S,b))}</b></div>`;}).join('')}</div>${kind==='off'?`<p class="none">${x.pause}</p>`:''}${bye===null?'':`<p class="note">${x.offT(safe(teamName(S,bye)))}</p>`}`;}
+  <div class="games">${games.map(([a,b],i)=>{const m=res?.[i],q=ser[i],w=m?.series||q&&(q.a===a?q.w:[q.w[1],q.w[0]]),wins=s=>w?`<i class="sw">${w[s]}</i>`:'';return `<div class="gm${a&&b?'':' me'}"${S.divN>1&&S.dv[a]===S.dv[b]&&kind==='reg'?` style="--c:${dvColor(S,S.dv[a])}" data-dv`:''}><b class="h"${tap('team',a)}>${safe(teamName(S,a))}${wins(0)}</b><span${tap('team',a)}>${teamIcon(S,a)}</span><span class="sc${m?'':' wait'}"${m?tap('match',r+':'+i)+` aria-label="${VW[lang].sheet}"`:''}>${m?`${scoreText(m)}${m.end?`<small title="${x[m.end+'L']}">${x[m.end]}</small>`:''}`:MATCH_HOUR+':00'}</span><span${tap('team',b)}>${teamIcon(S,b)}</span><b${tap('team',b)}>${wins(1)}${safe(teamName(S,b))}</b></div>`;}).join('')}</div>${kind==='off'?`<p class="none">${x.pause}</p>`:''}${byes.map(b=>`<p class="note">${x.offT(safe(teamName(S,b)))}</p>`).join('')}`;}
 /* a match that did not take place has no score */
 const scoreText=m=>m.end==='void'?'–:–':m.score.join(':');
 /* my own matches by date */
@@ -4044,6 +4161,7 @@ function hubClick(b){const d=b.dataset,c=clubs[slot],focus=q=>$('club').querySel
  else if(d.act==='hubBack'){q=`#caHubNav [data-hub="${hub}"]`;hub=null;}
  else if(d.tpart){hubTPo=d.tpart==='1';hubTab=hubTPo?'po':'st';q=`[data-tpart="${d.tpart}"]`;}
  else if(d.tbl){hubTab=d.tbl;q=`[data-tbl="${d.tbl}"]`;}
+ else if(d.dvt){hubDv=d.dvt==='all'?-1:+d.dvt;q=`[data-dvt="${d.dvt}"]`;}
  else if(d.match){openView({match:d.match});return true;}
  else if(d.part){hubPo=d.part==='1';hubRecs=d.part==='2';q=`[data-part="${d.part}"]`;}
  else if(d.rec){hubRecT=d.rec;q=`[data-rec="${d.rec}"]`;}
@@ -4484,7 +4602,7 @@ function payDay(c){settleMarket(c);const log=dealsOf(c);let S=seasonOf(c),sum=0,
  for(let r=first;r<S.played;r++){recordDressed(c,S,r);S=seasonOf(c);const at=+roundDate(S.from,r);c.paid=at;afterMatch(c,S,r);sideline(c,S,r);S={...S,absent:Object.values(c.absent||{})};const deal=[...log].reverse().find(d=>d.at<at),g=myGame(S,r);const end=g?.result?.end;
   /* sponsors pay nothing for a match that did not take place or was forfeited */
   if(!deal||!covers(deal,at)||!g?.result||end==='void'||end==='tech'&&g.result.score[g.home?0:1]<g.result.score[g.home?1:0])continue;
-  const side=g.home?0:1,[mine,theirs]=[g.result.score[side],g.result.score[1-side]],v=DEALS[deal.id]({win:mine>theirs,goals:mine,against:theirs,place:S.places[r],teams:S.teams.length});
+  const side=g.home?0:1,[mine,theirs]=[g.result.score[side],g.result.score[1-side]],v=DEALS[deal.id]({win:mine>theirs,goals:mine,against:theirs,place:S.places[r],teams:S.divSize||S.teams.length});
   sum+=v;last={id:deal.id,sum:v};}
  if(last){c.lastPay=last;c.earned=(c.earned||0)+sum;if(sum){c.money=cashOf(c)+sum;c.budget=2;}}
  saveClubs();squadSig='';finishSeason(c,seasonOf(c));return last&&{id:last.id,sum};}
@@ -4573,14 +4691,15 @@ function addGain(c,p,k,amount){const t=trainOf(c),from=k==='r'?p.base:subRatings
 const VID_MAX={cf:8,cd:8,cg:4,cfit:8,cpp:8,cpk:8,doctor:4,scout:4,lawyer:4,psych:4,analyst:4,massage:6,money:5};
 const vidsUsed=(c,k)=>c.vids?.m===nextMatch()&&c.vids.n[k]||0;
 function countVid(c,k){if(c.vids?.m!==nextMatch())c.vids={m:nextMatch(),n:{}};c.vids.n[k]=(c.vids.n[k]||0)+1;}
-const vidsOut=(c,k)=>vidsUsed(c,k)>=VID_MAX[k];
-const MT={en:{max:n=>`Maximum reached: ${n} videos per match day. New ones after the 20:00 match`,sure:'Sure?',coin:n=>`Finish now for ${n} Puck Coins`,need:n=>`Not enough Puck Coins: ${n} more needed`,finished:'Timer finished'},
- ru:{max:n=>`Достигнут максимум: ${n} видео за тур. Новые после матча в 20:00`,sure:'Точно?',coin:n=>`Завершить сразу за ${n} Puck Coins`,need:n=>`Не хватает Puck Coins: нужно ещё ${n}`,finished:'Таймер завершён'}};
+const vidMsg=k=>leagueOf(clubs[slot])?.video===false?MT[lang].noVid:MT[lang].max(VID_MAX[k]);
+const vidsOut=(c,k)=>vidsUsed(c,k)>=VID_MAX[k]||leagueOf(c)?.video===false;
+const MT={en:{noCoin:'Speeding up with Puck Coins is off in this league',noVid:'Videos are off in this league',max:n=>`Maximum reached: ${n} videos per match day. New ones after the 20:00 match`,sure:'Sure?',coin:n=>`Finish now for ${n} Puck Coins`,need:n=>`Not enough Puck Coins: ${n} more needed`,finished:'Timer finished'},
+ ru:{noCoin:'В этой лиге ускорение за Puck Coins выключено',noVid:'В этой лиге видео выключены',max:n=>`Достигнут максимум: ${n} видео за тур. Новые после матча в 20:00`,sure:'Точно?',coin:n=>`Завершить сразу за ${n} Puck Coins`,need:n=>`Не хватает Puck Coins: нужно ещё ${n}`,finished:'Таймер завершён'}};
 /* ---- finishing any timer at once: every started two hours cost 4 coins ---- */
 const coinCost=end=>Math.max(1,Math.ceil((end-srvNow())/BOOST_MS))*4;
 let coinAsk=null,coinTimer=null;
 const coinLabel=(id,end)=>`${coinAsk===id?MT[lang].sure+' ':UI.forward+' '}${coinCost(end)} ${coin()}`;
-function coinBtn(id,end){if(!coinsAllowed(clubs[slot]))return '';return `<button class="coinSkip${coinAsk===id?' sure':''}" data-coin="${id}" data-cend="${end}" aria-label="${MT[lang].coin(coinCost(end))}">${coinLabel(id,end)}</button>`;}
+function coinBtn(id,end){if(!coinsAllowed(clubs[slot]))return `<button class="coinSkip" data-lock="coins" aria-label="${MT[lang].noCoin}">${UI.forward} ${coinCost(end)} ${coin()}</button>`;return `<button class="coinSkip${coinAsk===id?' sure':''}" data-coin="${id}" data-cend="${end}" aria-label="${MT[lang].coin(coinCost(end))}">${coinLabel(id,end)}</button>`;}
 function setWallet(v){wallet=v;try{localStorage.setItem('hom-coins',wallet);gSeal();}catch(e){}paintWallet();}
 /* two taps, so coins are never spent by accident */
 function coinSkip(id){const c=clubs[slot],j=jobOf(c,id);if(!coinsAllowed(c)||!j||ended(j.end))return;const cost=coinCost(j.end);
@@ -4740,7 +4859,7 @@ ru:{five:'5 мин',enTag:'пуст. вор.',close:'Закрыть',back:'На�
 function openView(v){views.push(v);$('toast').hidden=true;card=null;$('caCard').hidden=true;paintView(clubs[slot]);$('caView').querySelector('.vwX').focus({preventScroll:true});}
 function closeView(){if(!views.length)return;views.pop();paintView(clubs[slot]);if(views.length)$('caView').querySelector('.vwX').focus({preventScroll:true});}
 function teamView(c,S,id){const x=VW[lang],t=S.table.find(q=>q.id===id),P=SQ[lang].pos,list=[...teamSquad(c,S,id)].sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos)||b.rating-a.rating);
- return {title:safe(teamName(S,id)),head:`${teamIcon(S,id)}<div><b>${safe(teamName(S,id))}${teamMgr(S,id)}</b><small>${x.place}: ${S.rank(id)} · ${t.pts} ${x.pts} · ${x.value}: ${shortPrice(squadValue(c,S,id))}</small></div>${formDots(t.form)}`,
+ return {title:safe(teamName(S,id)),head:`${teamIcon(S,id)}<div><b>${safe(teamName(S,id))}${teamMgr(S,id)}</b><small>${x.place}: ${S.rank(id)}${S.divN>1?' · '+safe(dvName(S,S.dv[id])):''} · ${t.pts} ${x.pts} · ${x.value}: ${shortPrice(squadValue(c,S,id))}</small></div>${formDots(t.form)}`,
  body:csTabs()+(tvTab==='stats'?clubStatsHtml(c,S,id):`<div class="vwList">${list.map(p=>{const s=S.career(id,p.num);return `<div class="vwRow"${tap('pl',id+':'+p.num)}><i>${P[p.pos]}</i><b>${p.name.en}${id&&benched(S,id,p.num,S.played)?` <span class="inj" title="${x.misses(S.out.get(id+':'+p.num).from+S.out.get(id+':'+p.num).g-S.played+1)}">${CROSS}</span>`:''}</b><small>${NATIONS[p.nat][0]} ${p.age}</small><small>${p.pos==='G'?'':`${s?.g||0} + ${s?.a||0}`}</small><u class="${rcls(p.rating)}">${p.rating}</u><em>${shortPrice(id?playerPrice(p.rating,p.age,p.pos):p.price)}</em></div>`;}).join('')}</div>`)};}
 /* the match a link points to: "r:g" of the season, "f:i" a friendly of this round */
 function matchOf(c,S,key){const [a,b]=key.split(':');
@@ -5528,14 +5647,14 @@ const ITEMS=[['pack0','k','#c98a4b'],['pack1','k','#c4d4e4'],['pack2','k','#ffc9
 ['rushT','c','#f57c0a'],['whistle','c','#5c6bc0'],['rushS','c','#b04fd0'],['watch','c','#607d8b'],['cash','c','#17804a'],['cash3','c','#0f7a8c'],['cash5','c','#1457a8'],['cash10','c','#b8860b']];
 const SPEEDERS=['rushT','whistle','rushS','watch'],itemOf=k=>ITEMS.find(q=>q[0]===k);
 const BG={en:{info:'About this item',bag:'Bag',back:'Back',empty:'The bag is empty',emptyH:'Bought player packs and rewards appear here',which:'Which slot is it for?',slot:n=>`Slot ${n}`,noClub:'Create a club first',who:'Choose a player',to:'New position',use:'Use',open:'Open the pack',have:n=>`In the bag: ${n}`,
-  put:n=>`${n} is in your bag`,done:'Done',full:n=>`No room: ${n} of ${SQUAD_MAX} in the squad`,nobody:'No suitable players',fit:'Everybody is in full form',glad:'Everybody is in the best mood',rubbed:'Everybody is already boosted',active:t=>`Already working: ${t} left`,noTrain:'No training is running',noJob:'Nobody on the staff is busy',off:'Speeding up is off in this league',ended:'This league is over',playoffs:'Packs cannot be opened in the playoffs',
+  noItems:'Items are off in this league',put:n=>`${n} is in your bag`,done:'Done',full:n=>`No room: ${n} of ${SQUAD_MAX} in the squad`,nobody:'No suitable players',fit:'Everybody is in full form',glad:'Everybody is in the best mood',rubbed:'Everybody is already boosted',active:t=>`Already working: ${t} left`,noTrain:'No training is running',noJob:'Nobody on the staff is busy',off:'Speeding up is off in this league',ended:'This league is over',playoffs:'Packs cannot be opened in the playoffs',
   team:'The whole team',cashNow:'Club money',tr:'Coaches ×2',st:'Staff ×2',nowT:'Training sessions running now',nowS:'Staff jobs running now',
   names:{pack0:'Bronze pack',pack1:'Silver pack',pack2:'Gold pack',pack3:'Mystery pack',pack4:'Star pack',pack5:'Goalie pack',pack6:'Defender pack',pack7:'Forward pack',pack8:'Young pack',pack9:'Veteran pack',pack10:'Blind pack',ovr:'+1 rating',pp:'+1 power play',pk:'+1 penalty kill',ot:'+1 overtime',so:'+1 shootout',posF:'Forward position change',posD:'Defence position change',medkit:'First aid kit',appeal:'Appeal',energy:'Energy drinks',party:'Team party',rub:'Team massage',rushT:'Coach booster, 24 h',whistle:'Coach’s whistle',rushS:'Staff booster, 24 h',watch:'Stopwatch',cash:'Cash briefcase, $1M',cash3:'Cash briefcase, $3M',cash5:'Cash briefcase, $5M',cash10:'Cash briefcase, $10M'},
   text:{pack0:'Three new players for the club you choose.',pack1:'Three new players for the club you choose.',pack2:'Three new players for the club you choose.',pack3:'One new player. The chances are a secret.',pack4:'One strong new player for the club you choose.',pack5:'Two new goalies for the club you choose.',pack6:'Two new defencemen for the club you choose.',pack7:'Two new forwards for the club you choose.',pack8:'Three new players under 23 for the club you choose.',pack9:'Three new players over 30 for the club you choose.',pack10:'Five hidden cards, one player. Pick a card: you get a random one of the five (99, 90, 80, 70, 60).',ovr:'+1 to the 5×5 rating of one player.',pp:'+1 to the power play rating of one player.',pk:'+1 to the penalty kill rating of one player.',ot:'+1 to the overtime rating of one player.',so:'+1 to the shootout rating of one player.',
    posF:'Moves a forward to another forward position: LW, C or RW.',posD:'Moves a defenceman to the other side: LD or RD.',medkit:'An injured player is fit at once.',appeal:'A suspension of one player is lifted at once.',energy:'Form of the whole team becomes 100%.',party:'Morale of the whole team becomes 100%.',rub:'The whole team is boosted until the next match.',
    rushT:'For 24 hours all coaches work twice as fast.',whistle:'All running training sessions are finished at once.',rushS:'For 24 hours the doctor, lawyer, psychologist, masseur, scout and analyst work twice as fast.',watch:'All running jobs of the staff are finished at once.',cash:'+$1,000,000 to the club’s money.',cash3:'+$3,000,000 to the club’s money.',cash5:'+$5,000,000 to the club’s money.',cash10:'+$10,000,000 to the club’s money.'}},
  ru:{info:'Про предмет',bag:'Сумка',back:'Назад',empty:'Сумка пуста',emptyH:'Здесь появляются купленные паки и награды',which:'Для какого слота?',slot:n=>`Слот ${n}`,noClub:'Сначала создайте клуб',who:'Выберите игрока',to:'Новая позиция',use:'Использовать',open:'Открыть пак',have:n=>`В сумке: ${n}`,
-  put:n=>`${n}: предмет в сумке`,done:'Готово',full:n=>`Нет мест: в составе ${n} из ${SQUAD_MAX}`,nobody:'Нет подходящих игроков',fit:'Все уже в полной форме',glad:'У всех уже лучшая мораль',rubbed:'Все уже усилены',active:t=>`Уже действует: осталось ${t}`,noTrain:'Сейчас никто не тренируется',noJob:'Персонал сейчас свободен',off:'В этой лиге ускорение выключено',ended:'Лига уже завершена',playoffs:'В плей-офф паки открывать нельзя',
+  noItems:'В этой лиге предметы выключены',put:n=>`${n}: предмет в сумке`,done:'Готово',full:n=>`Нет мест: в составе ${n} из ${SQUAD_MAX}`,nobody:'Нет подходящих игроков',fit:'Все уже в полной форме',glad:'У всех уже лучшая мораль',rubbed:'Все уже усилены',active:t=>`Уже действует: осталось ${t}`,noTrain:'Сейчас никто не тренируется',noJob:'Персонал сейчас свободен',off:'В этой лиге ускорение выключено',ended:'Лига уже завершена',playoffs:'В плей-офф паки открывать нельзя',
   team:'Вся команда',cashNow:'Деньги клуба',tr:'Тренеры ×2',st:'Персонал ×2',nowT:'Сейчас идёт тренировок',nowS:'Сейчас идёт дел у персонала',
   names:{pack0:'Бронзовый пак',pack1:'Серебряный пак',pack2:'Золотой пак',pack3:'Mystery Pack',pack4:'Звёздный пак',pack5:'Пак вратарей',pack6:'Пак защитников',pack7:'Пак нападающих',pack8:'Пак молодых',pack9:'Пак ветеранов',pack10:'Слепой пак',ovr:'+1 к рейтингу',pp:'+1 к большинству',pk:'+1 к меньшинству',ot:'+1 к овертайму',so:'+1 к буллитам',posF:'Смена позиции нападающего',posD:'Смена позиции защитника',medkit:'Аптечка',appeal:'Апелляция',energy:'Энергетики',party:'Командный праздник',rub:'Командный массаж',rushT:'Ускоритель тренеров, 24 ч',whistle:'Свисток тренера',rushS:'Ускоритель персонала, 24 ч',watch:'Секундомер',cash:'Чемодан денег, $1 млн',cash3:'Чемодан денег, $3 млн',cash5:'Чемодан денег, $5 млн',cash10:'Чемодан денег, $10 млн'},
   text:{pack0:'Три новых игрока в клуб, который вы выберете.',pack1:'Три новых игрока в клуб, который вы выберете.',pack2:'Три новых игрока в клуб, который вы выберете.',pack3:'Один новый игрок. Шансы секретны.',pack4:'Один сильный новый игрок в клуб, который вы выберете.',pack5:'Два новых вратаря в клуб, который вы выберете.',pack6:'Два новых защитника в клуб, который вы выберете.',pack7:'Два новых нападающих в клуб, который вы выберете.',pack8:'Три новых игрока младше 23 лет в клуб, который вы выберете.',pack9:'Три новых игрока старше 30 лет в клуб, который вы выберете.',pack10:'Пять закрытых карточек, один игрок. Выберите карточку: достанется случайный из пяти (99, 90, 80, 70, 60).',ovr:'+1 к рейтингу 5×5 одному игроку.',pp:'+1 к рейтингу большинства одному игроку.',pk:'+1 к рейтингу меньшинства одному игроку.',ot:'+1 к рейтингу овертайма одному игроку.',so:'+1 к рейтингу буллитов одному игроку.',
@@ -5609,6 +5728,7 @@ function itemPlayers(c,k){const o=officeOf(c);return clubSquad(c).filter(p=>RATE
 /* why club i cannot use the item now; '' if it can */
 function whyNot(i,k){return withSlot(i,c=>{const x=BG[lang],kind=itemOf(k)[1],all=clubSquad(c);
  if(c.over)return x.ended;
+ if(leagueOf(c)?.items===false)return x.noItems;
  if(SPEEDERS.includes(k)&&!coinsAllowed(c))return x.off;
  if(kind==='k')return transfersShut(c)?x.playoffs:all.length+PACKS[+k.slice(4)][4]>SQUAD_MAX?x.full(all.length):'';
  if(kind==='p')return itemPlayers(c,k).length?'':x.nobody;
@@ -6350,9 +6470,9 @@ const netGate=()=>!CLOUD_ON?'site':!signedIn()?'sign':!netOk()?'agree':null;
 /* ---- what others wrote is checked before it is shown ---- */
 const netClub=c=>({name:String(c?.name??'').slice(0,18),shape:SHAPES[c?.shape]||c?.shape===NONE?c.shape:0,sym:Number.isInteger(c?.sym)&&c.sym>=0&&c.sym<110?c.sym:0,col:COLS[c?.col]?c.col:0});
 function netRules(l){const r=l?.rules||{},size=teamsOk(l?.size)?l.size:minTeams(),int=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
- const playoff=playoffSizes(size).includes(r.playoff)?r.playoff:bestPlayoff(size)||2,pin=playinSizes(size,playoff),playin=r.playin===true&&pin.includes(r.playinTeams);
+ const dv=divRules(r,size),dvOn=dv.div>1,playoff=dvOn?dv.div*dv.per:playoffSizes(size).includes(r.playoff)?r.playoff:bestPlayoff(size)||2,pin=playinSizes(size,playoff),playin=!dvOn&&r.playin===true&&pin.includes(r.playinTeams);
  return {teams:size,rounds:int(r.rounds,1,MAX_ROUNDS,2),playoff,playin,playinTeams:playin?r.playinTeams:0,playoffWins:int(r.playoffWins,1,MAX_WINS,MAX_WINS),playinWins:int(r.playinWins,1,MAX_WINS,2),
-  buy:LIMITS.includes(r.buy)?r.buy:0,sell:LIMITS.includes(r.sell)?r.sell:0,coins:r.coins!==false,emb:int(r.emb,0,LG_ICONS.length-1,0),col:int(r.col,0,LG_COLS.length-1,15)};}
+  buy:LIMITS.includes(r.buy)?r.buy:0,sell:LIMITS.includes(r.sell)?r.sell:0,coins:r.coins!==false,emb:int(r.emb,0,LG_ICONS.length-1,0),col:int(r.col,0,LG_COLS.length-1,15),div:dv.div,reg:dv.reg,per:dv.per,dn:dv.dn,dc:dv.dc,items:dv.items,video:dv.video,games:dv.games};}
 const netSeason=own=>({teams:own.teams,rounds:own.rounds,total:leagueDays(own),cup:poRules(own,own.teams)});
 const netFindLeague=id=>netList().find(l=>l.id===id)||nv.found?.find(l=>l.id===id);
 const netWhen=d=>{const t=new Date(d);return isNaN(t)?'':t.toLocaleString(lang,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
@@ -6384,7 +6504,7 @@ function netFind(){if(!netReady())return;const q=$('lgInput').value.trim();if(q=
 let listSig='';
 function netListPaint(){const x=NL[lang],y=LG[lang],box=$('lgList'),l=nv.found;
  const html=!l?`<p>${nv.findErr?netProblem(nv.findErr):x.load}</p>`:(nv.findErr?`<p>${netProblem(nv.findErr)}</p>`:'')+(l.length?l.map(q=>{const r=netRules(q),mine=!!q.mine,name=safe(String(q.name)),count=`${+q.joined||0}/${r.teams}`,say=y.taken(+q.joined||0,r.teams);
-  return `<div class="lgItem"><button class="lgRow" data-league="${safe(String(q.id))}" aria-label="${name}. ${y.closedL}. ${say}. ${mine?y.mine:y.go}"${mine?' disabled':''}>${lgIcon(r)}<b>${UI.lock} ${name}</b><em title="${say}">${UI.people} ${count}</em><span>${mine?y.mine:y.go}</span></button><button class="lgI" data-info-league="${safe(String(q.id))}" aria-label="${y.info}: ${name}">i</button></div>`;}).join(''):`<p>${$('lgInput').value.trim()?x.noMatch:x.none}</p>`);
+  return `<div class="lgItem"><button class="lgRow" data-league="${safe(String(q.id))}" aria-label="${name}. ${q.open?'':y.closedL+'. '}${say}. ${mine?y.mine:y.go}"${mine?' disabled':''}>${lgIcon(r)}<b>${q.open?'':UI.lock+' '}${name}</b><em title="${say}">${UI.people} ${count}</em><span>${mine?y.mine:y.go}</span></button><button class="lgI" data-info-league="${safe(String(q.id))}" aria-label="${y.info}: ${name}">i</button></div>`;}).join(''):`<p>${$('lgInput').value.trim()?x.noMatch:x.none}</p>`);
  if(html!==listSig||!box.firstChild){const top=box.scrollTop;listSig=html;box.innerHTML=html;box.scrollTop=top;}}
 const localLeagueList=paintLeagueList;
 paintLeagueList=function(){if(!NET_ON)return localLeagueList();netListPaint();clearTimeout(findTimer);findTimer=setTimeout(netFind,250);};
@@ -6394,7 +6514,7 @@ paintLeagueInfo=function(){if(!NET_ON)return localLeagueInfo();const box=$('lgIn
  box.innerHTML=rulesCard(String(l.name),'lgInfoX',[[NL[lang].players,x.taken2(n,r.teams)],...ruleRows(r,netSeason(r)).slice(1)],playoffText(netSeason(r).cup),joinable?`<button class="liGo" data-league="${safe(String(l.id))}">${x.go}</button>`:'','',r);};
 /* ---- the league form: always with a password, and the number of players instead of the number of teams ---- */
 const localForm=paintForm;
-paintForm=function(){if(!NET_ON)return localForm();lgNew.closed=true;localForm();$('lfTypeL').textContent=NL[lang].passL;$('lfTeamsL').textContent=NL[lang].players;$('lfTeams').setAttribute('aria-label',NL[lang].players);};
+paintForm=function(){if(!NET_ON)return localForm();localForm();$('lfTypeL').textContent=LG[lang].type;$('lfTeamsL').textContent=NL[lang].players;$('lfTeams').setAttribute('aria-label',NL[lang].players);};
 const localEnter=enterLeague;
 enterLeague=function(id){if(!NET_ON)return localEnter(id);if(!lgNew)return;netPending={create:lgNew};show('create');paintClub();};
 /* ---- the lobby of my league, and what stands before the leagues ---- */
@@ -6429,7 +6549,9 @@ async function netTap(a){const x=NL[lang];
  catch(e){toast(netProblem(e.code));}
  nv.busy=false;nv.sure=null;await netRefresh();if(!$('league').hidden&&lgStep==='lobby')netPaint();}
 /* ---- joining: the password first, then the club ---- */
-function netAsk(id){const l=netFindLeague(id);if(!l)return;lgInfo=null;paintLeagueInfo();lgAsk={id,name:String(l.name)};lgWrong=false;$('laPass').value='';paintAsk();$('laPass').focus({preventScroll:true});}
+function netAsk(id){const l=netFindLeague(id);if(!l)return;lgInfo=null;paintLeagueInfo();
+ if(l.open===true){if(nv.busy)return;nv.busy=true;netCall('league_check',{p_id:id,p_pass:''}).then(d=>{if($('league').hidden)return;if(d?.state==='ok'){netPending={join:id,pass:''};show('create');paintClub();}else{toast(netProblem(d?.state));findQ=null;netFind();netRefresh();}}).catch(e=>toast(netProblem(e.code))).finally(()=>nv.busy=false);return;}
+ lgAsk={id,name:String(l.name)};lgWrong=false;$('laPass').value='';paintAsk();$('laPass').focus({preventScroll:true});}
 const localPass=tryPass;
 tryPass=function(){if(!NET_ON)return localPass();const ask=lgAsk,pass=$('laPass').value;if(!ask||pass.length!==4||nv.busy)return;nv.busy=true;
  netCall('league_check',{p_id:ask.id,p_pass:pass}).then(d=>{if(lgAsk!==ask||$('league').hidden)return;
@@ -6444,7 +6566,7 @@ async function netMake(){const name=draftC.name.replace(NAME_BAD,'').trim(),p=ne
  const taken=new Set(netList().map(l=>l.slot)),at=[slot,0,1,2,3,4].find(i=>!taken.has(i)),mine={p_slot:at??slot,p_club:{name,shape:draftC.shape,sym:draftC.sym,col:draftC.col},p_manager:(nick||'').slice(0,24)};
  let d=null,l=p.create;
  try{if(l){const playin=hasPlayin(l);
-    d=await netCall('league_create',{p_name:l.name.trim(),p_pass:l.pass,p_size:l.teams,p_rules:{rounds:l.rounds,playoff:l.playoff,playin,playinTeams:playin?l.playinTeams:0,playoffWins:l.playoffWins,playinWins:l.playinWins,buy:l.buy,sell:l.sell,coins:l.coins!==false,emb:l.emb,col:l.col},...mine});}
+    d=await netCall('league_create',{p_name:l.name.trim(),p_pass:l.closed?l.pass:'',p_size:l.teams,p_rules:{rounds:l.rounds,playoff:l.playoff,playin,playinTeams:playin?l.playinTeams:0,playoffWins:l.playoffWins,playinWins:l.playinWins,buy:l.buy,sell:l.sell,coins:l.coins!==false,emb:l.emb,col:l.col,...divPayload(l)},...mine});}
    else d=await netCall('league_join',{p_id:p.join,p_pass:p.pass,...mine});}
  catch(e){nv.busy=false;toast(netProblem(e.code));paintCrGo();
   /* the answer may have been lost on the way: ask what the server has */
@@ -6761,6 +6883,7 @@ function homDo(op,a,state){
     if(op==='sync'){return {club:clean(c)};}
     if(op==='openPack'){const pack=a.pack;
       if(!Number.isInteger(pack)||pack<0||pack>=PACKS.length)return {err:'bad'};
+      if(leagueOf(c)?.items===false)return {err:'off'};
       if(transfersShut(c)||clubSquad(c).length+PACKS[pack][4]>SQUAD_MAX)return {err:'full'};
       const players=packPlayers(c,pack);
       for(const p of players)logTransfer(c,{at:p.at,p:keep(p),price:0,from:'pack',to:null});c.bought=[...(c.bought||[]),...players];for(const p of players)fresh100(c,p.num);
