@@ -96,7 +96,7 @@ function show(id){$('news').hidden=id!=='news';$('awards').hidden=id!=='awards';
 function run(){$('frs').hidden=true;$('news').hidden=true;$('awards').hidden=true;$('trophies').hidden=true;$('shop').hidden=true;$('coins').hidden=true;$('league').hidden=$('create').hidden=$('club').hidden=true;$('avatars').hidden=true;$('settings').hidden=true;cancelAnimationFrame(raf);$('load').hidden=false;$('load').style.opacity=1;$('menu').hidden=$('friends').hidden=$('clan').hidden=$('myclan').hidden=$('leaders').hidden=$('findc').hidden=$('topc').hidden=true;$('toast').hidden=true;
  const start=performance.now();syncClock();(function step(now){/* the loading screen waits a while for the server to tell the time */
  const wait=!clockReady&&now-start<8000,k=Math.max(0,Math.min(wait?.97:1,(now-start)/3200)),x=354+675*(1-Math.pow(1-k,1.6));
- $('fill').setAttribute('points',`354,647 ${x},647 ${x-21},682 333,682`);
+ $('fill').setAttribute('points',`354,647 ${x},647 ${x-21},682 333,682`);$('zam').setAttribute('transform',`translate(${x-62} 604) scale(1.9)`);$('zt').textContent=lang==='ru'?'ЗАЛИВАЕМ ЛЁД…':'RESURFACING THE ICE…';
  if(k<1)raf=requestAnimationFrame(step);else{show('menu');welcome();$('load').style.opacity=0;setTimeout(()=>{if($('load').style.opacity==='0')$('load').hidden=true},550);}})(start);}
 $('game').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('#settings')||b.closest('#board')||b.closest('#avGrid')||b.id==='avSave'||b.closest('.own'))return;if(b.dataset.open==='slot'){openSlot(+b.dataset.s);return;}if(b.dataset.open==='trophies'){openTrophies();return;}if(b.dataset.open==='frs'){openFriends();return;}if(b.dataset.open==='news'){openNews();return;}if(b.dataset.n==='Battle Pass'){openPass();return;}if(b.dataset.open==='ach'||b.dataset.open==='daily'){openAwards(b.dataset.open);return;}if(b.dataset.open==='avatars'){chosen=saved??0;show('avatars');paintAv();return;}if(b.dataset.open){$('toast').hidden=true;$('settings').hidden=false;paintSettings();return;}if(b.dataset.go)return show(b.dataset.go);const p=b.parentElement.id,k=b.dataset.k;if((p==='myclan'&&k==='members')||(p==='leaders'&&k==='leaders'))return;
  $('toast').textContent=label(b)+T[lang].soon;$('toast').hidden=false;clearTimeout(t);t=setTimeout(()=>$('toast').hidden=true,2000);});
@@ -1397,7 +1397,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'2.09',ru:['Исправлено: кнопки выбора дивизиона в таблицах и статистике не переключали вкладку. Теперь переключают, листаются вбок и стали крупнее.','Вернулся выбор «Открытая / Закрытая» при создании лиги: он был спрятан.'],
+const NEWS=[{v:'2.10',ru:['Новый экран запуска: по полосе загрузки едет заливочная машина, а внизу подпись «Заливаем лёд…».','Любая кнопка, на которую сервер отвечает с задержкой, теперь сразу показывает отклик: она тускнеет, по ней бегает блик и светится рамка. Так видно, что нажатие принято.','Названия дивизионов в плашках (например «Поозёрье») больше не прижаты к краям.'],
+ en:['A new loading screen: an ice machine rides along the loading bar, with «Resurfacing the ice…» below it.','Any button the server answers slowly now reacts at once: it dims, a gleam runs across it and the frame glows. You can see the tap was taken.','Division names in the plates (like «Lakeland») no longer touch the edges.']},{v:'2.09',ru:['Исправлено: кнопки выбора дивизиона в таблицах и статистике не переключали вкладку. Теперь переключают, листаются вбок и стали крупнее.','Вернулся выбор «Открытая / Закрытая» при создании лиги: он был спрятан.'],
  en:['Fixed: the division buttons in tables and statistics did not switch the tab. They now work, scroll sideways and are bigger.','The «Open / Closed» choice is back on the league creation screen: it was hidden.']},{v:'2.07',ru:['Новые настройки лиги. Открытая лига: заходит любой, пароль не нужен (закрытая, как раньше, по паролю).','Дивизионы: лигу на 8–64 команд можно разделить на 2, 4, 8 или 16 дивизионов. Название и цвет каждого создатель выбирает сам. Регулярка либо только внутри дивизиона, либо со всеми. В плей-офф выходит равное число команд из каждого дивизиона, плей-ина нет: первые раунды внутри дивизиона, потом победители дивизионов играют друг с другом.','У таблиц и статистики появились вкладки дивизионов и «Общая».','Создатель лиги может выключить предметы, видео и мини-игры. Выключенные кнопки остаются серыми, при нажатии пишут, что в этой лиге нельзя.','Уже созданные лиги не изменились.'],
  en:['New league settings. Open league: anybody can join, no password (a closed one still needs it).','Divisions: a league of 8–64 teams can be split into 2, 4, 8 or 16 divisions. The creator picks the name and colour of each. The regular season is either only inside the division or with everybody. The same number of teams from each division reach the playoffs, no play-in: the first rounds are inside the division, then the division winners play each other.','Tables and statistics got division tabs and «Overall».','The creator can switch off items, videos and mini-games. Those buttons stay grey and say they are off in this league when tapped.','Leagues already created are unchanged.']},{v:'2.06',ru:['Исправлена ошибка версии 2.05: из-за неё сервер отказывал в товарищеских матчах и некоторых других действиях.'],
  en:['Fixed a bug of version 2.05 that made the server refuse friendlies and some other actions.']},{v:'2.05',ru:['Анимация прокачки после товарищеского матча теперь проходит каждый раз, а не только в первый.','Блок «Следующий матч»: названия клубов и ники менеджеров всегда на одной высоте. Длинное название сжимается, а не сдвигает всё вниз.'],
@@ -6429,6 +6430,19 @@ if(CLOUD_ON){
  /* back to the front: ask the server again; leaving: send what is new */
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSync(true);else{if(cloudChecked){cloudChecked=null;}cloudSync(true);}});
  cloudPaint();cloudSync();}
+
+/* a button whose answer comes late: after 0.15 s it gets a gleam and a glow until the server answers */
+if(typeof getComputedStyle==='function'&&typeof window!=='undefined'&&window.fetch)(()=>{const f=window.fetch;let last=null,at=0;
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(b){last=b;at=performance.now();}},true);
+ window.fetch=function(u){
+  const mine=last&&performance.now()-at<700&&String(u).indexOf(SB_URL)===0,b=mine?last:null;if(mine)last=null;
+  const p=f.apply(this,arguments);
+  if(b){let g=null,pos='';const t=setTimeout(()=>{if(!b.isConnected)return;
+    if(getComputedStyle(b).position==='static'){pos='1';b.style.position='relative';}
+    b.classList.add('bWait');g=document.createElement('i');g.className='bwG';g.setAttribute('aria-hidden','true');b.appendChild(g);},150);
+   const off=()=>{clearTimeout(t);b.classList.remove('bWait');if(g)g.remove();if(pos)b.style.position='';};
+   p.then(off,off);}
+  return p;};})();
 /* online leagues: made by players, people only, no bots. A league starts by itself when the number of players its
    maker asked for has come. The rules of who may do what are on the server (server/online.sql).
    hom-cloud-mine {uid,list} — my leagues as the server told them last, kept on this device only.
