@@ -6425,8 +6425,17 @@ let passAllow=null,passAt=0;
 const passLevel=()=>Math.min(PASS_MAX,pass.wins,passAllow!==null&&typeof netReady==='function'&&netReady()?passAllow:PASS_MAX);
 /* how many wins the server has counted (it pays the rewards, so the levels shown are never more than it allows) */
 let passAsk=0;
+/* the server keeps which levels were taken and whether premium was bought (it paid them): whatever the phone's own save says, those are put back, never taken away.
+   A save overwritten by another copy of the game, or an empty one, can no more open the taken levels again */
+function passMerge(v){if(!v||typeof v!=='object')return false;const ok=a=>Array.isArray(a)?a.filter(n=>Number.isInteger(n)&&n>=1&&n<=PASS_MAX):[];let ch=false;
+ const f=ok(v.cf).filter(n=>!pass.cf.includes(n)),p=ok(v.cp).filter(n=>!pass.cp.includes(n));
+ if(f.length){pass.cf=[...pass.cf,...f];ch=true;}if(p.length){pass.cp=[...pass.cp,...p];ch=true;}
+ if(v.prem===true&&!pass.prem){pass.prem=true;ch=true;}
+ const w=Math.min(PASS_MAX,Math.max(0,+v.wins||0));if(w>pass.wins){pass.wins=w;ch=true;}
+ if(ch)savePass();return ch;}
 function passSync(){if(typeof netReady!=='function'||!netReady())return;const t=++passAsk;passAt=Date.now();
- netCall('pass_get',{}).then(n=>{if(t!==passAsk||!Number.isInteger(n))return;const was=passAllow;passAllow=n;if(pass.wins<n&&n<=PASS_MAX){pass.wins=n;savePass();}if(was!==n){try{if(typeof paintLvBadge==='function')paintLvBadge();if(typeof paintShop==='function'&&!$('shop').hidden&&shopTab===3)passPaint();paintShopDot();}catch(e){}}}).catch(()=>{});}
+ netCall('pass_get',{}).then(n=>{if(t!==passAsk||!Number.isInteger(n))return;const was=passAllow;passAllow=n;if(pass.wins<n&&n<=PASS_MAX){pass.wins=n;savePass();}if(was!==n){try{if(typeof paintLvBadge==='function')paintLvBadge();if(typeof paintShop==='function'&&!$('shop').hidden&&shopTab===3)passPaint();paintShopDot();}catch(e){}}}).catch(()=>{});
+ netCall('pass_state',{}).then(v=>{if(passMerge(v)){try{if(typeof paintLvBadge==='function')paintLvBadge();if(typeof paintShop==='function'&&!$('shop').hidden&&shopTab===3)passPaint();paintShopDot();}catch(e){}}}).catch(()=>{});}
 const passTaken=(L,prem)=>(prem?pass.cp:pass.cf).includes(L);
 const passCan=(L,prem)=>L<=passLevel()&&!passTaken(L,prem)&&(!prem||pass.prem);
 const passReady=()=>{let n=0;for(let L=1;L<=passLevel();L++){if(passCan(L,false))n++;if(passCan(L,true))n++;}return n;};
