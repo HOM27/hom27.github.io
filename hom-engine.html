@@ -5093,7 +5093,7 @@ const STAD_MS=16*3600000;/* one step of the building */
 const STAD_PM=[1,1.30,1.51,1.77,2.08];/* what the tickets of each level are worth against level 1 */
 const STAD_BASE=[50,28,200],STAD_EL=[1.8,2.4,1.5],STAD_EX=[1,1.25,.6],STAD_I0=.847;
 const STAD_CAP=[[6000,3500,500],[7300,4600,600],[8600,5700,700],[9900,6800,800],[11200,7900,900]];
-const STAD_COST=[4e6,7e6,11e6,16e6];/* level 2, 3, 4, 5: paid in three equal steps */
+const STAD_COST=[2e6,3.5e6,5.5e6,8e6];/* level 2, 3, 4, 5: paid in three equal steps */
 const STAD_COL=['#8fe3f6','#4f8cff','#ffd23c'];
 const stadRef=(lvl,i)=>Math.round(STAD_BASE[i]*STAD_PM[lvl-1]);
 const stadClamp=(lvl,i,v)=>Math.max(Math.round(stadRef(lvl,i)*.4),Math.min(Math.round(stadRef(lvl,i)*2.2),Math.round(v)||stadRef(lvl,i)));
@@ -5125,8 +5125,8 @@ function stadPts(S,r){const p=S.teams.map(()=>0);
 function stadMatch(c,S,r,g,at){stadSettle(c,at);
  if(!g?.home||!g.result)return 0;const end=g.result.end;if(end==='void'||end==='tech'&&g.result.score[0]<g.result.score[1])return 0;
  const s=stadOf(c),cup=S.sched[r].kind!=='reg',rk=S.ranks||[],ord=rk.length&&(cup||r>0)?rk[cup?rk.length-1:Math.min(r-1,rk.length-1)]:null;
- const v=stadIncome(s.lvl,s.p,stadInterest(S,g.foe,ord,cup?null:stadPts(S,r),cup)).sum;
- s.sum=(s.sum||0)+v;s.n=(s.n||0)+1;s.last={v,at};return v;}
+ const inc=stadIncome(s.lvl,s.p,stadInterest(S,g.foe,ord,cup?null:stadPts(S,r),cup)),v=inc.sum;
+ s.sum=(s.sum||0)+v;s.n=(s.n||0)+1;s.last={v,at,f:inc.n.reduce((a,q)=>a+q,0)};return v;}
 /* what the stand takes now: the next home match of the season (the table of today) */
 function stadForecast(c){const S=seasonOf(c);
  for(let r=S.played;r<S.sched.length;r++){const g=myGame(S,r);if(!g?.home)continue;const cup=S.sched[r].kind!=='reg',ord=S.table.map(t=>t.id),pts=[];S.table.forEach(t=>{pts[t.id]=t.pts;});
@@ -5143,35 +5143,34 @@ function stadPrice(c,i,v){if(!Number.isInteger(i)||i<0||i>2||!Number.isFinite(v)
 const STDX={ru:{title:'Стадион',next:(f)=>`Следующий домашний матч: ${f}`,none:'Ближайших домашних матчей нет: прогноз для обычного матча',
   int:['НИЗКИЙ','СРЕДНИЙ','ВЫСОКИЙ'],intT:'ИНТЕРЕС К МАТЧУ',tiers:['Нижний ярус','Верхний ярус','VIP-ложи'],seats:n=>n.toLocaleString('ru')+' мест',price:'ЦЕНА БИЛЕТА',cheap:'дёшево',good:'выгодно',dear:'дорого',
   lo:()=>'Дёшево',hi:()=>'Дорого',ok:()=>'Выгодно',fc:'ПРОГНОЗ · ЗАПОЛНЕНИЕ',come:(a,b)=>`Придёт ${a.toLocaleString('ru')} из ${b.toLocaleString('ru')}`,inc:'ПРОГНОЗ ДОХОДА',
-  all:'ВСЕГО ЗА МАТЧ',fans:'ЗРИТЕЛЕЙ',lvl:'УРОВЕНЬ',now:'сейчас',built:'построен',
+  prev:'ПРОШЛЫЙ МАТЧ',noPrev:'ещё не было',fans:'ЗРИТЕЛЕЙ',lvl:'УРОВЕНЬ',now:'сейчас',built:'построен',
   step:()=>'ПРОКАЧКА СТАДИОНА',desc:'Одна прокачка длится 16 часов. Чтобы открыть уровень, нужно три прокачки подряд, каждую запускаете сами. Цены билетов вырастут вместе с уровнем.',
   go:p=>'Начать · '+p,poor:p=>'Не хватает денег · '+p,run:'идёт стройка',max:'Максимальный уровень: 20 000 мест',last:(v)=>'Прошлый домашний матч: +'+v,total:(v,n)=>`За всё время: ${v} за ${n} матчей`,nomoney:'Не хватает денег на прокачку',started:'Прокачка началась'},
  en:{title:'Stadium',next:(f)=>`Next home match: ${f}`,none:'No home matches ahead: forecast for an average match',
   int:['LOW','MEDIUM','HIGH'],intT:'INTEREST IN THE MATCH',tiers:['Lower tier','Upper tier','VIP boxes'],seats:n=>n.toLocaleString('en')+' seats',price:'TICKET PRICE',cheap:'cheap',good:'good value',dear:'dear',
   lo:()=>'Cheap',hi:()=>'Dear',ok:()=>'Good value',fc:'FORECAST · FILLED',come:(a,b)=>`${a.toLocaleString('en')} of ${b.toLocaleString('en')} will come`,inc:'INCOME FORECAST',
-  all:'TOTAL PER MATCH',fans:'FANS',lvl:'LEVEL',now:'now',built:'built',
+  prev:'LAST MATCH',noPrev:'none yet',fans:'FANS',lvl:'LEVEL',now:'now',built:'built',
   step:()=>'STADIUM UPGRADE',desc:'One upgrade takes 16 hours. Three upgrades in a row open the level, you start each one yourself. Ticket prices grow with the level.',
   go:p=>'Start · '+p,poor:p=>'Not enough money · '+p,run:'under construction',max:'Top level: 20,000 seats',last:(v)=>'Last home match: +'+v,total:(v,n)=>`All time: ${v} in ${n} matches`,nomoney:'Not enough money for the upgrade',started:'The upgrade has started'}};
 let stadSig='',stadDrag=false;
 function paintStad(c){const box=$('caStad');box.hidden=view!=='stad'||!c;if(box.hidden){stadSig='';return;}
  const x=STDX[lang]||STDX.en,s=stadOf(c),sig=lang+':'+s.lvl;
- if(sig!==stadSig){stadSig=sig;box.innerHTML=`<div class="sdInfo"><span class="sdNx"></span><span class="sdIn"></span><span class="sdAll"></span></div>
+ if(sig!==stadSig){stadSig=sig;box.innerHTML=`<div class="sdInfo"><span class="sdNx"></span><span class="sdAll"></span></div>
  <div class="sdTiers">${[0,1,2].map(i=>`<div class="sdT" style="--c:${STAD_COL[i]}"><div class="sdTh"><i></i><b>${x.tiers[i]}</b><span>${x.seats(STAD_CAP[s.lvl-1][i])}</span></div>
   <div class="sdPv"><b></b><small>${x.price}</small></div>
   <input type="range" data-p="${i}" min="${Math.round(stadRef(s.lvl,i)*.4)}" max="${Math.round(stadRef(s.lvl,i)*2.2)}" step="1" aria-label="${x.tiers[i]}: ${x.price}">
   <div class="sdZl"><span>${x.cheap}</span><span class="g">${x.good}</span><span>${x.dear}</span></div><div class="sdTag"></div>
-  <div class="sdFc"><span>${x.fc}</span><b></b><em></em></div><div class="sdInc"><span>${x.inc}</span><b></b></div></div>`).join('')}</div>
+  <div class="sdFc"><span>${x.fc}</span><b></b><em></em></div></div>`).join('')}</div>
  <div class="sdBot"><div class="sdLv">${[1,2,3,4,5].map(l=>`<div class="sdL${l<=s.lvl?' done':l===s.lvl+1?' nxt':' lock'}${l===s.lvl?' cur':''}"><small>${x.lvl} ${l}</small><b>${STAD_CAP[l-1].reduce((a,v)=>a+v,0).toLocaleString(lang==='ru'?'ru':'en')}</b>${l>s.lvl?`<div class="sdPp">${[0,1,2].map(k=>`<i class="${l===s.lvl+1&&k<s.step?'on':l===s.lvl+1&&k===s.step&&s.end?'run':''}"></i>`).join('')}</div>`:`<div class="sdSt">${l===s.lvl?x.now:x.built}</div>`}</div>`).join('')}</div><div class="sdJob"></div></div>`;}
  const f=stadForecast(c),I=f.I,price=s.p;
- box.querySelector('.sdNx').textContent=f.r<0?x.none:x.next(f.foe,f.place,f.fplace,f.gap);
- box.querySelector('.sdIn').textContent=x.intT+': '+x.int[I<.62?0:I<.82?1:2];
+ box.querySelector('.sdNx').textContent=(f.r<0?x.none:x.next(f.foe))+' · '+x.intT+': '+x.int[I<.62?0:I<.82?1:2];
  const inc=stadIncome(s.lvl,price,I);let fans=0;
  box.querySelectorAll('.sdT').forEach((e,i)=>{const b=stadBest(s.lvl,i,I),p=price[i],cap=inc.cap[i],n=inc.n[i],mn=Math.round(stadRef(s.lvl,i)*.4),mx=Math.round(stadRef(s.lvl,i)*2.2),pc=v=>Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100)),r=e.querySelector('input');
-  fans+=n;e.querySelector('.sdPv b').textContent='$'+p;if(!stadDrag&&+r.value!==p)r.value=p;
+  e.querySelector('.sdPv b').textContent='$'+p;if(!stadDrag&&+r.value!==p)r.value=p;
   r.style.background=`linear-gradient(90deg,#2f7ec6 ${pc(b.lo)}%,#3fbf7a ${pc(b.lo)}%,#3fbf7a ${pc(b.hi)}%,#d94a4a ${pc(b.hi)}%)`;
   const t=e.querySelector('.sdTag');if(p<b.lo){t.className='sdTag b';t.textContent=x.lo(b.o);}else if(p>b.hi){t.className='sdTag r';t.textContent=x.hi(b.o);}else{t.className='sdTag g';t.textContent=x.ok(b.o);}
-  e.querySelector('.sdFc b').textContent=Math.round(n/cap*100)+'%';e.querySelector('.sdFc em').textContent=x.come(n,cap);e.querySelector('.sdInc b').textContent=shortPrice(n*p);});
- box.querySelector('.sdAll').innerHTML=`${x.fans} <b>${fans.toLocaleString(lang==='ru'?'ru':'en')}</b> · ${x.all} <b>${shortPrice(inc.sum)}</b>`;
+  e.querySelector('.sdFc b').textContent=Math.round(n/cap*100)+'%';e.querySelector('.sdFc em').textContent=x.come(n,cap);});
+ const ls=s.last;box.querySelector('.sdAll').innerHTML=ls?`${x.prev}: ${ls.f?`<b>${ls.f.toLocaleString(lang==='ru'?'ru':'en')}</b> ${x.fans} · `:''}<b>${shortPrice(ls.v)}</b>`:`${x.prev}: ${x.noPrev}`;
  const job=box.querySelector('.sdJob'),run=s.end&&s.end>srvNow(),cost=s.lvl<5?stadCost(s):0;let h='';
  if(s.lvl>=5)h=`<div class="sdJt">${x.max}</div>${s.n?`<div class="sdJd">${x.total(shortPrice(s.sum),s.n)}</div>`:''}`;
  else if(!run)h=`<div class="sdJt">${x.step(s.step+1,s.lvl+1,STAD_CAP[s.lvl].reduce((a,v)=>a+v,0))}</div><div class="sdJb"><button class="sdGo" data-stad="start"${cashOf(c)<cost?' data-poor="1"':''}>${cashOf(c)<cost?x.poor(shortPrice(cost)):x.go(shortPrice(cost))}</button></div>`;
