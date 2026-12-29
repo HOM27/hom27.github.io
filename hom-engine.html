@@ -4841,14 +4841,16 @@ function simHash(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){co
 const simSum=(key,sides)=>simHash(key+'#'+sides.map(x=>x.people.map(p=>(p.nb?1:0)+(p.u?2:0)).join('')+':'+(x.short?1:0)).join('|'));
 /* the goalie who came in for the one of this side: he was hurt, or (v2.87) three goals behind */
 const gkSwap=(m,s)=>(m.injuries||[]).find(q=>q.s===s&&q.to)||(m.swaps||[]).find(q=>q.s===s);
+/* the shots the changed goalie had faced by the minute of the change: kept with the match, so that the server need not play it again for them (-1: he was not changed) */
+const gkFaced=m=>[0,1].map(s=>{const q=gkSwap(m,s);return q?m.face?.[s]>=0?m.face[s]:m.minutes[Math.floor(q.t/60)].shots[1-s]:-1;});
 const simPack=(h,m)=>[h,m.score,m.end,m.so??-1,m.shots,m.lines.map(l=>l.rating),m.goals.map(q=>[q.s,q.t,q.pp?1:0,q.p.num,q.a.map(p=>p.num),q.en?1:0]),
- m.pens.map(q=>[q.s,q.t,q.p.num,q.min||0,q.out?1:0]),m.shootout.map(q=>[q.s,q.ok?1:0,q.p?q.p.num:-1]),m.stats.map(q=>[q.s,q.p.num,SIM_K.indexOf(q.k),q.v||0]),m.injuries.map(q=>[q.s,q.t,q.p.num,q.to?q.to.num:-1,q.g]),m.bans.map(q=>[q.s,q.t,q.p.num,q.g]),...m.swaps?.length?[m.arc||[],m.swaps.map(q=>[q.s,q.t,q.p.num,q.to.num])]:m.arc?.length?[m.arc]:[]];
+ m.pens.map(q=>[q.s,q.t,q.p.num,q.min||0,q.out?1:0]),m.shootout.map(q=>[q.s,q.ok?1:0,q.p?q.p.num:-1]),m.stats.map(q=>[q.s,q.p.num,SIM_K.indexOf(q.k),q.v||0]),m.injuries.map(q=>[q.s,q.t,q.p.num,q.to?q.to.num:-1,q.g]),m.bans.map(q=>[q.s,q.t,q.p.num,q.g]),...gkSwap(m,0)||gkSwap(m,1)?[m.arc||[],(m.swaps||[]).map(q=>[q.s,q.t,q.p.num,q.to.num]),gkFaced(m)]:m.arc?.length?[m.arc]:[]];
 function simOpen(v,sides,ids,full){const by=sides.map(x=>new Map(x.people.map(p=>[p.num,p]))),man=(s,n)=>{const p=by[s].get(n);if(!p)throw new Error('sim');return p;},mi=(s,n)=>mini(man(s,n));let real=null;const play=()=>real||(real=full());
  const m={score:v[1].slice(),end:v[2],so:v[3]<0?undefined:v[3],goals:v[6].map(q=>({s:q[0],t:q[1],pp:!!q[2],p:mi(q[0],q[3]),a:q[4].map(n=>mi(q[0],n)),...q[5]&&{en:true}})),
   pens:v[7].map(q=>({s:q[0],t:q[1],p:mi(q[0],q[2]),...q[3]&&{min:q[3]},...q[4]&&{out:true}})),shootout:v[8].map(q=>({s:q[0],ok:!!q[1],p:q[2]<0?null:mi(q[0],q[2])})),shots:v[4].slice(),
   stats:v[9].map(q=>({s:q[0],p:man(q[0],q[1]),k:SIM_K[q[2]],...q[3]&&{v:q[3]}})),injuries:v[10].map(q=>({s:q[0],t:q[1],p:mi(q[0],q[2]),...q[3]>=0&&{to:mi(q[0],q[3])},g:q[4]})),bans:v[11].map(q=>({s:q[0],t:q[1],p:mi(q[0],q[2]),g:q[3]})),
   get minutes(){return play().minutes;},get saves(){return play().saves;}};
- if(Array.isArray(v[12])&&v[12].length)m.arc=v[12];m.swaps=(v[13]||[]).map(q=>({s:q[0],t:q[1],p:mi(q[0],q[2]),to:mi(q[0],q[3])}));m.lines=sides.map((x,i)=>({id:ids[i],sk:x.people.filter(p=>p.pos!=='G'),g:x.gk||null,rating:v[5][i]}));return m;}
+ if(Array.isArray(v[12])&&v[12].length)m.arc=v[12];if(Array.isArray(v[14]))m.face=v[14];m.swaps=(v[13]||[]).map(q=>({s:q[0],t:q[1],p:mi(q[0],q[2]),to:mi(q[0],q[3])}));m.lines=sides.map((x,i)=>({id:ids[i],sk:x.people.filter(p=>p.pos!=='G'),g:x.gk||null,rating:v[5][i]}));return m;}
 /* the two sides of a game: mine from what the manager had when it began, the others as their clubs set them */
 function playGame(S,r,g,a,b){const ids=[a,b],when=+roundDate(S.from,r);
  const sides0=ids.map(id=>{if(S.net&&!S.now)return netSide(S,id,r);if(!S.teams[id].me)return botSide(S,id,r,S.now?srvNow()+1:when);
@@ -4887,7 +4889,7 @@ function playGame(S,r,g,a,b){const ids=[a,b],when=+roundDate(S.from,r);
  const keep=[null,null],keep2=[null,null];
  lines.forEach((l,side)=>{if(!l.g)return;const empty=m.goals.filter(q=>q.s!==side&&q.en).length,s=stat(side,l.g),ga=m.score[1-side]-(m.so===1-side?1:0)-empty,sa=Math.max(ga,m.shots[1-side]-empty),swap=gkSwap(m,side);
   if(!swap){s.ga+=ga;s.sa+=sa;if(!ga)s.so=(s.so||0)+1;/* no goal against in the game itself: a 0:0 draw settled by a shootout is a shutout for both goalies */keep[side]={p:mini(l.g),ga,sa};return;}
-  const first=m.goals.filter(q=>q.s!==side&&!q.en&&q.t<=swap.t).length,faced=Math.max(first,Math.min(sa-(ga-first),m.minutes[Math.floor(swap.t/60)].shots[1-side]));
+  const first=m.goals.filter(q=>q.s!==side&&!q.en&&q.t<=swap.t).length,faced=Math.max(first,Math.min(sa-(ga-first),m.face?.[side]>=0?m.face[side]:m.minutes[Math.floor(swap.t/60)].shots[1-side]));
   s.ga+=first;s.sa+=faced;keep[side]={p:mini(l.g),ga:first,sa:faced};
   const in_=sides[side].people.find(p=>p.num===swap.to.num),/* v2.87: his match counts (the game, the shots, the goals) only from 12 minutes on the ice */full=!v87||(m.end==='ot'?m.goals[m.goals.length-1].t:m.end==='so'?3900:3600)-swap.t>=720;if(full){const t=hit(side,in_);t.ga+=ga-first;t.sa+=sa-faced;}keep2[side]={p:mini(in_),ga:ga-first,sa:sa-faced};});
  const sheet={...cup&&{po:true},goals:m.goals,pens:m.pens,get saves(){return m.saves;},shootout:m.shootout,get minutes(){return m.minutes;},shots:m.shots,keep,keep2,injuries:m.injuries,bans:m.bans,swaps:m.swaps||[],lu:sides.map(x=>({s:x.s,people:x.people}))};
