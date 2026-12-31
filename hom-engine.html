@@ -1191,25 +1191,25 @@ const netText=(v,max)=>String(v??'').replace(/[<>&"`\\\u0000-\u001f]/g,'').trim(
 const goodMan=q=>Array.isArray(q)&&netInt(q[0],1,999)&&['LW','C','RW','LD','RD','G'].includes(q[1])&&netInt(q[2],1,99)&&netInt(q[3],15,60)&&Object.hasOwn(NATIONS,q[4])&&typeof q[5]==='string'&&!!netText(q[5],40);
 class LateEntry{constructor(d,id,n,r,prev){this.raw=d;this.id=id;this.n=n;this.r=r;this.prev=prev;this.full=null;}
  get all(){return this.full||(this.full=netEntry(this.raw,this.id,this.n,this.r));}
- get tac(){return this.all.tac;}get s(){return this.all.s;}get g(){return this.all.g;}get p(){return this.all.p;}get massaged(){return this.all.massaged;}get players(){return this.all.players;}
+ get tac(){return this.all.tac;}get s(){return this.all.s;}get g(){return this.all.g;}get p(){return this.all.p;}get massaged(){return this.all.massaged;}get up(){return this.all.up;}get players(){return this.all.players;}
  get short(){return this.all.short;}get cold(){return this.all.cold;}get lost(){return this.all.lost;}get nb(){return this.all.nb;}}
 const lateEntry=(d,id,n,r,prev)=>netInt(r,0,1000)&&d?.v===1&&Array.isArray(d.ro)&&d.ro.length<=60&&goodMan(d.ro[0])?new LateEntry(d,id,n,r,prev instanceof LateEntry?prev:null):null;
 function netEntry(d,id,n,r){try{if(!netInt(r,0,1000)||d?.v!==1||!Array.isArray(d.ro)||d.ro.length>60)return null;
  const base=netTactics(id,n),tac={};ZONES.forEach((z,i)=>{const v=PLAYS[z].list.some(t=>t.id===d.t?.[i])?d.t[i]:base[z];if(v!==undefined)tac[z]=v;});
- const massaged=new Set(Array.isArray(d.b)?d.b:[]),p={},players=[],have=new Set();
+ const massaged=new Set(Array.isArray(d.b)?d.b:[]),p={},players=[],have=new Set(),up=new Map(),m=d.m&&typeof d.m==='object'?d.m:{};
  for(const q of d.ro){if(!Array.isArray(q))continue;const [num,pos,rating,age,nat,name,no,face]=q,en=netText(name,40);
   if(!netInt(num,1,999)||have.has(num)||!['LW','C','RW','LD','RD','G'].includes(pos)||!netInt(rating,1,99)||!netInt(age,15,60)||!Object.hasOwn(NATIONS,nat)||!en)continue;have.add(num);
   const man={num,pos,rating,age,nat,name:{en,ru:en},price:playerPrice(rating,age,pos),sid:netSeed(id,n)+':'+en};
   if(netInt(no,1,99))man.no=no;
   if(Array.isArray(face)&&Object.hasOwn(NATIONS,face[0])&&netText(face[1],40))man.face={nat:face[0],name:{en:netText(face[1],40),ru:netText(face[2],40)||netText(face[1],40)}};
   const v=d.p?.[num];
-  if(Array.isArray(v)&&v.length===7&&v.every(x=>netInt(x,0,130))){p[num]=v.slice();const less=massaged.has(num)?MASSAGE:0;man.sub={pp:v[1]-less,pk:v[2]-less,ot:v[3]-less,so:v[4]-less};}
+  if(Array.isArray(v)&&v.length===7&&v.every(x=>netInt(x,0,130))){p[num]=v.slice();const less=massaged.has(num)?MASSAGE:0,u=netInt(m[num],1,7)?[m[num]&1,m[num]>>1&1,m[num]>>2,0,0]:null;if(u)up.set(num,u);man.sub={pp:v[1]-less-(u?u[1]:0),pk:v[2]-less-(u?u[2]:0),ot:v[3]-less,so:v[4]-less};}
   players.push(man);}
  if(!players.length)return null;
  /* v2.69: universals, the notebook and the archetypes come with the entry (before that a universal out of his place was charged like anybody else and the notebook did nothing online) */
  const un=new Set(Array.isArray(d.u)?d.u:[]),nb=Array.isArray(d.nb)?d.nb.filter(q=>have.has(q)):[];for(const q of players){if(un.has(q.num)&&q.pos!=='G')q.u=1;const k=d.a?.[q.num];if(arcFit(k,q.pos))q.ar=k;}
  const s={};for(const k of ALL_KEYS()){const num=d.s?.[k];if(have.has(num)&&p[num])s[k]=num;}
- const x=d.x||{};return {r,tac,s,g:have.has(d.g)&&p[d.g]?d.g:undefined,p,massaged,players,short:!!x.short,cold:!!x.cold,lost:!!x.lost,...nb.length&&{nb}};}catch(e){return null;}}
+ const x=d.x||{};return {r,tac,s,g:have.has(d.g)&&p[d.g]?d.g:undefined,p,massaged,...up.size&&{up},players,short:!!x.short,cold:!!x.cold,lost:!!x.lost,...nb.length&&{nb}};}catch(e){return null;}}
 /* ---- what the server has told about a league ---- */
 const netMem=new Map(),NET_CACHE=15e5;
 function netData(id){let d=netMem.get(id);if(d)return d;d={id,upto:0,raw:[],by:new Map(),ver:0,err:'',busy:false,at:0,sent:'',seen:'',pushing:false,pushAt:0,joins:[],jUpto:0};netMem.set(id,d);
@@ -1290,7 +1290,7 @@ function netLines(seed,healthy){const key=seed+'|'+healthy.map(p=>p.num+p.pos+p.
 /* the side of a team for round r. snap: the entry it really plays, in the shape of my own snapshot */
 /* the four situation ratings of a player of another club as that club last put them in its entry (with the training in them); a man not in the lines gets the usual ones */
 function netSubs(S,id,p){const t=S.teams[id];if(!S.net||!t)return rivalSubs(S.seed,p);let e=null;try{for(const q of netEntries(netData(S.net),t.n))e=q;}catch(x){}
- const v=e?.p?.[p.num],man=v&&e.players.find(q=>q.num===p.num);
+ const u=e?.up?.get(p.num),v0=e?.p?.[p.num],v=u&&v0?v0.map((x,i)=>x-(u[i]||0)):v0,man=v&&e.players.find(q=>q.num===p.num);
  /* v2.92: what the masseur (+3) and the lucky charm (+2) gave him for one game is not his rating: v[0] is with it, the squad of the entry without */
  if(man&&man.name.en===p.name.en){const m=Math.max(0,Math.min(MASSAGE+CHARM,v[0]-man.rating)),q=i=>Math.max(1,Math.min(99,v[i]-m));return {pp:q(1),pk:q(2),ot:q(3),so:q(4)};}
  if(!v||v[0]-(e.massaged.has(p.num)?MASSAGE:0)!==p.rating)return rivalSubs(netSeed(S.net,t.n),p);const m=e.massaged.has(p.num)?MASSAGE:0;return {pp:v[1]-m,pk:v[2]-m,ot:v[3]-m,so:v[4]-m};}
@@ -1303,7 +1303,7 @@ function netSide(S,id,r){const t=S.teams[id],d=netData(S.net),seed=netSeed(S.net
  let kept=null,mk='';if(e){kept=sideMemo.get(e);if(!kept)sideMemo.set(e,kept=new Map());mk=r+':';for(const p of squad)if(away(p.num))mk+=p.num+',';const got=kept.get(mk);if(got)return got;}
  const healthy=squad.filter(p=>!away(p.num)),by=new Map(healthy.map(p=>[p.num,p]));
  const form=r?90:100,morale=r?MORALE_MID:100,plain=p=>{const v=rivalSubs(seed,p);return [p.rating,v.pp,v.pk,v.ot,v.so,form,morale];};
- const values=num=>{const v=e?.p[num];if(!v)return plain(by.get(num));if(e.r===r||!e.massaged.has(num))return v.slice();return v.map((x,i)=>i<5?x-MASSAGE:x);};
+ const values=num=>{const v=e?.p[num];if(!v)return plain(by.get(num));const u=e.up?.get(num);if(e.r===r||!u&&!e.massaged.has(num))return v.slice();const less=e.massaged.has(num)?MASSAGE:0;return v.map((x,i)=>i<5?x-less-(u?u[i]:0):x);};
  let s={},tac,short,cold,g;
  if(e){tac=e.tac;const empty=[];for(const k of ALL_KEYS()){const num=e.s[k];if(num===undefined)continue;if(by.has(num))s[k]=num;else empty.push(k);}
   if(empty.includes('G')&&s.G2!==undefined){s.G=s.G2;delete s.G2;empty.splice(empty.indexOf('G'),1,'G2');}
@@ -1323,6 +1323,8 @@ const netBehind=c=>c.over===undefined&&netData(c.net.id).upto<netPassed(c);
 function netEntryOf(c,R){payDay(c);const S=seasonOf(c);if(S.played!==R||R>=S.total)return null;
  const at=+roundDate(S.from,R),squad=clubSquad(c),snap=snapshot(c,playLineup(c),squad.filter(p=>!outOf(c,p)),at);
  return {v:1,t:ZONES.map(z=>snap.tac[z]),s:snap.s,g:snap.g,p:snap.p,x:{...snap.short&&{short:1},...snap.cold&&{cold:1},...snap.lost&&{lost:1}},
+  /* who has the +1 of a coach (v3.02): 1 five on five, 2 power play, 4 penalty kill; it is for this round only and nobody's card shows it */
+  ...(l=>l.length?{m:Object.fromEntries(l)}:{})(Object.keys(snap.p).map(Number).map(n=>[n,topUp(c,n,'r',at)+2*topUp(c,n,'pp',at)+4*topUp(c,n,'pk',at)]).filter(q=>q[1])),
   b:Object.keys(snap.p).map(Number).filter(n=>c.staff?.boost?.[n]===at),
   ...(l=>l.length?{u:l}:{})(squad.filter(p=>p.u&&p.pos!=='G').map(p=>p.num)),...(l=>l.length?{a:Object.fromEntries(l.map(p=>[p.num,p.ar]))}:{})(squad.filter(p=>arcFit(p.ar,p.pos))),...snap.nb&&{nb:snap.nb},
   ro:squad.map(p=>{const row=[p.num,p.pos,p.rating,p.age,p.nat,p.name.en];if(p.no!==undefined||p.face)row.push(p.no??p.num);if(p.face)row.push([p.face.nat,p.face.name.en,p.face.name.ru]);return row;})};}
@@ -1863,6 +1865,7 @@ const STAT={cf:'r',cd:'r',cg:'r',cpp:'pp',cpk:'pk',cfit:'form'};
 const TRAINS={cf:p=>['LW','C','RW'].includes(p.pos),cd:p=>p.pos==='LD'||p.pos==='RD',cg:p=>p.pos==='G',cfit:()=>true,cpp:p=>p.pos!=='G',cpk:p=>p.pos!=='G'};
 const TR={en:{cell:'Training slot',empty:'Add player',pick:'Choose a player',hours:'8 hours of training',form:'form up to 100%',remove:'Stop training (progress is lost)',close:'Close',busy:'Training: ',boost:'−2 h',watch:'Watch a video to cut 2 hours',ad:'Video: −2 hours',got:'−2 hours',max:'Max rating',full:{r:'This player is already at the maximum 5×5 rating: 99',pp:'This player is already at the maximum power play rating: 99',pk:'This player is already at the maximum penalty kill rating: 99',form:'This player’s form is already 100%'},fullForm:'Form 100%',done:'Training finished: ',claim:'Done ✓',rest:'Time left',back:'Back to coaches',pp:'PP',pk:'PK',tap:'Training finished, tap to collect'},
 ru:{cell:'Ячейка тренировки',empty:'Игрок',pick:'Выберите игрока',hours:'Тренировка 8 часов',form:'форма станет 100%',remove:'Снять с тренировки (прогресс пропадёт)',close:'Закрыть',busy:'Занят: ',boost:'−2 ч',watch:'Посмотреть видео и сократить тренировку на 2 часа',ad:'Видео: −2 часа',got:'−2 часа',max:'Максимальный рейтинг',full:{r:'У этого игрока максимальный рейтинг 5×5: 99',pp:'У этого игрока максимальный рейтинг большинства: 99',pk:'У этого игрока максимальный рейтинг меньшинства: 99',form:'У этого игрока форма уже 100%'},fullForm:'Форма 100%',done:'Тренировка завершена: ',claim:'Готово ✓',rest:'Осталось',back:'Назад к тренерам',pp:'Бол.',pk:'Мен.',tap:'Тренировка завершена, нажмите, чтобы забрать'}};
+const TOPX={en:{next:'+1 for the game',ev:'+1 for the next game',used:'Boosted for the next game',up:'Has his +1 already',note:'99: +1 for a game',short:'Boosted ✓'},ru:{next:'+1 на матч',ev:'+1 на следующий матч',used:'Усилен до матча',up:'Уже усилен до матча',note:'99: +1 на матч',short:'Усилен ✓'}};
 let tspot=null;
 function trainOf(c){const t=c.train&&typeof c.train==='object'?c.train:(c.train={});t.slots=t.slots||{};t.gain=t.gain||{};t.form=t.form||{};
  if(!t.cents){for(const g of Object.values(t.gain))for(const k in g)g[k]*=20;t.cents=true;}
@@ -1879,13 +1882,20 @@ const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return [s/3600,s/60%60,s%
 const isDone=s=>!!s&&s.end<=srvNow();
 /* the fitness coach only restores form; the others raise their rating */
 const grown=(c,p,k)=>hundredth(Math.min(TOP,(Math.round(exact(c,p,STAT[k])*100)+ageStep(p.age))/100));
+/* v3.02: a man who has 99 with this coach already can train too: his finished session gives +1 on top of 99 in that very rating (5x5, power play or penalty kill) for the next match only.
+   Like the massage it counts in the match and is never shown as a rating. The place he trained in stays taken until that match.
+   Saved in the club: train.top {coach:[{n,at}|null,…]}, at is the time of the match */
+const topIn=(c,k,i)=>{const s=c.train?.top?.[k]?.[i];return s&&s.at>srvNow()?s:null;};
+const topUp=(c,n,stat,at)=>{const t=c.train?.top;if(t)for(const k in t)if(STAT[k]===stat&&(t[k]||[]).some(s=>s&&s.n===n&&(at?s.at===at:s.at>srvNow())))return 1;return 0;};
+/* why a man with 99 cannot be taken: he has his +1 already, or he is sure to miss the next match */
+const topNo=(c,p,k)=>STAT[k]==='form'||!isFull(c,p,k)?'':topUp(c,p.num,STAT[k])?'up':noRub(c,p.num)?'out':'';
 const nextValue=(c,p,k)=>STAT[k]==='form'?'100%':grown(c,p,k);
 const isFull=(c,p,k)=>STAT[k]==='form'?withCondition(c,p).form>=100:exact(c,p,STAT[k])>=TOP;
 function collect(key){const c=clubs[slot],[k,i]=key.split(':'),cells=trainOf(c).slots[k],s=cells[+i];if(!isDone(s))return;
- const t=trainOf(c),find=()=>clubSquad(c).find(q=>q.num===s.n),p=find();cells[+i]=null;
- if(p){if(STAT[k]==='form')(c.form||(c.form={}))[s.n]=100;else addGain(c,p,STAT[k],ageStep(p.age));achCount('train');}
+ const t=trainOf(c),find=()=>clubSquad(c).find(q=>q.num===s.n),p=find();let top=0;cells[+i]=null;
+ if(p){if(STAT[k]==='form')(c.form||(c.form={}))[s.n]=100;else if(isFull(c,p,k)){top=1;const q=t.top||(t.top={});(q[k]||(q[k]=[null,null]))[+i]={n:s.n,at:nextMatch()};}else addGain(c,p,STAT[k],ageStep(p.age));achCount('train');}
  saveClubs();squadSig='';paintClub();
- if(p)evTrain(c,find()||p,k,trainValue(c,find(),k));
+ if(p)evTrain(c,find()||p,k,top?TOPX[lang].ev:trainValue(c,find(),k));
  $('caStaff').querySelector(`[data-tslot="${key}"]`)?.focus({preventScroll:true});}
 /* "Collect all": every finished session is handed out in one tap */
 const TRALL={en:{n:n=>'Sessions ready: '+n,btn:'Collect all',got:n=>'Collected: '+n},ru:{n:n=>'Готово тренировок: '+n,btn:'Забрать все',got:n=>'Забрано: '+n}};
@@ -1910,7 +1920,9 @@ function closeTrain(){const k=tspot;if(!k)return;tspot=null;$('caTrain').hidden=
 function pickTrain(c,value){const [k,i]=tspot.split(':'),cells=trainOf(c).slots[k],cur=cells[+i];
  /* a player cannot stand in two cells, however fast the taps come */
  const taken=value!==''&&Object.entries(trainOf(c).slots).some(([q,a])=>a.some((s,j)=>s&&s.n===+value&&!(q===k&&j===+i)));
- if(taken){const key=tspot;paintStaff();tspot=key;closeTrain();return;}
+ /* the place is taken until the match, or this man cannot get his +1 */
+ const man=value!==''&&clubSquad(c).find(p=>p.num===+value),no=value!==''&&(!cur||cur.n!==+value)&&(topIn(c,k,+i)||man&&topNo(c,man,k));
+ if(taken||no){const key=tspot;paintStaff();tspot=key;closeTrain();return;}
  if(value==='')cells[+i]=null;else if(!cur||cur.n!==+value)cells[+i]={n:+value,end:srvNow()+rushed(c,'t',TRAIN_MS)};
  saveClubs();const key=tspot;paintStaff();tspot=key;closeTrain();}
 /* a finished video takes 2 hours off exactly the session it was started for */
@@ -1977,7 +1989,7 @@ function nextMatch(from=srvNow()){const at=matchHour()*36e5;return (Math.floor((
 const boosted=(c,p)=>(c.staff?.boost?.[p.num]||0)>srvNow();
 /* the massage adds +3 to everyone, even on top of 99; it counts in the match and is never shown */
 const CHARM=2,charmed=(c,p)=>(c.staff?.charm?.[p.num]||0)>srvNow();
-const strength=(c,p,r)=>r+(boosted(c,p)?MASSAGE:0)+(charmed(c,p)?CHARM:0);
+const strength=(c,p,r,g)=>r+topUp(c,p.num,g==='l'?'r':g)+(boosted(c,p)?MASSAGE:0)+(charmed(c,p)?CHARM:0);
 /* the scout: choose what to look for, wait 12 hours, tap to collect, get 3 players to buy.
    Saved in the club: scout {f:{pos,age,price}, sort:[key,dir], job:{end,f}|null, found:[player]|null} */
 const SCOUT_MS=12*3600*1000,SCOUT_N=3,SCOUT_BUY=30*60*1000;
@@ -2334,7 +2346,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'3.01',ru:['Портреты: теперь по 50 вариантов каждой черты. Причёски, форма лица, глаза, брови, носы, рты, бороды и усы, цвет кожи, волос и глаз, особые приметы: шрамы, веснушки, пластырь, серьги. Новые лица достаются новым игрокам из паков, с рынка и от скаутов. Все, кто уже в игре, выглядят как раньше.'],en:['Portraits: there are 50 kinds of every feature now. Haircuts, faces, eyes, brows, noses, mouths, beards, colours of skin, hair and eyes, and marks: scars, freckles, plasters, earrings. The new faces go to new players from packs, the market and the scouts. Everybody already in the game looks as before.']},
+const NEWS=[{v:'3.02',ru:['Тренировка для игроков с рейтингом 99. Тренеры нападающих, защитников, вратарей, большинства и меньшинства теперь берут и таких. После тренировки игрок получает +1 сверх 99 на следующий матч, в той категории, где тренировался: 5×5, большинство или меньшинство.','Прибавка работает как массаж: действует в матче, на карточке её не видно. Место у тренера занято до конца тура.'],en:['Training for players rated 99. The coaches of forwards, defencemen, goalies, the power play and the penalty kill take them now. After the session the player gets +1 on top of 99 for the next game, in what he trained: 5×5, power play or penalty kill.','It works like the massage: it counts in the game and is not shown on the card. The place at the coach stays taken until the end of the round.']},
+{v:'3.01',ru:['Портреты: теперь по 50 вариантов каждой черты. Причёски, форма лица, глаза, брови, носы, рты, бороды и усы, цвет кожи, волос и глаз, особые приметы: шрамы, веснушки, пластырь, серьги. Новые лица достаются новым игрокам из паков, с рынка и от скаутов. Все, кто уже в игре, выглядят как раньше.'],en:['Portraits: there are 50 kinds of every feature now. Haircuts, faces, eyes, brows, noses, mouths, beards, colours of skin, hair and eyes, and marks: scars, freckles, plasters, earrings. The new faces go to new players from packs, the market and the scouts. Everybody already in the game looks as before.']},
 {v:'3.00',ru:['Портреты всех игроков нарисованы заново в стиле студии. Каждый остался собой: те же лицо, причёска, борода, цвет волос и глаз.'],en:['The portraits of all the players are drawn anew in the manner of the studio. Everybody is still himself: the same face, haircut, beard, colour of hair and eyes.']},
 {v:'2.99',ru:['Все тренеры и персонал нарисованы заново в стиле студии: те же люди и те же вещи в руках, но с объёмом, светом и живыми глазами. Руки переделаны по-настоящему: плечо, локоть, запястье и кисть, которая держит предмет.'],en:['All the coaches and staff are drawn anew in the manner of the studio: the same people with the same things, now with depth, light and lively eyes.']},
 {v:'2.98',ru:['Студия: своя музыка. Пока студия открыта, музыка игры молчит. Музыка студии включается и выключается вместе с музыкой игры в настройках.','Сумки: каждая открывается по-своему. У рюкзаков молния идёт дугой, у портфеля откидывается клапан, у мешка распускается верёвка, у сундука поднимается крышка.'],en:['Studio: music of its own. While the studio is open, the music of the game is silent. It follows the music switch in the settings.','Bags: each one opens in its own way. The zip of a backpack runs in an arc, the flap of the briefcase turns over, the rope of the sack comes loose, the lid of the chest goes up.']},
@@ -2683,12 +2696,12 @@ function assignBest(rows,cols,val){/* the best pairing of rows and columns (Hung
 /* a man off his own place is charged more than the match would charge him, so that a place goes to its own position whenever there is such a man:
    the other side or centre/wing is charged 5-10 points, a forward on defence (or the other way round) 100 */
 const own=(k,p)=>{if(p.pos===spotPos(k)||(p.u||p.nb)&&fits(k,p))return 0;const sp=spotPos(k),b1=sp==='LD'||sp==='RD',b2=p.pos==='LD'||p.pos==='RD';return b1!==b2?100:sp==='C'||p.pos==='C'?10:5;};
-function autoLineup(c){const pool=clubSquad(c).filter(p=>!outOf(c,p)),eps=p=>arcFit(p.ar,p.pos)?1e-4:0,score=(p,g)=>today(c,p,rateOf(p,g==='l'?'0:C':g+'0:C'))+eps(p),out=fillLines(pool,score);
+function autoLineup(c){const pool=clubSquad(c).filter(p=>!outOf(c,p)),eps=p=>arcFit(p.ar,p.pos)?1e-4:0,score=(p,g)=>today(c,p,rateOf(p,g==='l'?'0:C':g+'0:C'),g)+eps(p),out=fillLines(pool,score);
  let skaters=pool.filter(p=>p.pos!=='G');const W5={LW:.825,C:1,RW:.825,LD:.875,RD:.875},ICE=[.32,.28,.23,.17],PPI=[.6,.4];
  for(const g of ['l','pp']){for(const k of Object.keys(out))if(group(k)===g&&spotPos(k)!=='G')delete out[k];
   const rows=[];for(const i of (g==='l'?[0,1,2,3]:[0,1]))for(const pos of LINE_POS)rows.push(g==='l'?i+':'+pos:`pp${i}:${pos}`);
   const wt=k=>g==='l'?ICE[+k[0]]*W5[spotPos(k)]:PPI[+k[2]];
-  const val=(k,p)=>wt(k)*(today(c,p,rateOf(p,k))-posCost(k,p)+eps(p))-(g==='l'?own(k,p):0);
+  const val=(k,p)=>wt(k)*(today(c,p,rateOf(p,k),group(k))-posCost(k,p)+eps(p))-(g==='l'?own(k,p):0);
   for(const [k,p] of assignBest(rows,skaters,val))out[k]=p.num;
   /* v2.72: everything else is chosen from the men of the lines */
   if(g==='l'){arcSpread(out,rows,skaters,val);const men=lineMen(out,new Map(pool.map(p=>[p.num,p])));
@@ -2722,7 +2735,7 @@ function ensureExtras(c){if(!c||c.extras||!c.lineup||typeof c.lineup!=='object')
  const need=ALL_KEYS().filter(k=>(group(k)==='ot'||group(k)==='so')&&c.lineup[k]===undefined);if(!need.length)return true;
  const auto=autoLineup(c);for(const k of need)if(auto[k]!==undefined)c.lineup[k]=auto[k];return true;}
 /* what he is worth in a match today: the rating with the massage, form and morale */
-function today(c,p,r){const q=withCondition(c,p);return strength(c,p,r)+formEffect(q.form)+moraleEffect(q.morale);}
+function today(c,p,r,g='l'){const q=withCondition(c,p);return strength(c,p,r,g)+formEffect(q.form)+moraleEffect(q.morale);}
 /* the match entry: two goalies and 18 skaters of any positions. A team short of it forfeits;
    a skater out of his own position is allowed, shows a red frame and plays weaker */
 const MIN_SK=18,MIN_G=2,MIN_ALL=MIN_SK+MIN_G,isG=p=>p.pos==='G';
@@ -4793,7 +4806,8 @@ function snapshot(c,spots,squad,at,shown){const by=new Map(squad.map(p=>[p.num,p
  for(const k of ALL_KEYS()){const n=spots[k];if(by.has(n))s[k]=n;}
  const short=!entryOf(s,squad).ok;
  const dress=n=>{if(p[n])return;const q=by.get(n),now=withCondition(c,q),sub=subOf(c,q),plus=(!shown&&(at?c.staff?.boost?.[n]===at:boosted(c,q))?MASSAGE:0)+(!shown&&(at?c.staff?.charm?.[n]===at:charmed(c,q))?CHARM:0);
-  p[n]=[q.rating+plus,sub.pp+plus,sub.pk+plus,sub.ot+plus,sub.so+plus,now.form,now.morale];};
+  const up=k=>shown?0:topUp(c,n,k,at);
+  p[n]=[q.rating+plus+up('r'),sub.pp+plus+up('pp'),sub.pk+plus+up('pk'),sub.ot+plus,sub.so+plus,now.form,now.morale];};
  for(const k in s)dress(s[k]);
  const out={v:2,tac:myTactics(c),g:s.G,s,p};
  const nb=Object.values(s).filter((n,i,a)=>a.indexOf(n)===i&&!shown&&(at?c.staff?.note?.[n]===at:(c.staff?.note?.[n]||0)>srvNow()));if(nb.length)out.nb=nb;
@@ -4908,12 +4922,13 @@ const onServer=typeof homDo==='function',entMemo=new WeakMap();
 function entInfo(e){let v=entMemo.get(e);if(v)return v;let h=7;const add=x=>{h=Math.imul(h^(x|0),2654435761);h^=h>>>15;},txt=t=>{t=String(t);for(let i=0;i<t.length;i++)add(t.charCodeAt(i));};
  if(e instanceof LateEntry){const d=e.raw,ro=d.ro,was=e.prev&&entMemo.get(e.prev),old=e.prev?.raw.ro;
   for(const q of ro)if(Array.isArray(q)){add(q[0]);txt(q[1]);add(q[2]);add(q[3]);txt(q[5]);const x=d.p?.[q[0]];if(Array.isArray(x))for(const y of x)add(y);}
-  for(const k in d.s||{})add(d.s[k]);add(d.g);for(const t of Array.isArray(d.t)?d.t:[])txt(t);txt(JSON.stringify([d.x,d.b,d.u,d.nb,d.a]));e.prev=null;
+  for(const k in d.s||{})add(d.s[k]);add(d.g);for(const t of Array.isArray(d.t)?d.t:[])txt(t);txt(JSON.stringify([d.x,d.b,d.u,d.nb,d.a,...d.m?[d.m]:[]]));e.prev=null;
   let by=null;if(was&&old.length===ro.length&&ro.every((q,i)=>{const o=old[i];return Array.isArray(q)&&Array.isArray(o)&&q[0]===o[0]&&q[1]===o[1]&&q[3]===o[3]&&q[4]===o[4]&&q[5]===o[5]&&(q[2]>0&&q[2]<100)===(o[2]>0&&o[2]<100);}))by=was.by;
   if(!by){by=new Map();for(const q of ro)if(goodMan(q)&&!by.has(q[0]))by.set(q[0],{num:q[0],pos:q[1],age:q[3],nat:q[4],name:{en:netText(q[5],40)}});}
   entMemo.set(e,v={h:h>>>0,by});return v;}
  for(const p of e.players){add(p.num);txt(p.pos);add(p.rating);add(p.age);txt(p.name.en);const q=e.p[p.num];if(q)for(const x of q)add(x);add(p.ar?p.ar.charCodeAt(0)*31+p.ar.length:0);}
  for(const k in e.s)add(e.s[k]);add(e.g||0);for(const k in e.tac){const t=String(e.tac[k]);for(let i=0;i<t.length;i++)add(t.charCodeAt(i));}
+ for(const [n,u] of e.up||[])add(n*8+u[0]+u[1]*2+u[2]*4);
  add((e.short?1:0)+(e.cold?2:0)+(e.lost?4:0));for(const x of e.nb||[])add(x);
  entMemo.set(e,v={h:h>>>0,by:new Map(e.players.map(p=>[p.num,p]))});return v;}
 function lightSide(S,id,r,when){const t=S.teams[id],l=netEntries(netData(S.net),t.n);let lo=0,hi=l.length;while(lo<hi){const m=(lo+hi)>>1;if(l[m].r<=r)lo=m+1;else hi=m;}const e=l[lo-1];if(!e)return null;
@@ -6411,7 +6426,7 @@ function sideline(c,S,r){const g=myGame(S,r),sheet=g?.result?.sheet();if(!sheet)
 const ageStep=age=>age<=23?40:age<=29?30:20;
 const statExact=(c,p,k)=>exact(c,p,k);
 /* adds to one of the three ratings, never past 99; returns what was really added, in hundredths */
-function addGain(c,p,k,amount){const t=trainOf(c),from=k==='r'?p.base:subRatings(p.sid||`${slot}:${c.name}:${p.name.en}`,p.base)[k],g=t.gain[p.num]||(t.gain[p.num]={}),had=g[k]||0,add=Math.max(0,Math.min(amount,(TOP-from)*100-had));
+function addGain(c,p,k,amount){const t=trainOf(c),from=k==='r'?p.base:ownSubs(c,p,p.base)[k]/* v3.02: the same number the screen shows, for a renamed player too */,g=t.gain[p.num]||(t.gain[p.num]={}),had=g[k]||0,add=Math.max(0,Math.min(amount,(TOP-from)*100-had));
  if(add)g[k]=had+add;return add;}
 /* ---- videos that cut two hours: so many per round on every screen ---- */
 const VID_MAX={cf:8,cd:8,cg:4,cfit:8,cpp:8,cpk:8,doctor:4,scout:4,lawyer:4,psych:4,analyst:4,massage:6,money:5,stad:6};
@@ -6687,7 +6702,7 @@ function sellNow(c,num){const p=clubSquad(c).find(q=>q.num===num);if(!p)return n
 function sellPlayer(c,num,to,at,far){const l=listedOf(c)[num];if(!l)return null;const o=officeOf(c),t=trainOf(c);delete c.listed[num];
  c.sold=[...(c.sold||[]),{num,at}];/* his places are marked empty (0): auto-replacement fills them, and a newcomer with his number does not inherit them */
  if(c.arch)delete c.arch[num];if(c.lineup)for(const k in c.lineup)if(c.lineup[k]===num)c.lineup[k]=0;
- for(const cells of [...Object.values(t.slots),...Object.values(o.cells)])cells.forEach((s,i)=>{if(s&&s.n===num)cells[i]=null;});
+ for(const cells of [...Object.values(t.slots),...Object.values(t.top||{}),...Object.values(o.cells)])cells.forEach((s,i)=>{if(s&&s.n===num)cells[i]=null;});
  for(const k in CARE){const list=CARE[k];o[list]=o[list].filter(n=>n!==num);delete o.terms?.[list]?.[num];delete o.care[k][num];}delete o.boost[num];for(const m of ['note','charm','knee','seal'])delete o[m]?.[num];
  c.money=cashOf(c)+l.price;c.budget=2;logTransfer(c,{at,p:keep(l.p),price:l.price,from:null,to,...far&&{far:1}});saveClubs();squadSig='';return {p:l.p,price:l.price,to};}
 /* every full hour on the market is one chance of a sale */
@@ -9495,7 +9510,7 @@ function paintPick(c){const box=$('caPick');if(!spot||view!=='squad'||sub!=='lin
  /* only players who may stand here are offered; fitting ones come first */
  const men=group(spot)==='l'?null:lineMen(set,new Map(clubSquad(c).map(p=>[p.num,p])));
  const list=clubSquad(c).filter(p=>allowed(spot,p)&&(!men||men.has(p.num)||outOf(c,p)))/* the injured and suspended stay in the list, greyed out, so the manager sees why */
- .sort((a,b)=>!!outOf(c,a)-!!outOf(c,b)||fits(spot,b)-fits(spot,a)||today(c,b,rateOf(b,spot))-posCost(spot,b)-today(c,a,rateOf(a,spot))+posCost(spot,a));
+ .sort((a,b)=>!!outOf(c,a)-!!outOf(c,b)||fits(spot,b)-fits(spot,a)||today(c,b,rateOf(b,spot),group(spot))-posCost(spot,b)-today(c,a,rateOf(a,spot),group(spot))+posCost(spot,a));
  const where=n=>{const k=Object.keys(set).find(k=>group(k)===group(spot)&&set[k]===n);if(!k)return '';if(spotPos(k)==='G')return k==='G'?x.usedG:x.backup;return unitName(unitOfKey(k));};
  const title=spot==='G'?x.goalie:spot==='G2'?x.backup:`${unitName(unit)} · ${posLabel(pos)}`,cur=clubSquad(c).find(p=>p.num===set[spot]),r0=cur?rateOf(cur,spot):null;
  const row=p=>{const r=rateOf(p,spot),out=outOf(c,p),w=where(p.num),me=cur&&cur.num===p.num,d=r0===null||me?null:r-r0;
@@ -9568,13 +9583,15 @@ function paintRole(c,k){if(k==='analyst')return analystRoom(c);const x=OF[lang],
 function yCell(c,p,mid,foot,o){return `<button class="ycell full ykc${yK(p)}${o.done?' done':''}${o.cls||''}" ${o.act} aria-label="${o.label}">${yBk(p,'w')}<b>${p.name.en}${p.rating>=90?' <em class="y">★</em>':''}</b><small>${posT(SQ[lang].pos,p)} · ${p.age} · ${yFlag(p)}</small>${yFace({...p,num:shirt(p)},COLS[c.col],'l')}${mid}<span class="ycf">${foot}</span></button>`;}
 function trainCells(c,k){const x=TR[lang],y=CARD[lang],all=clubSquad(c),stat=STAT[k];
  return trainOf(c).slots[k].map((s,i)=>{const p=s&&all.find(q=>q.num===s.n),key=`${k}:${i}`,label=`${x.cell} ${i+1}`;
+  const u=!p&&topIn(c,k,i),was=u&&all.find(q=>q.num===u.n);
+  if(was)return `<div class="ycw"><div class="ycell full used"><b>${was.name.en}</b><small>${posT(SQ[lang].pos,was)} · ${was.age} · ${yFlag(was)}</small>${yFace({...was,num:shirt(was)},COLS[c.col],'l')}<span class="yup"><small>${stat==='r'?y.ovr:y[stat]}</small><b>99</b></span><span class="ycf">${TOPX[lang].used}</span></div></div>`;
   if(!p)return `<div class="ycw"><button class="ycell" data-tslot="${key}" aria-label="${label}: ${x.empty}"><em>+</em><span>${x.empty}</span><small>${x.pick}</small></button></div>`;
   const done=isDone(s),sb=subOf(c,p),what=stat==='r'?y.ovr:stat==='form'?y.form:y[stat],g1=p.pos==='G'&&stat!=='pp'&&stat!=='pk';
-  const mid=`<span class="yup"><small>${what}</small><b>${stat==='form'?`${withCondition(c,p).form}% <i>→</i> <u>100%</u>`:`${trainValue(c,p,k)} <i>→</i> <u>${nextValue(c,p,k)}</u>`}</b></span><span class="yss">${[['r','5×5',p.rating],...(g1?[]:['pp','pk','ot','so'].map(q=>[q,y[q],sb[q]]))].map(([q,l,v])=>`<span class="${q===stat?'on':''}"><small>${q==='pp'||q==='pk'?x[q]:l}</small>${yRt(v)}</span>`).join('')}</span>${yCond(c,p,1)}`;
+  const mid=`<span class="yup"><small>${what}</small><b>${stat==='form'?`${withCondition(c,p).form}% <i>→</i> <u>100%</u>`:isFull(c,p,k)?`99 <i>→</i> <u>${TOPX[lang].next}</u>`:`${trainValue(c,p,k)} <i>→</i> <u>${nextValue(c,p,k)}</u>`}</b></span><span class="yss">${[['r','5×5',p.rating],...(g1?[]:['pp','pk','ot','so'].map(q=>[q,y[q],sb[q]]))].map(([q,l,v])=>`<span class="${q===stat?'on':''}"><small>${q==='pp'||q==='pk'?x[q]:l}</small>${yRt(v)}</span>`).join('')}</span>${yCond(c,p,1)}`;
   const o={done,act:`data-tslot="${key}"`,label:done?`${label}: ${p.name.en}. ${x.tap}`:`${label}: ${p.name.en}`};
   if(done)return `<div class="ycw">${yCell(c,p,mid,x.claim,o)}</div>`;
   return `<div class="ycw">${yCell(c,p,mid,`<small>${x.rest}</small><time data-end="${s.end}">${left(s.end-srvNow())}</time><i class="ytb1 tcBar" aria-hidden="true"><s data-end="${s.end}" data-len="${TRAIN_MS}" style="width:${barPct(s.end,TRAIN_MS)}%"></s></i>`,o)}<span class="skips">${mgBtn(key)}<button class="boost"${lockVid()} data-boost="${key}" aria-label="${x.watch}: ${p.name.en}">▶︎ ${x.boost}</button>${coinBtn(key,s.end)}</span></div>`;}).join('');}
-function paintCoach(c,k){const x=TR[lang];return yRoom(k,{title:lang==='ru'?'Тренировка':'Training',back:'coachBack',note:`${x.hours}${STAT[k]==='form'?' · '+x.form:''}`,body:`<div class="ycells c2">${trainCells(c,k)}</div>`});}
+function paintCoach(c,k){const x=TR[lang];return yRoom(k,{title:lang==='ru'?'Тренировка':'Training',back:'coachBack',note:`${x.hours}${STAT[k]==='form'?' · '+x.form:' · '+TOPX[lang].note}`,body:`<div class="ycells c2">${trainCells(c,k)}</div>`});}
 function paintTrain(c){const box=$('caTrain');if(!tspot||view!=='train'){tspot=null;box.hidden=true;return;}
  const [k,i]=tspot.split(':'),x=TR[lang],t=trainOf(c),cur=t.slots[k][+i],P=SQ[lang].pos,stat=STAT[k],kit=COLS[c.col];
  const busy=n=>Object.keys(STAT).find(q=>t.slots[q].some((s,j)=>s&&s.n===n&&!(q===k&&j===+i)));
@@ -9584,11 +9601,11 @@ function paintTrain(c){const box=$('caTrain');if(!tspot||view!=='train'){tspot=n
  /* busy players go to the bottom; inside a position the weakest form first for the fitness coach, the strongest first for the others */
  const best=(a,b)=>(form?val(a)-val(b):val(b)-val(a))||b.rating-a.rating||a.num-b.num,rank=new Map(yOrder(all,S).map((p,z)=>[p.num,z]));
  const list=all.filter(p=>!f||p.pos===f).sort((a,b)=>sk==='pos'?sd*(POS_ORDER6.indexOf(a.pos)-POS_ORDER6.indexOf(b.pos))||!!busy(a.num)-!!busy(b.num)||best(a,b):!!busy(a.num)-!!busy(b.num)||(sk===own?sd*(val(a)-val(b))||best(a,b):rank.get(a.num)-rank.get(b.num)));
- const row=p=>{const q=busy(p.num),full=isFull(c,p,k),now=trainValue(c,p,k),next=full?(stat==='form'?x.fullForm:x.max):`${now} → ${nextValue(c,p,k)}`;
-  /* a maxed player stays tappable: the tap explains why he cannot be trained */
-  return `<button ${full&&!q?`data-tmax="${stat}" aria-disabled="true" class="yrow ypr1 full${yK(p)}"`:`data-tpick="${p.num}" class="yrow ypr1${yK(p)}"`}${q?' disabled':''}${cur&&cur.n===p.num?' aria-current="true"':''}>${yFace({...p,num:shirt(p)},kit)}<span class="yg"><b>${p.name.en}</b><small>${posT(P,p)} · ${p.age} · ${yFlag(p)}${q?` · <span class="q">${x.busy+cardName(q)}</span>`:''}</small></span><b class="y">${full&&stat!=='form'?'99 · ':''}${next}</b></button>`;};
+ const row=p=>{const q=busy(p.num),full=isFull(c,p,k),now=trainValue(c,p,k),no=topNo(c,p,k),next=full?(stat==='form'?x.fullForm:no?'':'→ '+TOPX[lang].next):`${now} → ${nextValue(c,p,k)}`;
+  /* a man of full form stays tappable: the tap explains why he cannot be trained */
+  return `<button ${full&&!q&&stat==='form'?`data-tmax="${stat}" aria-disabled="true" class="yrow ypr1 full${yK(p)}"`:`data-tpick="${p.num}" class="yrow ypr1${yK(p)}"`}${q||no?' disabled':''}${cur&&cur.n===p.num?' aria-current="true"':''}>${yFace({...p,num:shirt(p)},kit)}<span class="yg"><b>${p.name.en}</b><small>${posT(P,p)} · ${p.age} · ${yFlag(p)}${q?` · <span class="q">${x.busy+cardName(q)}</span>`:no?` · <span class="q">${no==='up'?TOPX[lang].up:outText(c,p)}</span>`:''}</small></span><b class="y">${full&&stat!=='form'?'99 ':''}${next}</b></button>`;};
  const cp=cur&&clubSquad(c).find(q=>q.num===cur.n);
- yPicker(box,'trT',{title:cardName(k),sub:x.hours+(stat==='form'?' · '+x.form:''),bar:yListBar('tr',all,f,S,H,ps),act:'trainX',close:x.close,left:cp?yNow({...cp,num:shirt(cp)},kit,x.rest+' '+timer(cur.end),`<button class="ybtn gh" data-tpick="">${x.remove}</button>`):'',rows:list.map((p,z)=>yGroup(list,z,S)+row(p)).join('')});}
+ yPicker(box,'trT',{title:cardName(k),sub:x.hours+(stat==='form'?' · '+x.form:' · '+TOPX[lang].note),bar:yListBar('tr',all,f,S,H,ps),act:'trainX',close:x.close,left:cp?yNow({...cp,num:shirt(cp)},kit,x.rest+' '+timer(cur.end),`<button class="ybtn gh" data-tpick="">${x.remove}</button>`):'',rows:list.map((p,z)=>yGroup(list,z,S)+row(p)).join('')});}
 function cellScreen(c,k){const x=OF[lang],all=clubSquad(c),cells=officeOf(c).cells[k],used=usedList(c,k),spent=used.length>=CELLS[k];
  const mid=p=>{const q=withCondition(c,p);return k==='psych'?`<span class="yup"><small>${x.morale}</small><b>${q.morale}% <i>→</i> <u>100%</u></b></span>${yCond(c,p,1)}`:`<span class="yup"><small>${x.rating}</small><b>${p.rating}</b></span>${yCond(c,p,1)}`;};
  return `${spent?`<p class="ypkn q">${x[k].full()}</p>`:''}<div class="ycells">${cells.map((s,i)=>{const p=s&&all.find(q=>q.num===s.n),key=`${k}:${i}`,was=!p&&used.shift();
@@ -9946,7 +9963,7 @@ function clubCalHtml(S,id){const ru=lang==='ru',out=[];
  return `<div class="yzl">${out.join('')||`<p class="ynone">${ru?'Матчей впереди нет':'No upcoming games'}</p>`}</div>`;}
 /* who trains at a coach and how long is left, seen from the list of the coaches */
 function yTrSlots(c,k){const ru=lang==='ru',all=clubSquad(c),kit=COLS[c.col];
- return `<span class="yts">${(trainOf(c).slots[k]||[]).map(s=>{const p=s&&all.find(q=>q.num===s.n);if(!p)return `<span class="ytn">+ ${ru?'Свободно':'Open spot'}</span>`;const done=isDone(s);
+ return `<span class="yts">${(trainOf(c).slots[k]||[]).map((s,i)=>{const p=s&&all.find(q=>q.num===s.n),u=!p&&topIn(c,k,i),was=u&&all.find(q=>q.num===u.n);if(was)return `<span class="ytm ${yTr(was.rating)}">${yFace({...was,num:shirt(was)},kit)}<span><b>${safe(surname(was))}</b><em>${TOPX[lang].short}</em></span></span>`;if(!p)return `<span class="ytn">+ ${ru?'Свободно':'Open spot'}</span>`;const done=isDone(s);
   return `<span class="ytm ${yTr(p.rating)}${done?' done':''}">${yFace({...p,num:shirt(p)},kit)}<span><b>${safe(surname(p))}</b>${done?`<em>${ru?'Готово':'Ready'} ✓</em>`:timer(s.end)}</span></span>`;}).join('')}</span>`;}
 /* ---- the lineups of a played match: both teams on the ice, one line at a time ---- */
 var yLn=0;
@@ -11254,6 +11271,7 @@ function homDo(op,a,state){
     if(op==='pickTrain'){const v=a.value;
       if(v!==''&&!(Number.isInteger(v)&&clubSquad(c).some(p=>p.num===v)))return {err:'bad'};
       /* a goalie is trained by the goalie coach (and the fitness coach) only: power-play and penalty-kill numbers mean nothing for him */
+      if(v!==''&&!TRAINS[k]?.(clubSquad(c).find(p=>p.num===v)))return {err:'bad'};
       if(v!==''&&/^(cpp|cpk):/.test(String(key))&&clubSquad(c).find(p=>p.num===v)?.pos==='G')return {err:'bad'};
       tspot=key;pickTrain(c,v===''?'':String(v));return {club:clean(c)};}}
   if(op==='netBorn'){
