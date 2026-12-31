@@ -1707,6 +1707,8 @@ function traits(p){if(p.face)p={...p,...p.face,face:undefined};let v=(number(p)*
  return {hair,face,jersey:r('j',JERSEY.length),eyes,brows,nose,mouth,skin,tone,beard,iris:east||dark?'#2b1a10':pick('i',['#2b1d14','#5a3a1c','#1f5a8a','#3f7a4a','#5a6b7a']),mark:r('m',20),bg:r('bg',3)};}
 /* kit: the club's two colours for its own players; anyone not signed yet wears a jersey of his own */
 function draw(p,kit){const t=traits(p),[c,c2]=kit||JERSEY[t.jersey];
+ /* v3.00: the drawing of 100r; what follows is the old one, kept as a reserve */
+ try{if(!draw.old)return ptDraw(p,t,c,c2,FACE[t.face],...STYLE[t.hair]);}catch(e){}
  const P=(d,f,w=1.6,x='')=>`<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${w}" stroke-linejoin="round" ${x}/>`,F=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,L=(d,s,w)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
  const [back,top]=STYLE[t.hair];let o=back?P(back,t.tone):'';
  o+=P('M6 121C8 94 24 83 41 80H59C76 83 92 94 94 121Z',c,2)+F('M19 96L30 90L32 121H21ZM81 96L70 90L68 121H79Z',c2)+P('M40 62H60V82Q50 92 40 82Z',t.skin)+F('M41 66Q50 78 59 66V72Q50 83 41 72Z','#000','opacity=".18"')+L('M39 80Q50 96 61 80',c2,4);
@@ -1735,7 +1737,7 @@ function draw(p,kit){const t=traits(p),[c,c2]=kit||JERSEY[t.jersey];
  if(!top)o+=L('M39 24Q48 18 57 21','#ffffff55',2.4);else o+=P(top,t.tone,1.4,t.hair===1?'opacity=".75"':'');
  return o;}
 const svg=(p,label,kit)=>`<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${draw(p,kit)}</svg>`;
-svg.traits=traits;return svg;})();
+svg.traits=traits;svg.draw=draw;return svg;})();
 /* five attacking tactics, redrawn from the owner's pencil sketch. Offensive zone: net at the top, blue line at the bottom.
    p = players; a = arrows [kind, from, to], where a number is a player (the arrow stops at his edge) and a pair is a point */
 const ATTACK=[
@@ -2329,7 +2331,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'2.99',ru:['Все тренеры и персонал нарисованы заново в стиле студии: те же люди и те же вещи в руках, но с объёмом, светом и живыми глазами. Руки переделаны по-настоящему: плечо, локоть, запястье и кисть, которая держит предмет.'],en:['All the coaches and staff are drawn anew in the manner of the studio: the same people with the same things, now with depth, light and lively eyes.']},
+const NEWS=[{v:'3.00',ru:['Портреты всех игроков нарисованы заново в стиле студии. Каждый остался собой: те же лицо, причёска, борода, цвет волос и глаз.'],en:['The portraits of all the players are drawn anew in the manner of the studio. Everybody is still himself: the same face, haircut, beard, colour of hair and eyes.']},
+{v:'2.99',ru:['Все тренеры и персонал нарисованы заново в стиле студии: те же люди и те же вещи в руках, но с объёмом, светом и живыми глазами. Руки переделаны по-настоящему: плечо, локоть, запястье и кисть, которая держит предмет.'],en:['All the coaches and staff are drawn anew in the manner of the studio: the same people with the same things, now with depth, light and lively eyes.']},
 {v:'2.98',ru:['Студия: своя музыка. Пока студия открыта, музыка игры молчит. Музыка студии включается и выключается вместе с музыкой игры в настройках.','Сумки: каждая открывается по-своему. У рюкзаков молния идёт дугой, у портфеля откидывается клапан, у мешка распускается верёвка, у сундука поднимается крышка.'],en:['Studio: music of its own. While the studio is open, the music of the game is silent. It follows the music switch in the settings.','Bags: each one opens in its own way. The zip of a backpack runs in an arc, the flap of the briefcase turns over, the rope of the sack comes loose, the lid of the chest goes up.']},
 {v:'2.97',ru:['Превью и студия: если рейтинг 99 у многих в команде, одного из них больше не называют лучшим. Вместо этого рассказывают о снайперах, защитниках с очками и о том, сколько таких игроков в составе.'],en:['Previews and studio: when many players of a team are rated 99, one of them is no longer called the best. You hear about snipers, defencemen with points and how many such players the squad has instead.']},
 {v:'2.96',ru:['Студия: на карточке следующего матча новая кнопка. Эксперты Валера и Анна разбирают ваш матч, говорят, за счёт чего может выиграть каждая команда, и дают по прогнозу на точный счёт.','Прогнозы считаются только по уже сыгранным матчам: результат заранее не знает никто.'],en:['Studio: a new button on the card of the next game. The experts Valera and Anna talk your game over, say what each team can win with, and each gives a prediction of the exact score.','The predictions are counted from the games already played: nobody knows the result in advance.']},
@@ -10889,6 +10892,69 @@ function sfArt(k,talk,mood){sfU='sf'+(++sfN)+'_';sfD=[];sfJ=talk&&k==='boss'&&mo
  else if(k==='boss'&&mood===2)a+=sfGest(w.c,w.s,'#fff','fist')+sfL('M222 44Q238 50 234 32M246 58Q240 40 258 44M238 74Q254 66 256 80','#ff4a3a',6);
  else a+=sfGest(w.c,w.s,w.bare?0:w.cuff);
  return `<svg class="sfa" viewBox="0 0 320 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>${sfD.map(q=>q[1]).join('')}</defs>${a}</svg>`;}
+
+
+/* ---- the portraits of the players drawn anew (v3.00) in the manner of the studio ----
+   who a man is (hair, face, eyes, brows, nose, mouth, beard, colours, marks) is still chosen by traits() from his name: only the drawing changed.
+   box 100 x 120 as before. No gradients: light and shade are clear shapes laid over, so fifty faces on a screen stay light, and the same man
+   gives the same text every time. Only functions and var here */
+function ptC(c){return c.length===4?'#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3]:c;}
+function ptF(d,c,o){return `<path d="${d}" fill="${c}"${o===undefined?'':` opacity="${o}"`}/>`;}
+function ptS(d,c,w,o){return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o===undefined?'':` opacity="${o}"`}/>`;}
+function ptP(d,c,e,w=1.3){return `<path d="${d}" fill="${c}" stroke="${e}" stroke-width="${w}" stroke-linejoin="round"/>`;}
+/* the strands that follow each of the haircuts */
+var PTH=['','M36 25Q42 19 49 18.500M46 22Q54 18.500 61 21M56 24.500Q62 23.500 66 27','M34 25Q43 16 53 17.500M40 28.500Q54 27.500 66 21M56 24.500Q67 24 70.500 33','M35 26Q42 16.500 54 16M46 26.500Q58 20.500 68 25M60 24.500Q68 26.500 70.500 34','M41 20Q46 11.500 56 11.500M41 25.500Q53 25 63 17M59 25Q68 23 70.500 31M32 30Q33 24 38 22',
+ 'M31 34a4.500 4.500 0 0 1 4-7M36 22a5.500 5.500 0 0 1 8-4M48 18.500a6 6 0 0 1 9-2M61 20.500a5.500 5.500 0 0 1 7 4M42 27a5 5 0 0 1 7-3.500M54 26.500a5 5 0 0 1 7-3M66.500 31a4 4 0 0 1 3 4','M34 24L33.600 17M40 22L39.800 15M46 21.500V14.200M53 21.500V14.200M59.500 22L60 15M65.500 24L66.400 17',
+ 'M48 22Q42 16 35 21M46.500 25Q36 24 31.500 34M52 22Q58 16 65 21M53.500 25Q64 24 68.500 34','M45.500 25Q42.500 13 47 6.500M50 24.500V6M54.500 25Q57.500 13 53 6.500','M34 27Q41 17 54 16.500M42 23.500Q54 17.500 65 23.500M58 21Q68 24 70.500 34','M35 32Q36 22 43 17.500M44 30.500Q45 22 50 17M53 32Q56 23 57 17.500M63 33Q66 26 64 21',
+ 'M34 28Q35 16 45 12.500M42 24Q43 17 48.500 13M58 24Q57 17 51.500 13M66 28Q65 16 55 12.500','M36 27Q44 15.500 60 17M48 28.500Q60 26.500 68 21.500M66 25.500Q70 28 70.700 32','M40 24Q42 16.500 49 15.500M47 21.500Q54 16.500 60 20M56 21.500Q61 20.500 62.500 24','M33 36L32.500 28M39 27L39.800 18.500M47 26L48.500 22M54.500 25.500V15.500M61 26.500L63 21.500M67 32L69.500 30.500'];
+/* the shade on the right side of each of the five heads */
+var PTX=['M72 40V52C71 66 61 76 50 76C60 69 66.500 57 67 34Q70 34 72 40Z','M72 39V59L63 73Q56.500 76 50 76.300C60 69 66.500 57 67 34Q70.500 34 72 39Z','M70 39V57C69 71 60 80 50 80C59 71 64.500 58 65 34Q68.500 34 70 39Z','M74 43C75 62 65 74 50 74C62 67 68 56 69 35Q72.500 36 74 43Z','M72 40C72 56 60 72 50 77C58 67 65.500 54 67 34Q70.500 34 72 40Z'];
+/* t: the traits, c and c2: the colours of the club, face: the outline of the head, back and top: the hair */
+function ptDraw(p,t,c,c2,face,back,top){c=ptC(c);c2=ptC(c2);const s=t.skin,sk=sfDk(s,.42),sh=sfDk(s,.62),h=t.tone,he=sfDk(h,.5),hl=sfLt(h,h==='#1b1412'||h==='#100d0c'||h==='#1d1410'||h==='#2c1d14'?.3:.42),je=sfDk(c,.6),ce=sfDk(c2,.45),old=p.age>=32;let o='';
+ if(back)o+=ptP(back,h,he);
+ /* the sweater: shoulders, the stripes of the club, folds, the number */
+ o+=ptP('M4 122C5 99 20 90 38 83.500L42 80H58L62 83.500C80 90 95 99 96 122Z',c,je,1.700)+ptF('M38 83.500C20 90 6 99 5.300 119C10 103 24 95 41 88Z','#fff',.17)+ptF('M62 83.500C80 90 95 99 96 122H84C84 107 74 96 58 90Z','#05091a',.17)
+  +ptP('M18 97.500L29 91.500L32 122H20.500Z',c2,ce,.8)+ptP('M82 97.500L71 91.500L68 122H79.500Z',c2,ce,.8)+ptS('M13.500 122Q14.500 113 12.500 107M86.500 122Q85.500 113 87.500 107',je,1.100,.7)+ptF('M82 97.500L77 94.800L74.500 122H79.500Z','#05091a',.16)
+  +`<text x="50" y="114.500" font-size="14.500" font-weight="900" text-anchor="middle" fill="${c2}" stroke="${je}" stroke-width=".7" paint-order="stroke" font-family="Inter,Arial,sans-serif">${(n=>n>99?(n-1)%99+1:n)(p.no??p.num)}</text>`;
+ /* the neck and the collar */
+ o+=ptF('M39.500 62H60.500V84Q50 95 39.500 84Z',sfDk(s,.12))+ptF('M39.500 68Q50 84 60.500 68V75.500Q50 88.500 39.500 75.500Z',sh,.42)+ptS('M39.500 80V84M60.500 80V84',sk,1,.6)+ptS('M37.800 82.500Q50 98 62.200 82.500',ce,5.400)+ptS('M37.800 82.500Q50 98 62.200 82.500',c2,3.600)+ptS('M39 82.800Q44 88.500 48 89.600','#fff',.9,.45);
+ /* the ears */
+ for(const [x,k] of [[28.500,1],[71.500,-1]])o+=ptP(`M${x+2*k} 41.500C${x-2*k} 38.500 ${x-6*k} 40.500 ${x-5.400*k} 47S${x-2*k} 56 ${x+2*k} 54.500Z`,k>0?sfDk(s,.04):sfDk(s,.13),sk,1.100)+ptS(`M${x-3.200*k} 44.500q${-1*k} 3.500 ${1.700*k} 6.500`,sfDk(s,.34),.9);
+ /* the head, the shade on one side and the light on the other */
+ o+=ptP(face,s,sk,1.200)+ptF(PTX[t.face],sh,.17)+ptF('M31 44C31 30 39 25 50 25C41 30 37 38 36 52C35 58 31.500 52 31 44Z','#fff',.13)+`<ellipse cx="34.500" cy="55.500" rx="4.600" ry="2.900" fill="#e8584a" opacity=".13"/><ellipse cx="65.500" cy="55.500" rx="4.600" ry="2.900" fill="#e8584a" opacity=".13"/>`;
+ if(t.mark===1)for(const [x,y] of [[34,53.500],[37,55.500],[32.800,56.500],[39.500,54],[66,53.500],[63,55.500],[67.200,56.500],[60.500,54]])o+=`<circle cx="${x}" cy="${y}" r=".75" fill="#8a4a28" opacity=".55"/>`;
+ if(t.mark<=4&&t.mark>2)o+=`<ellipse cx="34.500" cy="55.500" rx="5" ry="3.200" fill="#e8584a" opacity=".17"/><ellipse cx="65.500" cy="55.500" rx="5" ry="3.200" fill="#e8584a" opacity=".17"/>`;
+ if(old)o+=ptS('M40.500 57.500Q38.500 60 38.300 62.500M59.500 57.500Q61.500 60 61.700 62.500',sk,.9,.55)+(top?'':ptS('M42 31.500Q50 30 58 31.500M44 34.500Q50 33.500 56 34.500',sk,.8,.5));
+ /* the beard: 1 stubble, 2 full, 3 goatee, 4 moustache, 5 chin strap, 6 short boxed */
+ const fuzz='M38 69q1 2.500 3 4.500M45 72.500q1 2 2.500 3M55 72.500q-1 2-2.500 3M62 69q-1 2.500-3 4.500M33.500 60q.3 3 1.500 5.500M66.500 60q-.3 3-1.500 5.500';
+ if(t.beard===1)o+=ptF('M31 53C32.500 71 43 76 50 76S67.500 71 69 53Q63 61.500 57 60Q50 57.500 43 60Q37 61.500 31 53Z',h,.3);
+ if(t.beard===2)o+=ptP('M28.500 47C29 72 40 81 50 81S71 72 71.500 47C70 55 66.500 59 60.500 58.500Q50 55.500 39.500 58.500C33.500 59 30 55 28.500 47Z',h,he,1.100)+ptF('M28.500 47C29 60 32 70 38 76C34 68 34 62 35 58.500C31.500 56 29.500 52 28.500 47Z','#fff',.1)+ptS(fuzz,hl,.9,.6);
+ if(t.beard===5)o+=ptS('M29.500 48C31 68 41 76.500 50 76.500S69 68 70.500 48',he,4.800)+ptS('M29.500 48C31 68 41 76.500 50 76.500S69 68 70.500 48',h,3.500);
+ if(t.beard===6)o+=ptF('M30.500 53C32 70 42 76 50 76S68 70 69.500 53C67 58.500 62 60.500 57.500 59Q50 56.500 42.500 59C38 60.500 33 58.500 30.500 53Z',h,.82)+ptS(fuzz,hl,.8,.5);
+ /* the mouth */
+ const lip=pzMix(sfDk(s,.52),'#8d2a2a',.38),lo=t.beard===2||t.beard===6?0:1;
+ o+=[()=>ptS('M41.500 63.300Q50 69.300 58.500 63.300',lip,2)+ptS('M41 62.500l-.9-.7M59 62.500l.9-.7',lip,1.200)+(lo?ptS('M46.500 70Q50 71.300 53.500 70',sk,.9,.6):''),
+  ()=>ptP('M40 61.300Q50 65 60 61.300Q58.500 71.300 50 71.300T40 61.300Z','#5a171b',lip,1.100)+ptF('M41.300 62.200Q50 65.500 58.700 62.200L57.300 65.700Q50 68.300 42.700 65.700Z','#fff')+ptF('M45.500 69.300Q50 66.800 54.500 69.300Q50 72 45.500 69.300Z','#df7079'),
+  ()=>ptS('M42.800 65Q50 65.900 57.200 65',lip,2)+(lo?ptS('M46.500 69Q50 70.200 53.500 69',sk,.9,.6):''),
+  ()=>ptS('M43 66Q52 66.600 59.300 61.300',lip,2)+ptS('M59.300 61.300l1-1',lip,1.200)+(lo?ptS('M47.500 70Q51 70.800 54.500 69.300',sk,.9,.6):''),
+  ()=>ptS('M41.500 63.300Q50 66.600 58.500 63.300',lip,2)+(lo?ptS('M46.500 69Q50 70.300 53.500 69',sk,.9,.6):'')][t.mouth]();
+ if(t.beard===3)o+=ptP('M42.500 69.500Q50 66.800 57.500 69.500C57.500 76 54.500 79.500 50 79.500S42.500 76 42.500 69.500Z',h,he,.9)+ptP('M50 58.700C46.500 56.800 42.500 58.300 39.500 62.500C43.500 62.700 47 62.400 50 61.500C53 62.400 56.500 62.700 60.500 62.500C57.500 58.300 53.500 56.800 50 58.700Z',h,he,.8)+ptS('M47 72v4M50 72v5M53 72v4',hl,.8,.5);
+ if(t.beard===4)o+=ptP('M50 58.300C46 55.800 41 57.300 37.300 63.300C42 63.900 46.500 63.300 50 61.500C53.500 63.300 58 63.900 62.700 63.300C59 57.300 54 55.800 50 58.300Z',h,he,.9)+ptS('M41.500 61.500q3-2.200 6-2.300M58.500 61.500q-3-2.200-6-2.300',hl,.8,.6);
+ if(t.beard===2||t.beard===6)o+=ptF('M50 58.700C46.500 56.600 42.500 57.700 39 61C43.500 62 47 61.900 50 60.900C53 61.900 56.500 62 61 61C57.500 57.700 53.500 56.600 50 58.700Z',t.beard===2?sfDk(h,.12):h,t.beard===2?1:.85);
+ /* the eyes: the white, the iris, the pupil, a light in it, the lid with its fold */
+ const [rx,ry]=[[4.900,3.500],[4.300,4],[5.200,2.800],[4,3.100],[5,3.100]][t.eyes],ir=Math.min(2.700,ry-.25);
+ for(const x of [40,60])o+=`<ellipse cx="${x}" cy="45" rx="${rx}" ry="${ry}" fill="#fff"/><circle cx="${x}" cy="45.200" r="${ir}" fill="${t.iris}"/><circle cx="${x}" cy="45.200" r="${(ir*.5).toFixed(2)}" fill="#0b0f1a"/><circle cx="${x+.95}" cy="44" r=".8" fill="#fff"/>`+ptS(`M${x-rx} ${(45+ry*.1).toFixed(1)}Q${x} ${(45-ry*2).toFixed(1)} ${x+rx} ${(45+ry*.1).toFixed(1)}`,sfDk(s,.74),1.350)+ptS(`M${x-rx*.7} ${(45+ry*.86).toFixed(1)}Q${x} ${(45+ry*1.5).toFixed(1)} ${x+rx*.7} ${(45+ry*.86).toFixed(1)}`,sk,.7,.7);
+ const brow=h==='#e8cd86'?'#a9863f':h==='#8f9096'?'#6f7078':sfDk(h,.14);
+ o+=ptS(['M33.800 38.800Q40 36.600 46 38.800M54 38.800Q60 36.600 66.200 38.800','M33.800 36.600L46 39.900M54 39.900L66.200 36.600','M33.800 39.600Q40 33.800 46.200 38.600M53.800 38.600Q60 33.800 66.200 39.600','M33.800 38Q39 35.300 46.200 36M53.800 36Q61 35.300 66.200 38','M34.500 40Q39 36.600 45.500 37.100M54.500 37.100Q61 36.600 65.500 40'][t.brows],brow,[2.700,3,2.100,2.500,3.500][t.brows]);
+ /* the nose: five of them */
+ const [w,y]=[[3.900,56],[4.900,56],[4.300,56.500],[4.100,55.500],[4.700,57]][t.nose],ns=sfDk(s,.38);
+ o+=ptF(`M48.500 45C48.300 50.500 ${50-w} 53 ${50-w} ${y-.5}C${50-w} ${y+2.300} ${50+w} ${y+2.300} ${50+w} ${y-.5}C${50+w} 53 51.700 50.500 51.500 45Z`,sfDk(s,.09))+ptS([`M48.600 47C48.300 51 ${50-w} 53 ${50-w} ${y-.6}C${50-w} ${y+1.500} 48.500 ${y+1.300} 50 ${y+1.500}Q52 ${y+1.500} 53.300 ${y+.3}`,`M50 ${y+1.500}C47.500 ${y+1.300} 45 ${y+1.800} 45 ${y-1}Q45.200 ${y-2.600} 46.500 ${y-3}M50 ${y+1.500}C52.500 ${y+1.300} 55 ${y+1.800} 55 ${y-1}Q54.800 ${y-2.600} 53.500 ${y-3}`,`M51.300 46.500C50.800 51 54.300 53 54.300 ${y-.6}C54.300 ${y+1.500} 51.500 ${y+1.300} 50 ${y+1.500}Q48 ${y+1.500} 46.500 ${y+.2}`,`M46.200 ${y-.2}Q46.500 ${y+1.600} 48.500 ${y+1.200}Q50 ${y+2.200} 51.500 ${y+1.200}Q53.500 ${y+1.600} 53.800 ${y-.2}`,`M49.400 45.500C48 48.500 46.200 49.500 47.200 51.200C46.500 52.500 45.300 54 45.300 ${y-.6}C45.300 ${y+1.500} 48.500 ${y+1.300} 50 ${y+1.500}Q52.300 ${y+1.500} 54 ${y}`][t.nose],ns,1.300)+ptS(`M50.300 47.500V${y-3}`,'#fff',1.100,.22);
+ if(t.mark===0)o+=ptS('M63 51.500L68 58.500','#a34a42',1.500)+ptS('M64 54.500l1.900-1.200M65.800 57l1.900-1.200','#a34a42',.8);
+ if(t.mark===2)o+=ptS('M37 34.500L41.500 40.500',s,1.700);
+ /* the hair: its shadow on the forehead, the shape, a light over it, the strands */
+ if(!top)o+=ptF('M32 36C34 26 41 22 52 22C43 25 37 30 35.500 38Z','#fff',.17)+ptS('M41 27Q46 24 53 24.300','#fff',2,.42);
+ else{const buzz=t.hair===1;o+=(buzz?'':`<path d="${top}" fill="${sh}" opacity=".28" transform="translate(0 2)"/>`)+`<path d="${top}" fill="${h}" stroke="${he}" stroke-width="1.200" stroke-linejoin="round"${buzz?' opacity=".86"':''}/><path d="${top}" fill="${hl}" opacity=".17" transform="translate(4.300 2) scale(.88 .86)"/>`+ptS(PTH[t.hair]||'',hl,1.150,.62);}
+ return o;}
 
 /* ---- Realtime: the server taps the phone on the shoulder when something changed in my league (market, entries, squads, press, members).
    While the channel is confirmed, the phone asks the server less often; if the channel is not confirmed, everything works as before. ---- */
