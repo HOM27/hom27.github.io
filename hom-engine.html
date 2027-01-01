@@ -2371,7 +2371,9 @@ const LG_COLS=['#d62630','#ff5a4e','#9e0f2a','#751230','#ff3d7f','#ff8fb8','#c41
 '#5c6b12','#8c8a1f','#ffd91f','#ffeb8a','#e2b33c','#b8860b','#ffab1f','#f57c0a','#d95310','#a8360c',
 '#6b4423','#9c6b3c','#d9b57c','#f3e3c3','#eef2f6','#b9c4d0','#727d8c','#445063','#16181f','#ff9f80'];
 const lightCol=h=>{const n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>150;};
-const lgSvg=e=>{const a=LG_COLS[e.col]||LG_COLS[0],b=lightCol(a)?'#0b1a30':'#ffffff';
+const lgOpen=n=>typeof n==='number'&&n>=COL_BASE*2?colOpen(n):undefined;/* v3.14: its own colours and shield */
+const lgSvg=e=>{const c=lgOpen(e.col);if(c){const q=c.sh-1,d=SHAPES[q]||SHAPES[1],[dy,k]=FIT[q]||[0,1];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}" fill="${c[0]}" stroke="${c[2]}" stroke-width="5" stroke-linejoin="round"/><g transform="translate(50 ${50+dy}) scale(${k}) translate(-50 -50)"><g transform="translate(21 21) scale(.11328)"><path d="${ICONS[LG_ICONS[e.emb]??LG_ICONS[0]]}" fill="${c[1]}"/></g></g></svg>`;}
+ const a=LG_COLS[e.col]||LG_COLS[0],b=lightCol(a)?'#0b1a30':'#ffffff';
  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${a}" stroke="#ffffffcc" stroke-width="3"/><circle cx="50" cy="50" r="41" fill="none" stroke="${b}" stroke-width="2" opacity=".5"/><g transform="translate(21 21) scale(.11328)"><path d="${ICONS[LG_ICONS[e.emb]??LG_ICONS[0]]}" fill="${b}"/></g></svg>`;};
 const lgIcon=e=>`<span class="lgE">${lgSvg(e)}</span>`;
 const textNum=s=>[...String(s)].reduce((h,ch)=>(h*31+ch.codePointAt(0))>>>0,7);
@@ -2443,7 +2445,7 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'3.13',ru:['Новые лиги: стадион работает по-другому. Цен на билеты больше нет. Каждый уровень даёт больше денег за домашний матч и усиливает домашний лёд: дома вы побеждаете чаще.','Доход за домашний матч в новых лигах: от $900 тыс. на первом уровне до $2,7 млн на пятом.','Новая арена в цветах клуба: она растёт с каждым уровнем.','Лиги, которые уже идут, доиграют со старым стадионом.'],en:['New leagues: the stadium works in a new way. There are no ticket prices any more. Every level brings more money for a home game and a stronger home ice: you win at home more often.','Income per home game in new leagues: from $900K at level one to $2.7M at level five.','A new arena in the colours of your club: it grows with every level.','The leagues already under way finish with the old stadium.']},{v:'3.12',ru:['26 новых стран Европы: от Испании и Нидерландов до Исландии и Сан-Марино. Свои флаги, имена и фамилии.','Игроки из них очень редкие: один на сто. Встречаются в паках, на рынке и в составах новых лиг. Скаут их не находит.'],en:['26 new European countries, from Spain and the Netherlands to Iceland and San Marino, with their own flags and names.','Players from them are very rare: one in a hundred. They turn up in packs, on the market and in the squads of new leagues. The scout cannot find them.']},{v:'3.11',ru:['Новые лиги: цена игрока считается по всем его рейтингам (5×5, большинство, меньшинство, овертайм, буллиты), позиции и возрасту. Прокачали рейтинг, и цена пересчиталась.','Новые лиги: при продаже и обмене игрок переходит со своими рейтингами во всех составах.','Лиги, которые уже идут, доиграют по прежним ценам.'],en:['New leagues: the price of a player counts all his ratings (5×5, power play, penalty kill, overtime, shootout), his position and age. Train a rating and the price is counted again.','New leagues: a player who is sold or traded keeps his ratings in every unit.','The leagues already under way keep the old prices.']},
+const NEWS=[{v:'3.14',ru:['Новый конструктор эмблем. Цвет щита, знака и обводки теперь выбираете сами: любые оттенки вместо готовых пар. Рядом сразу видно форму игрока и арену.','Эмблема лиги: свои цвета и 19 форм щита.','Эмблемы и буквы теперь в одной вкладке.','Цвета из боевого пропуска стали эффектами: Аврора, Магма, Королевское золото, Ледник и Неон переливаются и светятся. Всё, что вы забрали, осталось у вас.'],en:['A new emblem editor. You choose the colours of the shield, the sign and the outline yourself: any shade instead of ready pairs. The kit and the arena are shown at once.','League emblem: your own colours and 19 shield shapes.','Emblems and letters are in one tab now.','The colours of the battle pass have become effects: Aurora, Magma, Royal gold, Glacier and Neon shine and glow. Everything you have taken is still yours.']},{v:'3.13',ru:['Новые лиги: стадион работает по-другому. Цен на билеты больше нет. Каждый уровень даёт больше денег за домашний матч и усиливает домашний лёд: дома вы побеждаете чаще.','Доход за домашний матч в новых лигах: от $900 тыс. на первом уровне до $2,7 млн на пятом.','Новая арена в цветах клуба: она растёт с каждым уровнем.','Лиги, которые уже идут, доиграют со старым стадионом.'],en:['New leagues: the stadium works in a new way. There are no ticket prices any more. Every level brings more money for a home game and a stronger home ice: you win at home more often.','Income per home game in new leagues: from $900K at level one to $2.7M at level five.','A new arena in the colours of your club: it grows with every level.','The leagues already under way finish with the old stadium.']},{v:'3.12',ru:['26 новых стран Европы: от Испании и Нидерландов до Исландии и Сан-Марино. Свои флаги, имена и фамилии.','Игроки из них очень редкие: один на сто. Встречаются в паках, на рынке и в составах новых лиг. Скаут их не находит.'],en:['26 new European countries, from Spain and the Netherlands to Iceland and San Marino, with their own flags and names.','Players from them are very rare: one in a hundred. They turn up in packs, on the market and in the squads of new leagues. The scout cannot find them.']},{v:'3.11',ru:['Новые лиги: цена игрока считается по всем его рейтингам (5×5, большинство, меньшинство, овертайм, буллиты), позиции и возрасту. Прокачали рейтинг, и цена пересчиталась.','Новые лиги: при продаже и обмене игрок переходит со своими рейтингами во всех составах.','Лиги, которые уже идут, доиграют по прежним ценам.'],en:['New leagues: the price of a player counts all his ratings (5×5, power play, penalty kill, overtime, shootout), his position and age. Train a rating and the price is counted again.','New leagues: a player who is sold or traded keeps his ratings in every unit.','The leagues already under way keep the old prices.']},
 {v:'3.10',ru:['Студия: прогнозы Валеры и Анны стали ближе к реальной игре.'],en:['Studio: the predictions of Valera and Anna are closer to the real game.']},
 {v:'3.09',ru:['Архетипы: теперь в составе на игру может быть до 5 полевых игроков с архетипом, хоть все пять в одном звене. Бонус работает у каждого из них. Вратарь со своим архетипом считается отдельно.','Справа на экране состава видно, сколько архетипов уже стоит в звеньях.','Карточки игроков: убраны тёмные уголки под рамкой.'],en:['Archetypes: the lineup can now have up to 5 skaters with an archetype, even all five in one line. The bonus works for each of them. The goalie with his archetype counts separately.','The lineup screen shows on the right how many archetypes are in the lines.','Player cards: the dark corners under the frame are gone.']},
 {v:'3.08',ru:['Сервер реже берёт паузу: паки, покупки и продажи подряд идут ровнее.','Карточка вратаря: на узких экранах слово «Отражено» больше не налезает на соседний столбец.'],en:['The server pauses less often: packs, purchases and sales in a row run more smoothly.','Goalie card: on narrow screens the headings of the statistics no longer overlap.']},
@@ -2571,11 +2573,22 @@ function badText(s){
   for(const w of tk.concat(mg))if(BAD_RS.test(w)||BAD_RW.test(w)||BAD_PRE.test(w))return true;}
  return false;}
 /* twenty colour pairs, every main colour clearly its own; the first eight kept their numbers */
-const COLS=[['#d62630','#ffffff'],['#1457a8','#ffd23f'],['#17a050','#ffffff'],['#f57c0a','#16181f'],['#6a2fb0','#ffffff'],['#16181f','#e2b33c'],['#0d9a96','#ffffff'],['#751230','#d9e4ee'],
+const COLS0=[['#d62630','#ffffff'],['#1457a8','#ffd23f'],['#17a050','#ffffff'],['#f57c0a','#16181f'],['#6a2fb0','#ffffff'],['#16181f','#e2b33c'],['#0d9a96','#ffffff'],['#751230','#d9e4ee'],
 ['#eef2f6','#16181f'],['#12285a','#7fe0f2'],['#59c2f5','#12285a'],['#a4d916','#16181f'],['#ffd91f','#16181f'],['#ff5fa8','#16181f'],['#6b4423','#f4d9a0'],['#727d8c','#ffffff'],
 ['#0a4a2c','#e2b33c'],['#d9b57c','#3a2415'],['#7af2c6','#2b1457'],['#b89cff','#201048'],
 /* the five colours of the battle pass (20-24) */
 ['#0b1e4a','#58ffd0'],['#2b0a08','#ff7a1a'],['#f2c230','#34186a'],['#e6f8ff','#1c78d0'],['#1b0b3d','#ff3df0']];
+/* v3.14: a club's own three colours (main, sign, outline) as one whole number of 15 digits: 5+6+5 bits a colour above COL_BASE. sh: the shield of a league's emblem, counted from 1 (0 for a club).
+   COLS answers for such a number as for a ready pair, so everything that asked COLS[col] works with both */
+const COL_BASE=2**48,colOut=v=>'#'+[v>>11,(v>>5&63)/63*31,v&31].map(q=>Math.round(q*255/31).toString(16).padStart(2,'0')).join(''),
+ colIn=h=>{const n=parseInt(h.slice(1),16);return Math.round((n>>16)*31/255)*2048+Math.round((n>>8&255)*63/255)*32+Math.round((n&255)*31/255);},
+ colPack=(a,b,c,sh=0)=>(sh+1)*COL_BASE+colIn(a)*4294967296+colIn(b)*65536+colIn(c),colMemo=new Map(),
+ colOpen=n=>{n=+n;if(!Number.isSafeInteger(n)||n<COL_BASE||n>=COL_BASE*21)return undefined;let v=colMemo.get(n);if(!v){const sh=Math.floor(n/COL_BASE)-1,r=n%COL_BASE;v=Object.assign([Math.floor(r/4294967296),Math.floor(r/65536)%65536,r%65536].map(colOut),{sh});if(colMemo.size>800)colMemo.clear();colMemo.set(n,v);}return v;},
+ COLS=new Proxy(COLS0,{get:(t,k)=>{if(typeof k==='string'&&k.length===15){const v=colOpen(k);return v&&!v.sh?v:undefined;}return t[k];}});
+/* the five effects of the battle pass: a fill that shines, a sign and a line of light */
+const FX={20:[['#1d5f8f','#0b1e4a','#123a5e'],['#c9fff0','#58ffd0'],'#58ffd0'],21:[['#a62a08','#2b0a08','#6b1606'],['#ffe27a','#ff5a1a'],'#ff7a1a'],22:[['#fff3b0','#f2c230','#a87409','#ffdf70'],['#4a2590','#24104f'],'#fff0a8'],23:[['#ffffff','#bfe9ff','#f4fcff','#9ad6f7'],['#3aa0f0','#0f58ad'],'#4fb4f5'],24:[['#4b1189','#1b0b3d','#0c2a66'],['#ff3df0','#48e0ff'],'#ff3df0']};
+/* the fills stand once on the page, in a drawing that is never hidden: a fill inside a hidden copy of an emblem is lost for all the others */
+const fxDefs=k=>{const g=(n,l,more)=>`<linearGradient id="fx${k}${n}" ${more}>${l.map((c,i)=>`<stop offset="${(i/(l.length-1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`;return g('a',FX[k][0],'x1="0" y1="0" x2="1" y2="1"')+g('b',FX[k][1],'x1="0" y1="0" x2=".4" y2="1"');};
 const COLS_N=20,PASS_SYMS=[100,101,102,103,104],PASS_COLS=[20,21,22,23,24];
 /* a ring of n points, every other one pulled in: stars and scalloped crests */
 const ring=(n,a,b,round)=>{let d='';for(let i=0;i<n*2;i++){const r=i%2?b:a,t=Math.PI*i/n-Math.PI/2,x=(50+r*Math.cos(t)).toFixed(1),y=(50+r*Math.sin(t)).toFixed(1);
@@ -2590,6 +2603,7 @@ ring(14,48,40),ring(5,49,30),'M12 5H88V95L50 76L12 95Z','M3 14H97L82 50L97 86H3L
 'M12 96V42C12 19 29 4 50 4S88 19 88 42V96Z',ring(10,44,39,true)];
 /* where the symbol sits in shapes that are not roomy in the middle: [shift down, scale] */
 const FIT={6:[0,.88],9:[-13,.7],10:[14,.68],13:[3,.68],14:[-5,.9],15:[0,.85]};
+try{document.body.insertAdjacentHTML('beforeend','<svg id="fxDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs>'+Object.keys(FX).map(fxDefs).join('')+SHAPES.map((d,i)=>`<clipPath id="fc${i}"><path d="${d}"/></clipPath>`).join('')+'</defs></svg>');}catch(e){}
 /* no shield at all */
 const NONE=50;
 /* clubs saved with the old, bigger sets move to the closest of the new ones */
@@ -2615,9 +2629,13 @@ function symbol(i,c){
  `<path d="M57 17L29 55H47L40 82L72 41H53Z" fill="${c}"/>`,
  `<path d="M50 22V78M26 36L74 64M26 64L74 36M42 25L50 33L58 25M42 75L50 67L58 75M25 47L36 42L34 30M75 53L64 58L66 70M25 53L36 58L34 70M75 47L64 42L66 30" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
  `<path d="M23 36L37 50L50 27L63 50L77 36L71 68H29ZM29 72H71V78H29Z" fill="${c}"/>`][i];}
-const emblem=e=>{const [a,b]=COLS[e.col];
+const emblem=e=>{let [a,b,o]=COLS[e.col];const fx=FX[e.col];
+ if(fx){const A=`url(#fx${e.col}a)`,B=`url(#fx${e.col}b)`,line=fx[2];
+  if(e.shape===NONE)return `<svg viewBox="0 0 100 100" aria-hidden="true" style="filter:drop-shadow(0 0 4px ${line})"><g transform="translate(50 50) scale(1.5) translate(-50 -50)">${symbol(e.sym,e.col===22?'url(#fx22a)':B)}</g></svg>`;
+  const [dy,k]=FIT[e.shape]||[0,1],d=SHAPES[e.shape],id='fc'+e.shape;return `<svg class="fxE" viewBox="0 0 100 100" aria-hidden="true" style="overflow:visible"><path d="${d}" fill="none" stroke="${line}" stroke-width="12" stroke-opacity=".3" stroke-linejoin="round"/><path d="${d}" fill="${A}" stroke="${line}" stroke-width="4.500" stroke-linejoin="round"/><g clip-path="url(#${id})"><path class="fxG" d="M-8 66L66-8H92L-8 92z" fill="#fff" opacity=".2"/></g><g transform="translate(50 ${50+dy}) scale(${k}) translate(-50 -50)">${symbol(e.sym,B)}</g></svg>`;}
+ if(o&&e.shape===NONE)a=b,b=o;else o=o||b;
  if(e.shape===NONE){const o=[[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].map(([x,y])=>`drop-shadow(${x}px ${y}px 0 ${b})`).join(' ');return `<svg viewBox="0 0 100 100" aria-hidden="true" style="filter:${o}"><g transform="translate(50 50) scale(1.5) translate(-50 -50)">${symbol(e.sym,a)}</g></svg>`;}
- const [dy,k]=FIT[e.shape]||[0,1];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES[e.shape]}" fill="${a}" stroke="${b}" stroke-width="5" stroke-linejoin="round"/><g transform="translate(50 ${50+dy}) scale(${k}) translate(-50 -50)">${symbol(e.sym,b)}</g></svg>`;};
+ const [dy,k]=FIT[e.shape]||[0,1];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES[e.shape]}" fill="${a}" stroke="${o}" stroke-width="5" stroke-linejoin="round"/><g transform="translate(50 ${50+dy}) scale(${k}) translate(-50 -50)">${symbol(e.sym,b)}</g></svg>`;};
 const C={en:{cr:'Create a club',tabs:{emb:'Emblems',abc:'Letters',shape:'Shape',col:'Colours'},noshield:'No shield',name:'Club name',ph:'Name in English',latin:'English letters only',badWord:'This word is not allowed',shape:'Crest shape',sym:'Symbol',col:'Colours',make:'Create club',yours:'Your club',nav:['Roster','Tactics','Training','Market','Standings','Games'],budget:'Budget: 2,000K',round:'Round 1 of 14 · next game',play:'To the game',team:'Team',stats:[['Place in the league','—'],['Attack','63'],['Defence','64'],['Goalie','62'],['Players','23']],news:'News',nt:'Your club is ready. Set your lines before the first game.',del:'Leave club',sure:'Tap again to leave',soon:': coming soon',back:'Back',opt:'Option '},
 ru:{cr:'Создание клуба',tabs:{emb:'Эмблемы',abc:'Буквы',shape:'Форма',col:'Цвета'},noshield:'Без щита',name:'Название клуба',ph:'Только по-английски',latin:'Только английские буквы',badWord:'Это слово нельзя использовать',shape:'Форма эмблемы',sym:'Символ',col:'Цвета',make:'Создать клуб',yours:'Ваш клуб',nav:['Состав','Тактика','Тренировки','Рынок','Таблица','Матчи'],budget:'Бюджет: 2 000 тыс.',round:'Тур 1 из 14 · следующий матч',play:'К матчу',team:'Команда',stats:[['Место в лиге','—'],['Атака','63'],['Защита','64'],['Вратарь','62'],['Игроков','23']],news:'Новости',nt:'Клуб основан. Расставьте звенья до первого матча.',del:'Покинуть клуб',sure:'Нажмите ещё раз',soon:': скоро',back:'Назад',opt:'Вариант '}};
 let clubs=[null,null,null,null,null],slot=0,draftC={name:'',shape:0,sym:0,col:1},sure=false;
@@ -2627,11 +2645,12 @@ const SLOTS=[[710,67],[920,67],[1130,67],[812,298],[1025,298]];
 /* the picker grid: one tab at a time, rebuilt only when something visible changes */
 const range=(a,n)=>[...Array(n).keys()].map(i=>a+i);
 const EMBLEMS=[0,1,2,3,4,5,32,34,36,37,39,41,45,52,57,63,67,78,82,90];
-const TABS={emb:{key:'sym',ids:PASS_SYMS.concat(EMBLEMS)},abc:{key:'sym',ids:range(6,LETTERS.length)},shape:{key:'shape',ids:[NONE].concat(range(0,19))},col:{key:'col',ids:range(0,20).concat(PASS_COLS)}};
+const TABS={emb:{key:'sym',ids:PASS_SYMS.concat(EMBLEMS,range(6,LETTERS.length))},shape:{key:'shape',ids:[NONE].concat(range(0,19))},col:{key:'col',ids:range(0,20).concat(PASS_COLS)}};
 let tab='emb',gridSig='';
 const goodName=n=>n.length>=3&&/[A-Za-z]/.test(n)&&!badText(n);
 function paintGrid(){const x=C[lang],T0=TABS[tab],box=$('crGrid'),sig=[lang,tab,draftC.shape,draftC.sym,draftC.col,typeof passSig==='function'?passSig():''].join();
- $('crTabs').innerHTML=Object.keys(TABS).map(k=>`<button data-tab="${k}" aria-pressed="${k===tab}">${x.tabs[k]} · ${TABS[k].ids.length}</button>`).join('');
+ $('crTabs').innerHTML=Object.keys(TABS).map(k=>`<button data-tab="${k}" aria-pressed="${k===tab}">${x.tabs[k]}${k==='col'?'':' · '+TABS[k].ids.length}</button>`).join('');
+ $('crKit').hidden=tab!=='col';if(tab==='col'){const e=draftC,k=e.shape+':'+e.sym+':'+e.col,bare=e.shape===NONE;if($('crKit').dataset.k!==k){$('crKit').dataset.k=k;$('crKit').innerHTML=kcKit(e);}box.dataset.tab='col';gridSig='';kcPaint(box,{key:'club',col:e.col,cols:kcThree(e.col),names:bare?'bare':'club',bare,fx:true,pack:c=>colPack(...c),set:n=>{draftC.col=n;paintClub();}});return;}
  if(sig===gridSig)return;gridSig=sig;const top=box.scrollTop,same=box.dataset.tab===tab;box.dataset.tab=tab;
  box.innerHTML=T0.ids.map((v,n)=>{const svg=tab==='col'?`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${COLS[v][0]}"/><path d="M82 18A46 46 0 0 1 18 82Z" fill="${COLS[v][1]}"/></svg>`:emblem({...draftC,[T0.key]:v});
   const lk=(T0.key==='sym'&&v>=100||T0.key==='col'&&v>=COLS_N)&&!(typeof passOwns==='function'&&passOwns(T0.key,v));
@@ -4374,9 +4393,11 @@ function paintForm(){const x=LG[lang],l=lgNew;fitLeague(l);paintDivs(l,x);const 
  $('lfSum').textContent=!ok?'':dvOn?dvs.perN(l.div,l.per)+'. '+dvs.poNote(l.div,l.per):playoffText(l);$('lfNext2').textContent=x.next+' →';$('lfNext2').disabled=!!err;$('lfGo').textContent=l.cm?CM[lang].next:x.create;if(l.cm)cmKeep();$('lfGo').disabled=!!err;}
 let lgTab='emb';
 function paintEmblems(l,x){const box=$('lfEmbGrid'),look={emb:l.emb,col:l.col},sig=[lang,lgTab,l.emb,l.col].join();$('lfEmbPrev').innerHTML=lgIcon(look);$('lfEmbName').textContent=l.name.trim();
- $('lfEmbTabs').innerHTML=seg('lgTab',[['emb',x.embTab+' · '+LG_ICONS.length],['col',x.colTab+' · '+LG_COLS.length]],lgTab);
+ $('lfEmbTabs').innerHTML=seg('lgTab',[['emb',x.embTab+' · '+LG_ICONS.length],['shape',C[lang].tabs.shape+' · '+SHAPES.length],['col',x.colTab]],lgTab);box.dataset.tab=lgTab;
+ if(lgTab==='col'){box.dataset.sig='';const c=lgThree(l.col);kcPaint(box,{key:'league',col:l.col,cols:[...c],names:'lg',pack:q=>colPack(...q,c.sh),set:n=>{l.col=n;paintForm();}});return;}
  if(box.dataset.sig===sig)return;box.dataset.sig=sig;
- box.innerHTML=(lgTab==='emb'?LG_ICONS:LG_COLS).map((v,i)=>`<button type="button" data-set="${lgTab}:${i}" aria-pressed="${l[lgTab]===i}" aria-label="${(lgTab==='emb'?x.embN:x.colN)+(i+1)}">${lgTab==='emb'?lgSvg({emb:i,col:l.col}):`<i style="background:${v}"></i>`}</button>`).join('');}
+ if(lgTab==='shape'){const c=lgThree(l.col);box.innerHTML=SHAPES.map((d,i)=>{const n=colPack(c[0],c[1],c[2],i+1);return `<button type="button" data-lgsh="${n}" aria-pressed="${c.sh===i+1}" aria-label="${C[lang].opt+(i+1)}">${lgSvg({emb:l.emb,col:n})}</button>`;}).join('');return;}
+ box.innerHTML=LG_ICONS.map((v,i)=>`<button type="button" data-set="emb:${i}" aria-pressed="${l.emb===i}" aria-label="${x.embN+(i+1)}">${lgSvg({emb:i,col:l.col})}</button>`).join('');}
 function paintAsk(){const x=LG[lang],box=$('lgAsk');box.hidden=!lgAsk;if(!lgAsk)return;$('laName').textContent='🔒 '+lgAsk.name;$('laText').textContent=x.askPass;$('laErr').textContent=lgWrong?x.wrong:'';
  $('laPass').setAttribute('aria-label',x.askPass);$('laNo').textContent=x.cancel;$('laYes').textContent=x.go;$('laYes').disabled=$('laPass').value.length!==4;}
 function paintLeague(){const x=LG[lang],y=CM[lang],make=lgNew?.cm?y.make:x.create;$('lgTitle').textContent={join:x.join,create:make,createR:make+': '+DV[lang].rulesT,create2:make+': '+x.playoffTitle,create3:x.emblem,choice:x.choice,cm:y.t,cmList:y.list,cmTeams:y.t,cmTeam:y.t,cmEdit:y.teamsT,cmEditTeam:y.teamsT,cmCrest:y.crest,cmPlayer:ED[lang].title}[lgStep];document.querySelector('#league .back').setAttribute('aria-label',x.back);
@@ -4413,6 +4434,7 @@ $('league').addEventListener('click',e=>{e.stopPropagation();const b=e.target.cl
  if(a==='lgCreate'){lgStep='create';if(!lgNew||lgNew.cm){lgNew={id:'my'+srvNow().toString(36),name:'',closed:false,pass:'',teams:16,rounds:2,playoff:8,playoffWins:4,playin:false,playinTeams:4,playinWins:2,buy:0,sell:0,coins:true,emb:0,col:15,items:true,video:true,games:true,div:1,reg:'in',per:2,dn:[],dc:[]};lgTab='emb';dvEdit=-1;$('lfName').value='';$('lfPass').value='';$('lfTeams').value=lgNew.teams;}paintLeague();return;}
  if(a==='lgJoin'){lgStep='join';$('lgInput').value='';paintLeague();$('lgList').scrollTop=0;return;}
  if(divClick(b))return;
+ if(b.dataset.lgsh){lgNew.col=+b.dataset.lgsh;paintForm();$('lfEmbGrid').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return;}
  if(b.dataset.set){const [k,v]=b.dataset.set.split(':');if(k==='lgTab'){lgTab=v;paintForm();$('lfEmbTabs').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}lgNew[k]=v==='true'?true:v==='false'?false:k==='reg'?v:+v;if(k==='playoff')lgNew.poOwn=true;if(k==='playinTeams')lgNew.piOwn=true;paintForm();$('lgForm').querySelector(`[data-set="${b.dataset.set}"]`).focus({preventScroll:true});return;}
  if(b.dataset.step){lgNew.rounds=Math.max(1,Math.min(MAX_ROUNDS,lgNew.rounds+ +b.dataset.step));paintForm();return;}
  if(a==='lfNext'){if(!leagueError(lgNew)){lgStep='createR';paintLeague();}return;}
@@ -4614,9 +4636,10 @@ function paintCm(){const box=$('cmBox'),on=lgStep.startsWith('cm');box.hidden=!o
    <label><span>${x.position}</span><select data-cmf="pos">${CM_ORDER.map(k=>`<option value="${k}"${k===p.pos?' selected':''}>${SQ[lang].pos[k]}</option>`).join('')}</select></label>
    <label><span>${e.nat}</span><select data-cmf="nat">${natList(p.nat)}</select></label>${numbers('age',`${e.age} ${AGE_MIN}–${AGE_MAX}`,p.age)}${numbers('rating',`${x.rating} ${CM_RMIN}–${CM_RMAX}`,p.rating)}${CM_SUBS.map(k=>numbers(k,`${y[k]} ${CM_SMIN}–99`,p.sub[k])).join('')}</div></div>`;}
  else if(lgStep==='cmCrest'&&cmDraft){const t=cmDraft.squads[cmI],T0=TABS[cmTab],y=C[lang];html=`<div class="panel cmSide"><span class="emb">${emblem(t)}</span><b>${safe(t.name)}</b><button type="button" class="cmBig" data-cm="crestDone">${x.done}</button></div>
-  <div class="panel cmPanel"><div class="cmTabs">${Object.keys(TABS).map(k=>`<button type="button" data-cm="tab:${k}" aria-pressed="${k===cmTab}">${y.tabs[k]} · ${TABS[k].ids.length}</button>`).join('')}</div><div class="cmCrests cmScroll" data-tab="${cmTab}">${T0.ids.map((v,n)=>{const svg=cmTab==='col'?`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${COLS[v][0]}"/><path d="M82 18A46 46 0 0 1 18 82Z" fill="${COLS[v][1]}"/></svg>`:emblem({...t,[T0.key]:v});
+  <div class="panel cmPanel"><div class="cmTabs">${Object.keys(TABS).map(k=>`<button type="button" data-cm="tab:${k}" aria-pressed="${k===cmTab}">${y.tabs[k]}${k==='col'?'':' · '+TABS[k].ids.length}</button>`).join('')}</div><div class="cmCrests cmScroll" data-tab="${cmTab}">${(cmTab==='col'?[]:T0.ids).map((v,n)=>{const svg=emblem({...t,[T0.key]:v});
    return `<button type="button" data-cm="set:${v}" aria-pressed="${t[T0.key]===v}" aria-label="${v===NONE&&T0.key==='shape'?y.noshield:y.opt+(n+1)}">${svg}</button>`;}).join('')}</div></div>`;}
- box.innerHTML=html;const s=box.querySelector('.cmScroll');if(s&&same&&top)s.scrollTop=top;}
+ box.innerHTML=html;if(lgStep==='cmCrest'&&cmTab==='col'&&cmDraft){const t=cmDraft.squads[cmI],g=box.querySelector('.cmCrests'),bare=t.shape===NONE,draw=()=>kcPaint(g,{key:'cm'+cmI,col:t.col,cols:kcThree(t.col),names:bare?'bare':'club',bare,pack:c=>colPack(...c),set:n=>{t.col=n;cmRev++;cmKeep();box.querySelector('.cmSide .emb').innerHTML=emblem(t);draw();}});draw();}
+ const s=box.querySelector('.cmScroll');if(s&&same&&top)s.scrollTop=top;}
 const CM_ART={list:'<svg viewBox="0 0 24 24" fill="none" stroke="#9fd8ee" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
  make:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg>'};
 function cmClick(b){const [a,v]=b.dataset.cm.split(':');$('toast').hidden=true;if(NET_ON&&clClick(a,v))return;
@@ -7848,7 +7871,7 @@ function passSync(){if(typeof netReady!=='function'||!netReady())return;const t=
 const passTaken=(L,prem)=>(prem?pass.cp:pass.cf).includes(L);
 const passCan=(L,prem)=>L<=passLevel()&&!passTaken(L,prem)&&(!prem||pass.prem);
 const passReady=()=>{let n=0;for(let L=1;L<=passLevel();L++){if(passCan(L,false))n++;if(passCan(L,true))n++;}return n;};
-const passOwns=(kind,v)=>kind==='sym'?(v<100||pass.own.sym.includes(v)):(v<COLS_N||pass.own.col.includes(v));
+const passOwns=(kind,v)=>kind==='sym'?(v<100||pass.own.sym.includes(v)):(v<COLS_N||v>=COL_BASE||pass.own.col.includes(v));
 const passSig=()=>pass.own.sym.join()+'|'+pass.own.col.join();
 /* a won match is one level; the same match is never counted twice (a season is replayed whenever it is looked at) */
 function passWin(seed,r){try{const last=pass.last[seed]??-1;if(r<=last)return;pass.last[seed]=r;passUp();}catch(e){}}
@@ -7857,11 +7880,11 @@ function passUp(){if(pass.wins>=PASS_MAX){savePass();return;}pass.wins++;savePas
 /* ---- texts ---- */
 const PS={en:{tab:'Battle Pass',name:'Welcome',season:'Battle Pass · Season 1',level:'Level',wins:'wins',how:'Every win is one level: league, playoff and exhibition games',buy:'Get premium',sure:'Tap again',own:'Premium ✓',claim:'Take all',free:'Free',prem:'Premium',
  need:n=>`Not enough Puck Coins: ${n} more needed`,up:n=>`Battle Pass: level ${n}`,reach:n=>`Level ${n} needed`,premOnly:'Premium pass needed',taken:'Taken',got:'Reward taken',bought:'Premium pass is yours',max:'All 120 levels done',
- emb:n=>`“${n}” emblem`,col:n=>`“${n}” colours`,coins:n=>`+${n} Puck Coins`,names:{emb:['Wolf','Winged puck','Flame','Crossed sticks','Crown'],col:['Aurora','Magma','Royal gold','Glacier','Neon']},
+ emb:n=>`“${n}” emblem`,col:n=>`“${n}” effect`,coins:n=>`+${n} Puck Coins`,names:{emb:['Wolf','Winged puck','Flame','Crossed sticks','Crown'],col:['Aurora','Magma','Royal gold','Glacier','Neon']},
  lockE:'This emblem comes from the battle pass',lockC:'These colours come from the battle pass',empty:'Take',nothing:'Nothing to take yet'},
  ru:{tab:'Боевой пропуск',name:'Добро пожаловать',season:'Боевой пропуск · Сезон 1',level:'Уровень',wins:'побед',how:'Каждая победа даёт уровень: лига, кубок, плей-офф и товарищеские матчи',buy:'Купить премиум',sure:'Нажмите ещё раз',own:'Премиум ✓',claim:'Забрать всё',free:'Бесплатно',prem:'Премиум',
  need:n=>`Не хватает Puck Coins: ещё ${n}`,up:n=>`Боевой пропуск: уровень ${n}`,reach:n=>`Нужен уровень ${n}`,premOnly:'Нужен премиум-пропуск',taken:'Получено',got:'Награда получена',bought:'Премиум-пропуск ваш',max:'Все 120 уровней пройдены',
- emb:n=>`Эмблема «${n}»`,col:n=>`Цвета «${n}»`,coins:n=>`+${n} Puck Coins`,names:{emb:['Волк','Крылатая шайба','Пламя','Скрещённые клюшки','Корона'],col:['Аврора','Магма','Королевское золото','Ледник','Неон']},
+ emb:n=>`Эмблема «${n}»`,col:n=>`Эффект «${n}»`,coins:n=>`+${n} Puck Coins`,names:{emb:['Волк','Крылатая шайба','Пламя','Скрещённые клюшки','Корона'],col:['Аврора','Магма','Королевское золото','Ледник','Неон']},
  lockE:'Эта эмблема — из боевого пропуска',lockC:'Эти цвета — из боевого пропуска',empty:'Забрать',nothing:'Пока нечего забирать'}};
 function passLockedToast(kind,v){const x=PS[lang],lv=(kind==='sym'?PASS_EMB:PASS_COL).find(q=>q[1]===v)?.[0];toast((kind==='sym'?x.lockE:x.lockC)+(lv?' · '+x.reach(lv):''));}
 /* ---- taking a reward ---- */
@@ -7878,7 +7901,7 @@ function passTakeAll(){let n=0;for(let L=1;L<=passLevel();L++){if(passTake(L,fal
 function passBuy(){const x=PS[lang];if(pass.prem)return;if(wallet<PASS_PRICE){toast(x.need(PASS_PRICE-wallet));return;}coinPay('pass',0,PASS_PRICE,()=>{pass.prem=true;savePass();toast(x.bought);try{paintShop();}catch(e){}},e=>{if(e==='own'){pass.prem=true;savePass();try{paintShop();}catch(q){}}else toast(e==='poor'?x.need(1):WL[lang].err);});}
 /* ---- the pictures ---- */
 const passEmbArt=(id,col)=>emblem({shape:0,sym:id,col});
-const passColArt=id=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${COLS[id][0]}" stroke="#fff6" stroke-width="3"/><path d="M82 18A46 46 0 0 1 18 82Z" fill="${COLS[id][1]}"/></svg>`;
+const passColArt=id=>emblem({shape:0,sym:0,col:id});
 const LOCK='<svg class="psLock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>',TICK='<svg class="psTick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1fb15a"/><path d="M6.5 12.5l3.8 3.8 7.2-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* ---- the screen: the Battle Pass tab of the shop ---- */
 let psX=null;
@@ -8555,7 +8578,7 @@ const netSizeOk=t=>Number.isInteger(t)&&t>=2&&t<=MAX_TEAMS;
 function netRules(l){const r=l?.rules||{},size=netSizeOk(l?.size)?l.size:minTeams(),int=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
  const dv=divRules(r,size),dvOn=dv.div>1,playoff=dvOn?dv.div*dv.per:playoffSizes(size).includes(r.playoff)?r.playoff:bestPlayoff(size)||2,pin=playinSizes(size,playoff),playin=!dvOn&&r.playin===true&&pin.includes(r.playinTeams);
  return {teams:size,rounds:int(r.rounds,1,MAX_ROUNDS,2),playoff,playin,playinTeams:playin?r.playinTeams:0,playoffWins:int(r.playoffWins,1,MAX_WINS,MAX_WINS),playinWins:int(r.playinWins,1,MAX_WINS,2),
-  buy:LIMITS.includes(r.buy)?r.buy:0,sell:LIMITS.includes(r.sell)?r.sell:0,coins:r.coins!==false,emb:int(r.emb,0,LG_ICONS.length-1,0),col:int(r.col,0,LG_COLS.length-1,15),div:dv.div,reg:dv.reg,per:dv.per,dn:dv.dn,dc:dv.dc,items:dv.items,video:dv.video,games:dv.games,hr:int(r.hr,0,23,17),pre:int(r.pre,0,14,0),...r.nb===1&&{nb:1}};}
+  buy:LIMITS.includes(r.buy)?r.buy:0,sell:LIMITS.includes(r.sell)?r.sell:0,coins:r.coins!==false,emb:int(r.emb,0,LG_ICONS.length-1,0),col:lgOpen(r.col)?r.col:int(r.col,0,LG_COLS.length-1,15),div:dv.div,reg:dv.reg,per:dv.per,dn:dv.dn,dc:dv.dc,items:dv.items,video:dv.video,games:dv.games,hr:int(r.hr,0,23,17),pre:int(r.pre,0,14,0),...r.nb===1&&{nb:1}};}
 const netSeason=own=>({teams:own.teams,rounds:own.rounds,total:leagueDays(own),cup:poRules(own,own.teams)});
 const netFindLeague=id=>netList().find(l=>l.id===id)||nv.found?.find(l=>l.id===id);
 const netWhen=d=>{const t=new Date(d);return isNaN(t)?'':t.toLocaleString(lang,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
@@ -8941,7 +8964,7 @@ const KT={ru:{tabs:{my:'Мой клан',find:'Найти клан',lead:'Таб
 /* 20 colours of the clubs and 10 of the clans only; 19 shields of the clubs and one of the clans only (the same numbers are checked by the server) */
 const KL_COLS=COLS.slice(0,20).concat([['#0f5c6e','#ffe08a'],['#3a0d4f','#ffb3f0'],['#ff6a4d','#2a0b06'],['#204d2b','#d7ff8f'],['#2f3a4a','#ff9d3c'],['#c9d6e2','#1457a8'],['#8a1c1c','#ffd23f'],['#00a3c4','#06223a'],['#f3d3e2','#7a1240'],['#4a5a12','#fff3b0']]);
 const KL_SHAPES=SHAPES.slice(0,19).concat(['M8 9Q30 17 50 4Q70 17 92 9V52C92 78 71 90 50 97C29 90 8 78 8 52Z']);
-const KL_TAB={emb:['sym',EMBLEMS],abc:['sym',range(6,26)],shape:['shape',[NONE,...range(0,20)]],col:['col',range(0,30)]},KL_MAX=50,KL_PRICE=50;
+const KL_TAB={emb:['sym',[...EMBLEMS,...range(6,26)]],shape:['shape',[NONE,...range(0,20)]],col:['col',range(0,30)]},KL_MAX=50,KL_PRICE=50;
 function klEmb(e){const s=e&&KL_SHAPES[e.shape]||e?.shape===NONE?e:{shape:0,sym:2,col:1},[a,b]=KL_COLS[s.col]||KL_COLS[1],y=Number.isInteger(s.sym)&&(s.sym>=0&&s.sym<32||EMBLEMS.includes(s.sym))?s.sym:2;
  if(s.shape===NONE)return `<svg viewBox="0 0 100 100" aria-hidden="true" style="filter:${[[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].map(([i,j])=>`drop-shadow(${i}px ${j}px 0 ${b})`).join(' ')}"><g transform="translate(50 50) scale(1.5) translate(-50 -50)">${symbol(y,a)}</g></svg>`;
  const [dy,k]=FIT[s.shape]||[0,1];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${KL_SHAPES[s.shape]}" fill="${a}" stroke="${b}" stroke-width="5" stroke-linejoin="round"/><g transform="translate(50 ${50+dy}) scale(${k}) translate(-50 -50)">${symbol(y,b)}</g></svg>`;}
@@ -9332,7 +9355,7 @@ document.addEventListener('click',e=>{if(!e.target.closest?.('#caScout'))return;
 function yHex(h){h=String(h||'#2a6bb8').replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16)||0;return [n>>16&255,n>>8&255,n&255];}
 /* a very light colour is made darker, so that white words can be read on it */
 function yMx(h,k=60,to=[10,26,51]){const m=yHex(h).map((v,i)=>v*k/100+to[i]*(1-k/100)),L=m[0]*.3+m[1]*.59+m[2]*.11,f=L>105?105/L:1;return '#'+m.map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('');}
-function yPick(q){q=q||['#2a6bb8','#7fb0dc'];const [r,g,b]=yHex(q[0]);return r*.3+g*.59+b*.11<45?q[1]:q[0];}
+function yPick(q){q=q||['#2a6bb8','#7fb0dc'];const [r,g,b]=yHex(q[0]);return r*.3+g*.59+b*.11<(q[2]?20:45)?q[1]:q[0];/* one's own colours: the main one even if it is deep */}
 function yC(S,id){return yPick(kitOf(S,id));}
 function yDuo(S,a,b){return `--a:${yMx(yC(S,a),62)};--b:${yMx(yC(S,b),62)}`;}
 function yOne(S,id){return `--c:${yMx(yC(S,id),42,[11,28,54])};--e:${yMx(yC(S,id),75)}`;}
@@ -11286,6 +11309,54 @@ function ptTraits(p,r,A,dark,east){const pk=(k,a)=>a[r(k,a.length)],age=p.age;le
  const q=r('B5',100),light=[1,7,8,9,10,14],beard=age<20?q<14?pk('b5',light):0:age<24?q<45?0:q<80?pk('b5',light):1+r('b6',49):q<26?0:1+r('b6',49);
  return {v2:1,hair,face:r('F5',50),jersey:r('j',10),eyes:r('E5',50),brows:r('W5',50),nose:r('N5',50),mouth:r('M5',50),skin:pk('S5',east?[...A.e,...PSK.e]:dark?[...A.d,...PSK.d]:A.s?PSK.l.slice(3):[...A.l,...PSK.l]),tone,beard,iris:east||dark?pk('I5',['#2b1a10','#2b1d14','#5a3a1c',...PIR.slice(0,5),PIR[37]]):pk('I5',[...A.i,'#2b1a10',...PIR]),mark:r('K5',100)<48?0:1+r('k5',49),bg:0};}
 
+/* ---- v3.14: one's own colours of the emblem. Three colours go into one whole number (COL_BASE, colPack, COLS in 041), so the server, the lists and the match take them as they took a ready pair.
+   kcPaint draws the picker into a box; o: {key, col: the number now, cols: [main, sign, line], names: three labels, bare: no shield, fx: the effects of the pass, set(number), pack([a,b,c])} */
+function kcHsl(h){const n=parseInt(h.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;
+ return [d?Math.round(60*(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4))%360:0,d?Math.round(100*d/(1-Math.abs(2*l-1))):0,Math.round(l*100)];}
+function kcHex(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return '#'+f(0)+f(8)+f(4);}
+function kcLum(h){const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255);}
+function kcGap(a,b){const x=kcLum(a),y=kcLum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+var kcSets=['#d62630','#ff5a4e','#f57c0a','#ffab1f','#ffd91f','#a4d916','#17a050','#0a4a2c','#0d9a96','#7af2c6','#59c2f5','#1457a8','#12285a','#6a2fb0','#b89cff','#ff5fa8','#8e1a8c','#751230','#6b4423','#d9b57c','#e2b33c','#727d8c','#16181f','#ffffff'];
+var kcT={ru:{h:'Оттенок',s:'Насыщенность',l:'Яркость',dice:'Случайно',fx:'Эффекты боевого пропуска',low:'Цвета почти одинаковые: знак не видно',fix:'Исправить',club:['Щит и форма','Знак','Обводка'],bare:['Форма','Знак','Обводка'],lg:['Щит','Знак','Обводка']},
+ en:{h:'Hue',s:'Saturation',l:'Brightness',dice:'Random',fx:'Battle pass effects',low:'The colours are almost the same: the sign is hard to see',fix:'Fix',club:['Shield and kit','Sign','Outline'],bare:['Kit','Sign','Outline'],lg:['Shield','Sign','Outline']}};
+var kcS={key:'',part:0,hsl:null};
+/* a good pair: a deep main colour, a sign that is seen on it, an outline that goes with them */
+function kcRandom(){const R=Math.random,h=Math.floor(R()*360),dark=R()<.75,a=dark?kcHex(h,55+R()*40,18+R()*24):kcHex(h,70+R()*25,52+R()*16),w=R(),b=dark?w<.3?'#ffffff':w<.55?'#ffd23f':kcHex((h+[30,150,180,210][Math.floor(R()*4)])%360,80,68):w<.6?'#12161f':kcHex((h+190)%360,60,16);
+ return [a,kcGap(a,b)<2.6?kcLum(a)>.3?'#12161f':'#ffffff':b,R()<.6?b:dark?'#ffffff':'#12161f'];}
+function kcPaint(box,o){const x=kcT[lang]||kcT.en,names=x[o.names];if(kcS.key!==o.key)kcS={key:o.key,part:0,hsl:null};
+ const own=o.fx?PASS_COLS.map(v=>passOwns('col',v)?1:0).join(''):'',sig=['kc',lang,o.key,o.names,own].join();box.__kc=o;
+ if(!box.__kcOn){box.__kcOn=1;box.addEventListener('input',function(e){const k=e.target.dataset.kcr;if(k!==undefined&&box.__kc)kcSlide(box,+k,+e.target.value);});box.addEventListener('click',function(e){const b=e.target.closest('[data-kc]');if(b&&box.__kc&&box.querySelector('.kc'))kcTap(box,b.dataset.kc,b.dataset.v);});}
+ if(box.dataset.kc!==sig||!box.querySelector('.kc')){box.dataset.kc=sig;
+  box.innerHTML=`<div class="kc"><div class="kcP">${names.map((n,i)=>`<button type="button" data-kc="part" data-v="${i}"><i></i><span>${n}</span></button>`).join('')}<button type="button" class="kcD" data-kc="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff"/><g fill="#14305c"><circle cx="8" cy="8" r="1.900"/><circle cx="16" cy="8" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="8" cy="16" r="1.900"/><circle cx="16" cy="16" r="1.900"/></g></svg><span>${x.dice}</span></button></div>
+  <div class="kcG">${kcSets.map(c=>`<button type="button" data-kc="set" data-v="${c}" aria-label="${c}" style="background:${c}"></button>`).join('')}</div>
+  <div class="kcR">${[[x.h,359],[x.s,100],[x.l,100]].map(([n,m],i)=>`<label><span>${n}</span><input type="range" min="0" max="${m}" step="1" data-kcr="${i}"></label>`).join('')}</div>
+  <div class="kcW"><span>${x.low}</span><button type="button" data-kc="fix">${x.fix}</button></div>
+  ${o.fx?`<div class="kcF"><small>${x.fx}</small><div>${PASS_COLS.map((v,i)=>`<button type="button" data-kc="fx" data-v="${v}"${own[i]==='1'?'':' class="lk"'} aria-label="${PS[lang].names.col[i]}">${emblem({shape:1,sym:5,col:v})}<span>${PS[lang].names.col[i]}</span></button>`).join('')}</div></div>`:''}</div>`;}
+ kcShow(box);}
+function kcShow(box){const o=box.__kc,c=o.cols,i=kcS.part,h=kcS.hsl&&kcHex(...kcS.hsl)===kcS.hex&&kcS.at===c[i]?kcS.hsl:kcHsl(c[i]);kcS.now=h;
+ box.querySelectorAll('.kcP [data-kc=part]').forEach((b,k)=>{b.setAttribute('aria-pressed',k===i);b.querySelector('i').style.background=c[k];});
+ box.querySelectorAll('.kcG button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c[i]));
+ box.querySelectorAll('.kcF button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===o.col));
+ const r=box.querySelectorAll('.kcR input'),bg=['linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f,#f33)',`linear-gradient(90deg,${kcHex(h[0],0,h[2])},${kcHex(h[0],100,h[2])})`,`linear-gradient(90deg,#000,${kcHex(h[0],h[1],50)},#fff)`];
+ r.forEach((e,k)=>{if(+e.value!==h[k])e.value=h[k];e.style.backgroundImage=bg[k];});
+ box.querySelector('.kcW').classList.toggle('on',o.col<COL_BASE?false:kcGap(c[1],o.bare?c[2]:c[0])<1.5);}
+function kcPut(box,cols){const o=box.__kc;o.cols=cols;o.col=o.pack(cols);o.set(o.col);}
+function kcSlide(box,k,v){const o=box.__kc,h=(kcS.now||kcHsl(o.cols[kcS.part])).slice();h[k]=v;/* white, black and grey have no hue of their own: the slider gives them one */if(k<2){if(h[2]>95)h[2]=60;if(h[2]<5)h[2]=35;if(!k&&h[1]<8)h[1]=85;}const hex=kcHex(...h),n=o.cols.slice(0,3);n[kcS.part]=hex;kcS.hsl=h;kcS.hex=hex;
+ const back=COLS[colPack(hex,hex,hex)][0];kcS.at=back;n[kcS.part]=back;kcPut(box,n);}
+function kcTap(box,a,v){const o=box.__kc,x=o.cols.slice(0,3);$('toast').hidden=true;
+ if(a==='part'){kcS.part=+v;kcS.hsl=null;kcShow(box);return;}
+ kcS.hsl=null;
+ if(a==='set'){x[kcS.part]=v;kcPut(box,x);return;}
+ if(a==='dice'){kcPut(box,kcRandom());return;}
+ if(a==='fix'){const on=o.bare?x[2]:x[0];x[1]=kcLum(on)>.3?'#12161f':'#ffffff';kcPut(box,x);return;}
+ if(a==='fx'){if(!passOwns('col',+v)){passLockedToast('col',+v);return;}o.cols=kcThree(+v);o.col=+v;o.set(+v);}}
+/* three colours of any club colour: a ready pair has the outline of its sign */
+function kcThree(col){const c=COLS[col]||COLS[0];return [c[0],c[1],c[2]||c[1]];}
+/* the club as it will look: a man in its kit and its arena */
+function kcKit(e){if(!kcKit.p)kcKit.p={num:17,pos:'C',rating:85,age:25,nat:'CAN',name:{en:'Liam Walker',ru:'Лиам Уокер'}};return `<span>${portrait(kcKit.p,'',COLS[e.col])}</span><span>${sdArena(e,3,false)}</span>`;}
+/* a league: the shield is its own too. Its number holds the shape as well; a league with an old colour is a circle with a white line */
+function lgThree(col){const c=lgOpen(col);if(c)return c;const a=LG_COLS[col]||LG_COLS[0];return Object.assign([a,lightCol(a)?'#0b1a30':'#ffffff','#ffffff'],{sh:2});}
+
 /* ---- Realtime: the server taps the phone on the shoulder when something changed in my league (market, entries, squads, press, members).
    While the channel is confirmed, the phone asks the server less often; if the channel is not confirmed, everything works as before. ---- */
 const rt={ws:null,ok:{},topics:{},ref:0,beat:0,retry:0,timer:0,hold:{},tok:''};
@@ -11358,7 +11429,7 @@ function homDo(op,a,state){
     if(!goodName(name))return {err:'name'};
     if(!LEAGUES.some(l=>l[0]===a.league))return {err:'league'};
     const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:0;
-    bornClub({name,shape:int(a.shape,0,SHAPES.length-1),sym:int(a.sym,0,99),col:int(a.col,0,COLS_N-1),league:a.league});
+    bornClub({name,shape:int(a.shape,0,SHAPES.length-1),sym:int(a.sym,0,99),col:a.col>=COL_BASE&&COLS[a.col]?a.col:int(a.col,0,COLS_N-1),league:a.league});
     return {club:clean(clubs[S])};}
   if(op==='netroster'){
     /* the true starting squad of a club of an online league: the same rows a phone sends as its roster */
