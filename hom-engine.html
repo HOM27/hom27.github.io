@@ -446,7 +446,7 @@ const handle = async (uid, token, b, early) => {
         const rows = (sq.data?.squads || []).find((x     ) => x[0] === to)?.[1] || [];
         const q = rows.find((r     ) => r[0] === num);
         if (!q) return reply({ err: 'd_gone' });
-        const want = { num: q[0], pos: q[1], rating: q[2], age: q[3], nat: q[4], name: q[5], ...(q[6] !== undefined && q[6] !== null && { no: q[6] }), ...(q[7] && { face: q[7] }) };
+        const want = { num: q[0], pos: q[1], rating: q[2], age: q[3], nat: q[4], name: q[5], ...(q[6] !== undefined && q[6] !== null && { no: q[6] }), ...(q[7] && { face: q[7] }), ...((Array.isArray(q[11]) || (q[1] === 'G' && typeof q[10] === 'string')) && { ...(q[9] === 1 && { u: 1 }), ...(typeof q[10] === 'string' && { ar: q[10] }), ...(Array.isArray(q[11]) && { sub: q[11] }) }) };
         const ck      = await run('dealCan', { role: 'make', want, give, cash });
         if (ck.err) return reply({ err: 'd_' + ck.err });
         const v      = await guarded('deal_offer', { p_id: id, p_to: to, p_want: want, p_give: give === null ? null : ck.give, p_cash: cash, p_round: ck.R });
@@ -1114,8 +1114,22 @@ const arcBest=l=>l.filter(p=>p&&p.pos!=='G'&&arcFit(p.ar,p.pos)).sort((a,b)=>b.r
 /* the numbers whose archetype works; set: {spot: number}, by: number -> man */
 function arcWorks(set,by){const ok=new Set(arcBest(LKEYS().map(k=>by.get(set[k]))).map(p=>p.num));
  const g=by.get(set.G),h=by.get(set.G2);if(g&&arcFit(g.ar,g.pos))ok.add(g.num);else if(h&&arcFit(h.ar,h.pos))ok.add(h.num);return ok;}
+/* ---- the price of a player (v3.11), in the online leagues that play their first match after PF_FROM; the leagues that go on keep the old one.
+   It is counted only from what he is now: the 5x5 rating, the four other ratings, his place, his age and what he carries; nothing is added for the training itself. In such a league his four ratings go with him when he is sold or traded.
+   d: how much his other ratings are above or below the usual ones of a man of his 5x5 rating, by their worth in a match */
+const PF_FROM=Date.parse('2027-01-01T18:00:00Z'),PF_W={pp:.13,pk:.10,ot:.09,so:.03},PF_K=Object.keys(PF_W),PF_POS={C:1.1,LW:1,RW:1,LD:.95,RD:.95,G:.9},PF_BASE=5.6e6;
+const pfOn=c=>!!c?.net&&+c.net.first>=PF_FROM,pfNow=()=>pfOn(clubs[slot]);
+const pfUsual=(m=>r=>{let v=m.get(r);if(v===undefined){v=0;for(let j=0;j<16;j++)v+=Math.max(40,Math.min(99,r-9+j))/16;m.set(r,v);}return v;})(new Map());
+/* the young learn faster (ageStep), the more there is to learn: room counts what is left to 99 in all five ratings by their worth, ten points of it are the whole premium */
+function pfAge(p,s){const a=p.age,g=p.pos==='G',left=99-p.rating,room=Math.max(0,Math.min(1,(g||!s?left:.65*left+PF_K.reduce((q,k)=>q+PF_W[k]*(99-s[k]),0))/10)),learn=a<=23?.15:a<=29?0:-.12,legs=g?0:a<=20?.02:a<=31?0:a<=34?-.04:-.07;return 1+learn*room+legs;}
+/* p: the man, s: his four ratings {pp, pk, ot, so}, null for a goalie */
+function pfPrice(p,s){const g=p.pos==='G',u=pfUsual(p.rating),d=g||!s?0:PF_K.reduce((a,k)=>a+PF_W[k]*(s[k]-u),0);return Math.round(PF_BASE*Math.pow(1.13,p.rating-80+d)*PF_POS[p.pos]*pfAge(p,s)*arcMul(p)/1e4)*1e4;}
+/* the four ratings of a man who is not in a squad of mine: those he brought, or those his card shows */
+const pfSubs=p=>p.pos==='G'?null:p.sub||rivalSubs('',{...p,sid:p.sid||`${slot}:${clubs[slot]?.name}:${p.was||p.name.en}`});
+/* what goes with him to another club */
+const pfList=(c,p)=>pfOn(c)&&p.pos!=='G'?(s=>PF_K.map(k=>s[k]))(p.base!==undefined?subOf(c,p):pfSubs(p)):null;
 /* the value of a man with what he carries: the same as before for everybody else */
-const arcVal=p=>{const m=arcMul(p),v=playerPrice(p.rating,p.age,p.pos);return m===1?v:Math.round(v*m/1e4)*1e4;};
+const arcVal=p=>{if(pfNow())return p.base!==undefined&&p.price>0?p.price:pfPrice(p,pfSubs(p));const m=arcMul(p),v=playerPrice(p.rating,p.age,p.pos);return m===1?v:Math.round(v*m/1e4)*1e4;};
 /* how many archetypes too many a lineup has */
 function arcOver(set,by){return Math.max(0,LKEYS().filter(k=>{const p=by.get(set[k]);return p&&arcFit(p.ar,p.pos);}).length-ARC_MAX)+Math.max(0,['G','G2'].filter(k=>{const p=by.get(set[k]);return p&&arcFit(p.ar,p.pos);}).length-1);}
 /* ---- in the match. Returns null when nobody has one: then nothing of the match changes, not even a throw of the dice ---- */
@@ -1448,20 +1462,21 @@ const mkNow=d=>Date.now()+(d.skew||0);
 const mkNameOf=(c,n)=>c.net.members.find(m=>m.n===n)?.club||{name:'?',col:0};
 const mkCanon=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
 /* a player as the server keeps him: plain values, the name a string */
-const mkWire=p=>({num:p.num,pos:p.pos,rating:p.rating,age:p.age,nat:p.nat,name:p.name.en,...p.no!==undefined&&{no:p.no},...p.face&&{face:[p.face.nat,p.face.name.en,p.face.name.ru||p.face.name.en]},...p.u&&p.pos!=='G'&&{u:1},...arcFit(p.ar,p.pos)&&{ar:p.ar}});
+const mkWire=(p,c=clubs[slot])=>({num:p.num,pos:p.pos,rating:p.rating,age:p.age,nat:p.nat,name:p.name.en,...p.no!==undefined&&{no:p.no},...p.face&&{face:[p.face.nat,p.face.name.en,p.face.name.ru||p.face.name.en]},...p.u&&p.pos!=='G'&&{u:1},...arcFit(p.ar,p.pos)&&{ar:p.ar},...(s=>s&&{sub:s})(pfList(c,p))});
 /* what came from the server is looked at before it is used */
 function mkWho(w){try{const en=netText(w?.name,40);if(!netInt(w?.num,1,999)||!['LW','C','RW','LD','RD','G'].includes(w.pos)||!netInt(w.rating,1,99)||!netInt(w.age,15,60)||!Object.hasOwn(NATIONS,w.nat)||!en)return null;
  const man={num:w.num,pos:w.pos,rating:w.rating,age:w.age,nat:w.nat,name:{en,ru:en}};if(netInt(w.no,1,99))man.no=w.no;
  if(Array.isArray(w.face)&&Object.hasOwn(NATIONS,w.face[0])&&netText(w.face[1],40))man.face={nat:w.face[0],name:{en:netText(w.face[1],40),ru:netText(w.face[2],40)||netText(w.face[1],40)}};
  if(w.u===1&&w.pos!=='G')man.u=1;/* a universal costs a fifth more */
  if(arcFit(w.ar,w.pos))man.ar=w.ar;
- man.price=Math.round(playerPrice(man.rating,man.age,man.pos)*arcMul(man)/1e4)*1e4;return man;}catch(e){return null;}}
+ /* v3.11: his four ratings, in the leagues where they go with him */if(w.pos!=='G'){const s=Array.isArray(w.sub)?w.sub:w.sub&&typeof w.sub==='object'?PF_K.map(k=>w.sub[k]):null;if(s&&s.length===4&&s.every(x=>netInt(x,1,99)))man.sub=Object.fromEntries(PF_K.map((k,i)=>[k,s[i]]));}
+ man.price=pfNow()&&(man.sub||man.pos==='G')?pfPrice(man,man.sub):Math.round(playerPrice(man.rating,man.age,man.pos)*arcMul(man)/1e4)*1e4;return man;}catch(e){return null;}}
 const mkPrice=v=>Number.isInteger(v)&&v>=10000&&v<=999000000;
 /* ---- the squad everybody sees (names, numbers, countries): written at any change, read now and then ---- */
 /* a player whose value grew with training also carries that value (the 9th item), so that every phone shows the same squad value */
-const mkRows=c=>clubSquad(c).map(p=>{const row=[p.num,p.pos,p.rating,p.age,p.nat,p.name.en],uni=!!p.u&&p.pos!=='G',grown=p.price!==playerPrice(p.rating,p.age,p.pos),need=grown||uni;if(p.no!==undefined||p.face||need)row.push(p.no??p.num);if(p.face||need)row.push(p.face?[p.face.nat,p.face.name.en,p.face.name.ru||p.face.name.en]:0);const ak=arcFit(p.ar,p.pos);if(need||ak){while(row.length<8)row.push(row.length===6?p.no??p.num:0);row[8]=p.price;}if(uni||ak)row.push(uni?1:0);if(ak)row.push(p.ar);return row;});
-function mkRowsMan(rows,id,n){const out=[],have=new Set();for(const q of Array.isArray(rows)?rows:[]){if(!Array.isArray(q))continue;const [num,pos,rating,age,nat,name,no,face,val,uf,ak]=q;
-  const man=mkWho({num,pos,rating,age,nat,name,no,face,...uf===1&&{u:1},...ak&&{ar:ak}});if(!man||have.has(num))continue;have.add(num);if(mkPrice(val)&&val!==man.price)man.val=val;man.sid=netSeed(id,n)+':'+man.name.en;out.push(man);}return out;}
+const mkRows=c=>clubSquad(c).map(p=>{const row=[p.num,p.pos,p.rating,p.age,p.nat,p.name.en],uni=!!p.u&&p.pos!=='G',grown=p.price!==playerPrice(p.rating,p.age,p.pos),need=grown||uni;if(p.no!==undefined||p.face||need)row.push(p.no??p.num);if(p.face||need)row.push(p.face?[p.face.nat,p.face.name.en,p.face.name.ru||p.face.name.en]:0);const ak=arcFit(p.ar,p.pos);if(need||ak){while(row.length<8)row.push(row.length===6?p.no??p.num:0);row[8]=p.price;}if(uni||ak)row.push(uni?1:0);if(ak)row.push(p.ar);/* v3.11: and his four ratings (the 12th item) */const sb=pfList(c,p);if(sb){while(row.length<11)row.push(row.length===6?p.no??p.num:row.length===8?p.price:0);row.push(sb);}return row;});
+function mkRowsMan(rows,id,n){const out=[],have=new Set();for(const q of Array.isArray(rows)?rows:[]){if(!Array.isArray(q))continue;const [num,pos,rating,age,nat,name,no,face,val,uf,ak,sb]=q;
+  const man=mkWho({num,pos,rating,age,nat,name,no,face,...uf===1&&{u:1},...ak&&{ar:ak},...Array.isArray(sb)&&{sub:sb}});if(!man||have.has(num))continue;have.add(num);if(mkPrice(val)&&val!==man.price)man.val=val;man.sid=netSeed(id,n)+':'+man.name.en;out.push(man);}return out;}
 async function mkPushSquad(i){const c=clubs[i],d=mkData(c.net.id);if(srvOn(c)||d.sqBusy)return;const rows=withSlot(i,mkRows),sig=JSON.stringify(rows);if(sig===d.sqSent)return;
  d.sqBusy=true;try{const v=await netCall('squad_put',{p_id:d.id,p_data:rows});if(v&&!v.err)d.sqSent=sig;}catch(e){}d.sqBusy=false;}
 async function mkPullSquads(i){const c=clubs[i],d=mkData(c.net.id);if(d.sqBusy)return;d.sqBusy=true;d.sqAt=Date.now();
@@ -1510,7 +1525,7 @@ function swapWhy(c,num,inPos,cash){const g=clubSquad(c).find(q=>q.num===+num);re
 /* a proposal for a player who is not on the market: what the club must be able to do before the league is asked */
 /* v2.63: what stays after a trade must still be a team (18 skaters and 2 goalies) */
 const swapKeeps=(c,num,inPos)=>{const sq=clubSquad(c),g=sq.find(q=>q.num===num);return !!g&&isG(g)===(inPos==='G')||enough([...sq.filter(q=>q.num!==num),{pos:inPos}]);};
-const DEAL_MAX=3,DEAL_DIFF=.5,dealVal=w=>playerPrice(w.rating,w.age,w.pos),dealNear=(a,b)=>Math.min(a,b)>=Math.max(a,b)*(1-DEAL_DIFF);
+const DEAL_MAX=3,DEAL_DIFF=.5,dealVal=w=>pfNow()?arcVal(w):playerPrice(w.rating,w.age,w.pos),dealNear=(a,b)=>Math.min(a,b)>=Math.max(a,b)*(1-DEAL_DIFF);
 function dealCan(c,a){if(transfersShut(c))return {err:'shut'};const R=netPassed(c);
  if(a.role==='make'){const want=mkWho(a.want);if(!want)return {err:'bad'};
   if(a.give===null||a.give===undefined){if(!mkPrice(a.cash))return {err:'bad'};if(tooLow(a.cash,dealVal(want)))return {err:'low'};if(a.cash>round4(dealVal(want)*DEAL_MAX*1.02))return {err:'high'};if(cashOf(c)<a.cash)return {err:'poor'};if(squadFull(c))return {err:'full'};if(buyBlocked(c))return {err:'limit'};return {ok:true,R};}
@@ -1527,7 +1542,7 @@ function mkNotes(){/* v2.49: offers and answers are shown as cards (sold.js) */}
 /* what is on the market of the server and what the phone thinks is listed must agree */
 async function mkReconcile(i){const c=clubs[i],d=mkData(c.net.id);if(srvOn(c))return;if(d.rec||!d.me||transfersShut(c))return;d.rec=true;let did=false;
  try{const mine=d.listings.filter(l=>l.seller===d.me),local=listedOf(c);
-  for(const [k,l] of Object.entries(local)){const num=+k,p=clubSquad(c).find(q=>q.num===num);if(!p)continue;const s=mine.find(x=>+x.player.num===num),w=mkWire(p);
+  for(const [k,l] of Object.entries(local)){const num=+k,p=clubSquad(c).find(q=>q.num===num);if(!p)continue;const s=mine.find(x=>+x.player.num===num),w=mkWire(p,c);
    if(!s||s.price!==l.price||mkCanon(s.player)!==mkCanon(w)){if(s?.held)continue;const v=await netCall('market_list',{p_id:d.id,p_player:w,p_price:l.price});if(v&&!v.err)did=true;}}
   for(const s of mine)if(!local[+s.player.num]&&!s.held){const v=await netCall('market_unlist',{p_id:d.id,p_listing:s.id});if(v&&!v.err)did=true;}}
  catch(e){}
@@ -2362,7 +2377,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'3.10',ru:['Студия: прогнозы Валеры и Анны стали ближе к реальной игре.'],en:['Studio: the predictions of Valera and Anna are closer to the real game.']},
+const NEWS=[{v:'3.11',ru:['Новые лиги: цена игрока считается по всем его рейтингам (5×5, большинство, меньшинство, овертайм, буллиты), позиции и возрасту. Прокачали рейтинг, и цена пересчиталась.','Новые лиги: при продаже и обмене игрок переходит со своими рейтингами во всех составах.','Лиги, которые уже идут, доиграют по прежним ценам.'],en:['New leagues: the price of a player counts all his ratings (5×5, power play, penalty kill, overtime, shootout), his position and age. Train a rating and the price is counted again.','New leagues: a player who is sold or traded keeps his ratings in every unit.','The leagues already under way keep the old prices.']},
+{v:'3.10',ru:['Студия: прогнозы Валеры и Анны стали ближе к реальной игре.'],en:['Studio: the predictions of Valera and Anna are closer to the real game.']},
 {v:'3.09',ru:['Архетипы: теперь в составе на игру может быть до 5 полевых игроков с архетипом, хоть все пять в одном звене. Бонус работает у каждого из них. Вратарь со своим архетипом считается отдельно.','Справа на экране состава видно, сколько архетипов уже стоит в звеньях.','Карточки игроков: убраны тёмные уголки под рамкой.'],en:['Archetypes: the lineup can now have up to 5 skaters with an archetype, even all five in one line. The bonus works for each of them. The goalie with his archetype counts separately.','The lineup screen shows on the right how many archetypes are in the lines.','Player cards: the dark corners under the frame are gone.']},
 {v:'3.08',ru:['Сервер реже берёт паузу: паки, покупки и продажи подряд идут ровнее.','Карточка вратаря: на узких экранах слово «Отражено» больше не налезает на соседний столбец.'],en:['The server pauses less often: packs, purchases and sales in a row run more smoothly.','Goalie card: on narrow screens the headings of the statistics no longer overlap.']},
 {v:'3.07',ru:['Состав: нижняя строка с разделами больше не пропадает. Из состава, статистики и тактики можно сразу перейти на рынок, к тренерам или в любой другой раздел.'],en:['Roster: the row of sections at the bottom no longer disappears. From the lineup, the stats and the tactics you can go straight to the market, the coaches or any other section.']},
@@ -2625,7 +2641,7 @@ function shirts(c,list){const used=new Set(),own=c.shirts||(c.shirts={});
  return own;}
 /* his archetype: the one hung on him by an item, else his own */
 const arcOf=(c,p)=>{const k=c.arch?.[p.num]??p.ar;return arcFit(k,p.pos)?k:null;};
-const clubSquad=c=>{const list=[...baseSquad(c),...(c.bought||[])].filter(p=>!c.sold?.some(s=>s.num===p.num)),own=shirts(c,list);return list.map(raw=>{const q0=edited(c,raw),q=raw.num>99&&q0.no==null?{...q0,no:own[raw.num]}:q0,p=c.moves?{...q,pos:posNow(c.moves,q)}:q,rating=Math.min(99,p.rating+Math.floor(gainOf(c,p.num,'r')/100));return {...p,base:p.rating,rating,price:Math.round(playerPrice(rating,p.age,p.pos)*growth(c,p)*arcMul({...p,ar:arcOf(c,p)})/1e4)*1e4,...arcOf(c,p)?{ar:arcOf(c,p)}:p.ar&&{ar:undefined},nb:(c.staff?.note?.[p.num]||0)>srvNow()?1:0};});};
+const clubSquad=c=>{const list=[...baseSquad(c),...(c.bought||[])].filter(p=>!c.sold?.some(s=>s.num===p.num)),own=shirts(c,list);return list.map(raw=>{const q0=edited(c,raw),q=raw.num>99&&q0.no==null?{...q0,no:own[raw.num]}:q0,p=c.moves?{...q,pos:posNow(c.moves,q)}:q,rating=Math.min(99,p.rating+Math.floor(gainOf(c,p.num,'r')/100));return {...p,base:p.rating,rating,price:pfOn(c)?pfPrice({...p,rating,ar:arcOf(c,p)},p.pos==='G'?null:subOf(c,{...p,base:p.rating})):Math.round(playerPrice(rating,p.age,p.pos)*growth(c,p)*arcMul({...p,ar:arcOf(c,p)})/1e4)*1e4,...arcOf(c,p)?{ar:arcOf(c,p)}:p.ar&&{ar:undefined},nb:(c.staff?.note?.[p.num]||0)>srvNow()?1:0};});};
 /* clubs that already spent money out of the old 1 000 000 budget get the 9 000 000 difference once */
 function cashOf(c){if(c.money!==undefined&&c.budget!==2){c.money+=9000000;c.budget=2;saveClubs();}return c.money??START_MONEY;}
 /* a number already worn in the club is swapped for the next free one */
@@ -2898,7 +2914,7 @@ function cardClick(a){const c=clubs[slot];if(!card||card.market)return false;
  else if(a==='priceDn'||a==='priceUp')card.price=Math.max(50,Math.min(card.team?300:Math.round(saleCap(clubSquad(c).find(q=>q.num===card.num)||{})*100),card.price+(a==='priceUp'?5:-5)));
  else if(a==='unsell')unlist(c,card.num);
  else if(a==='priceOk'){const S=seasonOf(c),p=card.team?S.teams[card.team].roster.find(q=>q.num===card.num):clubSquad(c).find(q=>q.num===card.num);if(!p)return true;
-  const v=round4((card.team?playerPrice(p.rating,p.age,p.pos):p.price)*card.price/100);
+  const v=round4((card.team?pfNow()?p.val||arcVal(p):playerPrice(p.rating,p.age,p.pos):p.price)*card.price/100);
   if(card.team){if(makeOffer(c,card.team,card.num,v))toast(MK[lang].offerHint);}else listPlayer(c,card.num,v);delete card.price;}
  else return false;
  squadSig='';paintClub();$('caCard').querySelector(a==='sell'||a==='offer'||a==='priceNo'?'.pcBuy button':`[data-act="${a}"]`)?.focus({preventScroll:true});return true;}
@@ -3158,7 +3174,7 @@ setTimeout(sweepOver,0);setInterval(()=>{if(!document.hidden)sweepOver();},3e4);
 /* the price slider: the numbers change while the finger moves, nothing is painted again (that would drop the slider) */
 $('caCard').addEventListener('input',e=>{const el=e.target;if(!el.classList?.contains('pcRange')||!card||card.price===undefined)return;
  const c=clubs[slot],S=seasonOf(c),rival=!!card.team,m=MK[lang],p=rival?S.teams[card.team].roster.find(q=>q.num===card.num):clubSquad(c).find(q=>q.num===card.num);if(!p)return;
- card.price=+el.value;const price=rival?playerPrice(p.rating,p.age,p.pos):p.price,v=round4(price*card.price/100),max=round4(price*saleCap(p)),box=$('caCard');
+ card.price=+el.value;const price=rival?pfNow()?p.val||arcVal(p):playerPrice(p.rating,p.age,p.pos):p.price,v=round4(price*card.price/100),max=round4(price*saleCap(p)),box=$('caCard');
  box.querySelector('.pcSlide b').textContent=shortPrice(v);
  const sm=box.querySelector('.pcPick small');if(sm)sm.textContent=`${m.ofValue(card.price)}. ${rival?m.offerHint:m.sellHint(Math.round(saleChance(v,price,p.rating)*100),shortPrice(max))}`;
  const go=box.querySelector('.go2');if(go)go.textContent=(rival?m.send:m.put)+shortPrice(v);el.setAttribute('aria-label',m.ofValue(card.price));});
@@ -6624,7 +6640,7 @@ function packPlayers(c,pack){const odds=PACKS[pack][2],pick=a=>a[Math.floor(Math
   banned.add(sur(p));
   let num=2+Math.floor(Math.random()*96);/* every number to 99 is in the club's history: go on above it, as the market does (the search below never ended) */if(nums.size>=99)num=Math.max(...nums)+1;else while(nums.has(num))num=num>=99?1:num+1;nums.add(num);
   const t=Math.random(),g=pos==='G',uni=!g&&(o.uni||t<UNI_ODDS),arc=g||o.uni?t<ARC_ODDS:t<ARC_UNI||t>=UNI_ODDS&&t<UNI_ODDS+ARC_ODDS-ARC_UNI,ar=arc?arcRoll(pos):null;/* v2.69: of 100 skaters 4 are only universals, 4 only have an archetype, 1 has both *//* a universal: 5% of any skater, plays any place of his line, costs a fifth more */
-  out.push({num,pos,rating,age,nat:p.nat,name:p.name,price:Math.round(playerPrice(rating,age,pos)*arcMul({pos,u:uni?1:0,ar})/1e4)*1e4,at:srvNow(),...uni&&{u:1},...ar&&{ar}});}
+  const own={pos,rating,age,name:p.name,u:uni?1:0,ar};out.push({num,pos,rating,age,nat:p.nat,name:p.name,price:pfOn(c)?pfPrice(own,pos==='G'?null:ownSubs(c,own,rating)):Math.round(playerPrice(rating,age,pos)*arcMul({pos,u:uni?1:0,ar})/1e4)*1e4,at:srvNow(),...uni&&{u:1},...ar&&{ar}});}
  return out;}
 /* the same four ratings the player's own card shows later */
 /* a bought pack waits in the bag until the manager opens it for a club */
@@ -9891,8 +9907,8 @@ function bagDetail(){const x=BG[lang],{item:k,club:i,num,pos}=bagAt,kind=itemOf(
   if(kind==='p'){const p=itemPlayers(c,k).find(q=>q.num===num);if(!p){bagAt.num=undefined;return page(x.names[k],club);}
    const who=`<div class="ybw">${yFace({...p,num:shirt(p)},kit,'xl')}<div><b>${p.name.en}</b><small>${posT(P,p)} · ${CARD[lang].ovr.toLowerCase()} ${p.rating}</small></div></div>`,up=t=>`<p class="ybu">${t}</p>`;
    if(k==='posF'||k==='posD')return page(x.names[k],club+who+`<small>${x.to}</small><div class="ypos">${(k==='posF'?['LW','C','RW']:['LD','RD']).filter(q=>q!==p.pos).map(q=>`<button data-bpos="${q}" aria-pressed="${q===pos}">${P[q]}</button>`).join('')}</div>`+go(!pos||pos===p.pos,pos&&pos!==p.pos?`${yR('Сменить','Change')}: ${P[p.pos]} → ${P[pos]}`:x.use));
-   if(Object.hasOwn(ARC,k)){const y=ARX[lang],q={...p,ar:k},grow=p.price/arcVal(p),one=(r,v)=>`<div class="yarc ykc ykv${yK(r)}">${yBk(r,'w')}<span class="yface">${portrait({...r,num:shirt(r)},'',kit)}</span>${arcChip(r)}<b>${shortName(r)} ${yRt(r.rating)}</b><em class="y">${shortPrice(v)}</em></div>`;
-    return page(x.names[k],club+`<div class="yarcs">${one(p,p.price)}<i class="y">→</i>${one(q,Math.round(arcVal(q)*grow/1e4)*1e4)}</div><small class="${p.ar?'q':''}">${p.ar?y.lost(ARC[p.ar][lang][0]):y.forever}</small>`+go(false,bagAt.sure?y.sure:x.use));}
+   if(Object.hasOwn(ARC,k)){const y=ARX[lang],q={...p,ar:k},grow=pfNow()?1:p.price/arcVal(p),cost=r=>pfNow()?pfPrice(r,r.pos==='G'?null:subOf(clubs[slot],r)):arcVal(r),one=(r,v)=>`<div class="yarc ykc ykv${yK(r)}">${yBk(r,'w')}<span class="yface">${portrait({...r,num:shirt(r)},'',kit)}</span>${arcChip(r)}<b>${shortName(r)} ${yRt(r.rating)}</b><em class="y">${shortPrice(v)}</em></div>`;
+    return page(x.names[k],club+`<div class="yarcs">${one(p,p.price)}<i class="y">→</i>${one(q,Math.round(cost(q)*grow/1e4)*1e4)}</div><small class="${p.ar?'q':''}">${p.ar?y.lost(ARC[p.ar][lang][0]):y.forever}</small>`+go(false,bagAt.sure?y.sure:x.use));}
    if(RATE.includes(k)){const v=itemRate(c,p,k);return page(x.names[k],club+who+up(`${k==='ovr'?CARD[lang].ovr:CARD[lang][k]} ${yRt(v)} → ${yRt(v+1)}`)+go());}
    return page(x.names[k],club+who+up(['notebook','charm','knee','seal'].includes(k)?x[{notebook:'fxN',charm:'fxC',knee:'fxK',seal:'fxS'}[k]]:outText(c,p))+go());}
   const no=whyNot(i,k),why=no?`<small class="q">${no}</small>`:'';if(kind==='k')return page(x.names[k],club+`<p class="ybu">${DL[lang].size(clubSquad(c).length)}</p>${why}`+go(!!no,x.open));
