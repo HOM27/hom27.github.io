@@ -1257,7 +1257,7 @@ const goodMan=q=>Array.isArray(q)&&netInt(q[0],1,999)&&['LW','C','RW','LD','RD',
 class LateEntry{constructor(d,id,n,r,prev){this.raw=d;this.id=id;this.n=n;this.r=r;this.prev=prev;this.full=null;}
  get all(){return this.full||(this.full=netEntry(this.raw,this.id,this.n,this.r));}
  get tac(){return this.all.tac;}get s(){return this.all.s;}get g(){return this.all.g;}get p(){return this.all.p;}get massaged(){return this.all.massaged;}get up(){return this.all.up;}get players(){return this.all.players;}
- get short(){return this.all.short;}get cold(){return this.all.cold;}get lost(){return this.all.lost;}get nb(){return this.all.nb;}}
+ get short(){return this.all.short;}get cold(){return this.all.cold;}get lost(){return this.all.lost;}get nb(){return this.all.nb;}get sd(){return this.all.sd;}}
 const lateEntry=(d,id,n,r,prev)=>netInt(r,0,1000)&&d?.v===1&&Array.isArray(d.ro)&&d.ro.length<=60&&goodMan(d.ro[0])?new LateEntry(d,id,n,r,prev instanceof LateEntry?prev:null):null;
 function netEntry(d,id,n,r){try{if(!netInt(r,0,1000)||d?.v!==1||!Array.isArray(d.ro)||d.ro.length>60)return null;
  const base=netTactics(id,n),tac={};ZONES.forEach((z,i)=>{const v=PLAYS[z].list.some(t=>t.id===d.t?.[i])?d.t[i]:base[z];if(v!==undefined)tac[z]=v;});
@@ -1274,7 +1274,7 @@ function netEntry(d,id,n,r){try{if(!netInt(r,0,1000)||d?.v!==1||!Array.isArray(d
  /* v2.69: universals, the notebook and the archetypes come with the entry (before that a universal out of his place was charged like anybody else and the notebook did nothing online) */
  const un=new Set(Array.isArray(d.u)?d.u:[]),nb=Array.isArray(d.nb)?d.nb.filter(q=>have.has(q)):[];for(const q of players){if(un.has(q.num)&&q.pos!=='G')q.u=1;const k=d.a?.[q.num];if(arcFit(k,q.pos))q.ar=k;}
  const s={};for(const k of ALL_KEYS()){const num=d.s?.[k];if(have.has(num)&&p[num])s[k]=num;}
- const x=d.x||{};return {r,tac,s,g:have.has(d.g)&&p[d.g]?d.g:undefined,p,massaged,...up.size&&{up},players,short:!!x.short,cold:!!x.cold,lost:!!x.lost,...nb.length&&{nb}};}catch(e){return null;}}
+ const x=d.x||{};return {r,tac,s,g:have.has(d.g)&&p[d.g]?d.g:undefined,p,massaged,...up.size&&{up},players,short:!!x.short,cold:!!x.cold,lost:!!x.lost,...nb.length&&{nb},...netInt(d.sd,2,5)&&{sd:d.sd}};}catch(e){return null;}}
 /* ---- what the server has told about a league ---- */
 const netMem=new Map(),NET_CACHE=15e5;
 function netData(id){let d=netMem.get(id);if(d)return d;d={id,upto:0,raw:[],by:new Map(),ver:0,err:'',busy:false,at:0,sent:'',seen:'',pushing:false,pushAt:0,joins:[],jUpto:0};netMem.set(id,d);
@@ -1382,7 +1382,7 @@ function netSide(S,id,r,last=r){const t=S.teams[id],d=netData(S.net),seed=netSee
  const p={};for(const num of [...Object.values(s),g])if(num!==undefined&&by.has(num))p[num]=values(num);
  const ar={};for(const q of squad)if(q.ar)ar[q.num]=q.ar;
  const snap={v:2,tac,g,s,p,...Object.keys(ar).length&&{ar},...e&&e.r===r&&e.nb&&{nb:e.nb},...cold&&{cold:1},...e?.lost&&{lost:1},...short&&{short:1}};
- const made={...snapSide(snap,squad),snap};if(kept){kept.set(mk,made);sideNo.set(made,++sideLast);}return made;}
+ const made={...snapSide(snap,squad),snap,...e?.sd&&{sd:e.sd}};if(kept){kept.set(mk,made);sideNo.set(made,++sideLast);}return made;}
 /* ---- my own entry ---- */
 const netPassed=c=>srvNow()<c.net.first?0:Math.floor((srvNow()-c.net.first)/864e5)+1;
 const netBehind=c=>c.over===undefined&&netData(c.net.id).upto<netPassed(c);
@@ -1392,7 +1392,7 @@ function netEntryOf(c,R){payDay(c);const S=seasonOf(c);if(S.played!==R||R>=S.tot
   /* who has the +1 of a coach (v3.02): 1 five on five, 2 power play, 4 penalty kill; it is for this round only and nobody's card shows it */
   ...(l=>l.length?{m:Object.fromEntries(l)}:{})(Object.keys(snap.p).map(Number).map(n=>[n,topUp(c,n,'r',at)+2*topUp(c,n,'pp',at)+4*topUp(c,n,'pk',at)]).filter(q=>q[1])),
   b:Object.keys(snap.p).map(Number).filter(n=>c.staff?.boost?.[n]===at),
-  ...(l=>l.length?{u:l}:{})(squad.filter(p=>p.u&&p.pos!=='G').map(p=>p.num)),...(l=>l.length?{a:Object.fromEntries(l.map(p=>[p.num,p.ar]))}:{})(squad.filter(p=>arcFit(p.ar,p.pos))),...snap.nb&&{nb:snap.nb},
+  ...(l=>l.length?{u:l}:{})(squad.filter(p=>p.u&&p.pos!=='G').map(p=>p.num)),...(l=>l.length?{a:Object.fromEntries(l.map(p=>[p.num,p.ar]))}:{})(squad.filter(p=>arcFit(p.ar,p.pos))),...snap.nb&&{nb:snap.nb},...sdOn(c)&&sdAt(c,at)>1&&{sd:sdAt(c,at)},/* v3.13: the level of the arena */
   ro:squad.map(p=>{const row=[p.num,p.pos,p.rating,p.age,p.nat,p.name.en];if(p.no!==undefined||p.face)row.push(p.no??p.num);if(p.face)row.push([p.face.nat,p.face.name.en,p.face.name.ru]);return row;})};}
 /* ---- talking to the server ---- */
 async function netSync(id){const d=netData(id);if(d.busy||!netReady())return;d.busy=true;d.at=Date.now();const was=d.err;let changed=false;
@@ -2443,7 +2443,7 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'3.12',ru:['26 новых стран Европы: от Испании и Нидерландов до Исландии и Сан-Марино. Свои флаги, имена и фамилии.','Игроки из них очень редкие: один на сто. Встречаются в паках, на рынке и в составах новых лиг. Скаут их не находит.'],en:['26 new European countries, from Spain and the Netherlands to Iceland and San Marino, with their own flags and names.','Players from them are very rare: one in a hundred. They turn up in packs, on the market and in the squads of new leagues. The scout cannot find them.']},{v:'3.11',ru:['Новые лиги: цена игрока считается по всем его рейтингам (5×5, большинство, меньшинство, овертайм, буллиты), позиции и возрасту. Прокачали рейтинг, и цена пересчиталась.','Новые лиги: при продаже и обмене игрок переходит со своими рейтингами во всех составах.','Лиги, которые уже идут, доиграют по прежним ценам.'],en:['New leagues: the price of a player counts all his ratings (5×5, power play, penalty kill, overtime, shootout), his position and age. Train a rating and the price is counted again.','New leagues: a player who is sold or traded keeps his ratings in every unit.','The leagues already under way keep the old prices.']},
+const NEWS=[{v:'3.13',ru:['Новые лиги: стадион работает по-другому. Цен на билеты больше нет. Каждый уровень даёт больше денег за домашний матч и усиливает домашний лёд: дома вы побеждаете чаще.','Доход за домашний матч в новых лигах: от $900 тыс. на первом уровне до $2,7 млн на пятом.','Новая арена в цветах клуба: она растёт с каждым уровнем.','Лиги, которые уже идут, доиграют со старым стадионом.'],en:['New leagues: the stadium works in a new way. There are no ticket prices any more. Every level brings more money for a home game and a stronger home ice: you win at home more often.','Income per home game in new leagues: from $900K at level one to $2.7M at level five.','A new arena in the colours of your club: it grows with every level.','The leagues already under way finish with the old stadium.']},{v:'3.12',ru:['26 новых стран Европы: от Испании и Нидерландов до Исландии и Сан-Марино. Свои флаги, имена и фамилии.','Игроки из них очень редкие: один на сто. Встречаются в паках, на рынке и в составах новых лиг. Скаут их не находит.'],en:['26 new European countries, from Spain and the Netherlands to Iceland and San Marino, with their own flags and names.','Players from them are very rare: one in a hundred. They turn up in packs, on the market and in the squads of new leagues. The scout cannot find them.']},{v:'3.11',ru:['Новые лиги: цена игрока считается по всем его рейтингам (5×5, большинство, меньшинство, овертайм, буллиты), позиции и возрасту. Прокачали рейтинг, и цена пересчиталась.','Новые лиги: при продаже и обмене игрок переходит со своими рейтингами во всех составах.','Лиги, которые уже идут, доиграют по прежним ценам.'],en:['New leagues: the price of a player counts all his ratings (5×5, power play, penalty kill, overtime, shootout), his position and age. Train a rating and the price is counted again.','New leagues: a player who is sold or traded keeps his ratings in every unit.','The leagues already under way keep the old prices.']},
 {v:'3.10',ru:['Студия: прогнозы Валеры и Анны стали ближе к реальной игре.'],en:['Studio: the predictions of Valera and Anna are closer to the real game.']},
 {v:'3.09',ru:['Архетипы: теперь в составе на игру может быть до 5 полевых игроков с архетипом, хоть все пять в одном звене. Бонус работает у каждого из них. Вратарь со своим архетипом считается отдельно.','Справа на экране состава видно, сколько архетипов уже стоит в звеньях.','Карточки игроков: убраны тёмные уголки под рамкой.'],en:['Archetypes: the lineup can now have up to 5 skaters with an archetype, even all five in one line. The bonus works for each of them. The goalie with his archetype counts separately.','The lineup screen shows on the right how many archetypes are in the lines.','Player cards: the dark corners under the frame are gone.']},
 {v:'3.08',ru:['Сервер реже берёт паузу: паки, покупки и продажи подряд идут ровнее.','Карточка вратаря: на узких экранах слово «Отражено» больше не налезает на соседний столбец.'],en:['The server pauses less often: packs, purchases and sales in a row run more smoothly.','Goalie card: on narrow screens the headings of the statistics no longer overlap.']},
@@ -4795,7 +4795,7 @@ const mini=p=>({num:p.num,name:p.name,pos:p.pos});
 const POWER=[],power=r=>{const i=Math.max(1,Math.round(r));return POWER[i]??(POWER[i]=Math.pow(i/80,6));};
 /* T: two prepared sides. Returns everything that happened, with its second */
 function simulate(rnd,T,hr=null,old=false){/* T.next: the rules of version 111. T.cup: a knockout match, played five on five in periods of 20 minutes until a goal */
- const home=!old&&!!T.home,long=T.long,next=!!T.next,cup=next&&!!T.cup,goal=!old&&!!T.goal,goal2=goal&&!!T.goal2,style=goal2&&!!T.style,pull=!old&&!!T.pull,v87=!old&&!!T.v87,arc5=!!T.arc5;T=T.slice();T.v87=v87;T.arc5=arc5;T.long=long;T.goal=goal;T.goal2=goal2;T.style=style;T.pull=pull;
+ const home=!old&&!!T.home,homeK=T.ice||HOME,long=T.long,next=!!T.next,cup=next&&!!T.cup,goal=!old&&!!T.goal,goal2=goal&&!!T.goal2,style=goal2&&!!T.style,pull=!old&&!!T.pull,v87=!old&&!!T.v87,arc5=!!T.arc5;T=T.slice();T.v87=v87;T.arc5=arc5;T.long=long;T.goal=goal;T.goal2=goal2;T.style=style;T.pull=pull;
  /* every goalie has his day, good or bad */
  if(!old)for(const s of [0,1]){const day=(rnd()+rnd()+rnd()-1.5)*GOALIE_DAY,move=l=>l&&l.map(v=>v+day);T[s]={...T[s],gv:T[s].g?move(T[s].gv):T[s].gv,gv2:move(T[s].gv2)};}
  /* hr: the dice of injuries and match penalties, apart from the dice of the game itself; none in matches that do not count */
@@ -4826,7 +4826,7 @@ function simulate(rnd,T,hr=null,old=false){/* T.next: the rules of version 111. 
    /* behind by one or two at the very end: the goalie comes out for a sixth skater */
    pulled=[0,1].map(s=>!old&&min>=58&&!beyond&&ice[0]===5&&ice[1]===5&&(lead[s]===-1||lead[s]===-2)&&!!T[s].g),
    chanceOf=(s,lead,pulled)=>{if(!T[s].sk.length)return 0;let v=goalChance(ice[s],ice[1-s],TM,s,unit[s],unit[1-s],q,old);if(old)return v;
-    if(home)v*=s?1-HOME:1+HOME;
+    if(home)v*=s?1-homeK:1+homeK;
     if(lead[s]>=3)v*=EASE[lead[s]>=5?1:0];else if(lead[s]<0&&lead[s]>=-3)v*=1+CHASE*Math.min(2,-lead[s]);
     if(pulled[s])v*=PULLED[0];if(pulled[1-s])v*=PULLED[1];return v;},
    chance=[0,1].map(s=>chanceOf(s,lead,pulled));
@@ -5028,14 +5028,14 @@ const onServer=typeof homDo==='function',entMemo=new WeakMap();
 function entInfo(e){let v=entMemo.get(e);if(v)return v;let h=7;const add=x=>{h=Math.imul(h^(x|0),2654435761);h^=h>>>15;},txt=t=>{t=String(t);for(let i=0;i<t.length;i++)add(t.charCodeAt(i));};
  if(e instanceof LateEntry){const d=e.raw,ro=d.ro,was=e.prev&&entMemo.get(e.prev),old=e.prev?.raw.ro;
   for(const q of ro)if(Array.isArray(q)){add(q[0]);txt(q[1]);add(q[2]);add(q[3]);txt(q[5]);const x=d.p?.[q[0]];if(Array.isArray(x))for(const y of x)add(y);}
-  for(const k in d.s||{})add(d.s[k]);add(d.g);for(const t of Array.isArray(d.t)?d.t:[])txt(t);txt(JSON.stringify([d.x,d.b,d.u,d.nb,d.a,...d.m?[d.m]:[]]));e.prev=null;
+  for(const k in d.s||{})add(d.s[k]);add(d.g);for(const t of Array.isArray(d.t)?d.t:[])txt(t);txt(JSON.stringify([d.x,d.b,d.u,d.nb,d.a,...d.m?[d.m]:[],...d.sd?['sd'+d.sd]:[]]));e.prev=null;
   let by=null;if(was&&old.length===ro.length&&ro.every((q,i)=>{const o=old[i];return Array.isArray(q)&&Array.isArray(o)&&q[0]===o[0]&&q[1]===o[1]&&q[3]===o[3]&&q[4]===o[4]&&q[5]===o[5]&&(q[2]>0&&q[2]<100)===(o[2]>0&&o[2]<100);}))by=was.by;
   if(!by){by=new Map();for(const q of ro)if(goodMan(q)&&!by.has(q[0]))by.set(q[0],{num:q[0],pos:q[1],age:q[3],nat:q[4],name:{en:netText(q[5],40)}});}
   entMemo.set(e,v={h:h>>>0,by});return v;}
  for(const p of e.players){add(p.num);txt(p.pos);add(p.rating);add(p.age);txt(p.name.en);const q=e.p[p.num];if(q)for(const x of q)add(x);add(p.ar?p.ar.charCodeAt(0)*31+p.ar.length:0);}
  for(const k in e.s)add(e.s[k]);add(e.g||0);for(const k in e.tac){const t=String(e.tac[k]);for(let i=0;i<t.length;i++)add(t.charCodeAt(i));}
  for(const [n,u] of e.up||[])add(n*8+u[0]+u[1]*2+u[2]*4);
- add((e.short?1:0)+(e.cold?2:0)+(e.lost?4:0));for(const x of e.nb||[])add(x);
+ add((e.short?1:0)+(e.cold?2:0)+(e.lost?4:0));for(const x of e.nb||[])add(x);if(e.sd)add(1e6+e.sd);
  entMemo.set(e,v={h:h>>>0,by:new Map(e.players.map(p=>[p.num,p]))});return v;}
 function lightSide(S,id,r,when){const t=S.teams[id],l=netEntries(netData(S.net),t.n);let lo=0,hi=l.length;while(lo<hi){const m=(lo+hi)>>1;if(l[m].r<=r)lo=m+1;else hi=m;}const e=l[lo-1];if(!e)return null;
  const info=entInfo(e),away=[];for(const [num,q] of S.outL?.[id]||[])if(q.from>=e.r&&r>q.from&&r<=q.from+q.g&&info.by.has(num))away.push(num);away.sort((x,y)=>x-y);
@@ -5075,10 +5075,10 @@ function playGame(S,r,g,a,b){if(onServer&&S.net&&!S.now&&!S.deep&&simStore.size)
  /* the same match with the same people always ends the same, so a season rebuilt later need not play it again */
  const {hurt,long,old,next,goal,goal2,style,pull,v87,arc5,cup,flags}=R,
  /* v2.80: in an online league the teams are named by their place in the league, not by the place in this club's own list (where "me" is the first): so a match kept by the server is good for every club of the league, not only for the one it was written for */
- cid=S.net&&S.canon?ids.map(x=>S.canon[x]):ids,keyOf=()=>flags+sides.map((x,i)=>cid[i]+';'+Object.values(x.tac)+';'+x.gk?.num+';'+x.gCost+';'+Object.entries(x.s).join()+';'+x.people.map(p=>[p.num,p.name.en,p.pos,p.rating,p.age,p.r,p.pp,p.pk,p.ot,p.so,p.form,p.morale].join('.')+(p.ar?'.'+p.ar:'')).join()+(S.net&&x.people.some(p=>p.u||p.nb)?';'+x.people.map(p=>(p.nb?1:0)+(p.u?2:0)).join(''):'')).join('|');
+ cid=S.net&&S.canon?ids.map(x=>S.canon[x]):ids,keyOf=()=>flags+sides.map((x,i)=>cid[i]+';'+Object.values(x.tac)+';'+x.gk?.num+';'+x.gCost+';'+Object.entries(x.s).join()+';'+x.people.map(p=>[p.num,p.name.en,p.pos,p.rating,p.age,p.r,p.pp,p.pk,p.ot,p.so,p.form,p.morale].join('.')+(p.ar?'.'+p.ar:'')).join()+(S.net&&x.people.some(p=>p.u||p.nb)?';'+x.people.map(p=>(p.nb?1:0)+(p.u?2:0)).join(''):'')).join('|')+(sides[0].sd>1?'@'+sides[0].sd:'');
  const n0=S.net?sideNo.get(sides[0]):0,n1=n0?sideNo.get(sides[1]):0,key=n1?'#'+flags+cid[0]+';'+n0+'|'+cid[1]+';'+n1:keyOf();
  let m=gameMemo.get(key),lines=null;
- if(!m){if(gameMemo.size>9000)gameMemo.clear();const full=()=>{const T=sides.map(x=>prepare(x,old,goal2));T.home=true;T.long=long;T.next=next;T.cup=cup;T.goal=goal;T.goal2=goal2;T.style=style;T.pull=pull;T.v87=v87;T.arc5=arc5;const v=simulate(seeded(`game:${S.seed}:${r}:${g}`),T,hurt?seeded(`hurt:${S.seed}:${r}:${g}`):null,old);v.lines=T.map((x,i)=>({id:ids[i],sk:x.sk,g:x.g,rating:Math.round(x.rating2)}));return v;},
+ if(!m){if(gameMemo.size>9000)gameMemo.clear();const full=()=>{const T=sides.map(x=>prepare(x,old,goal2));T.home=true;T.long=long;T.next=next;T.cup=cup;T.goal=goal;T.goal2=goal2;T.style=style;T.pull=pull;T.v87=v87;T.arc5=arc5;T.ice=sdIce(sides[0]);const v=simulate(seeded(`game:${S.seed}:${r}:${g}`),T,hurt?seeded(`hurt:${S.seed}:${r}:${g}`):null,old);v.lines=T.map((x,i)=>({id:ids[i],sk:x.sk,g:x.g,rating:Math.round(x.rating2)}));return v;},
   kept=simStore.size?simStore.get(S.seed+':'+r+':'+g):null;
   if(kept&&kept[0]===simSum(n1?keyOf():key,sides))try{m=simOpen(kept,sides,ids,full);}catch(e){m=null;}
   if(!m)m=full();gameMemo.set(key,m);}
@@ -6151,6 +6151,7 @@ function stadPts(S,r){const p=S.teams.map(()=>0);
 /* called by payDay for every match: the money of a home match that was played */
 function stadMatch(c,S,r,g,at){stadSettle(c,at);
  if(!g?.home||!g.result)return 0;const end=g.result.end;if(end==='void'||end==='tech'&&g.result.score[0]<g.result.score[1])return 0;
+ if(sdOn(c)){const s=stadOf(c),v=SD_INC[s.lvl-1];s.sum=(s.sum||0)+v;s.n=(s.n||0)+1;s.last={v,at};return v;}/* v3.13 */
  const s=stadOf(c),cup=S.sched[r].kind!=='reg',rk=S.ranks||[],ord=rk.length&&(cup||r>0)?rk[cup?rk.length-1:Math.min(r-1,rk.length-1)]:null;
  const inc=stadIncome(s.lvl,s.p,stadInterest(S,g.foe,ord,cup?null:stadPts(S,r),cup)),v=inc.sum;
  s.sum=(s.sum||0)+v;s.n=(s.n||0)+1;s.last={v,at,f:inc.n.reduce((a,q)=>a+q,0)};return v;}
@@ -6165,6 +6166,53 @@ function stadStart(c){payDay(c);const s=stadOf(c);stadSettle(c,srvNow());if(s.lv
  const cost=stadCost(s);if(cashOf(c)<cost)return 'money';
  c.money=cashOf(c)-cost;c.budget=2;s.end=srvNow()+STAD_MS;delete s.mg;s.spent=(s.spent||0)+cost;return 'ok';}
 function stadPrice(c,i,v){if(!Number.isInteger(i)||i<0||i>2||!Number.isFinite(v))return;const s=stadOf(c);s.p[i]=stadClamp(s.lvl,i,v);}
+
+/* ---- the stadium of the new leagues (v3.13): no tickets and no prices. Every level gives more money for a home match and a stronger home ice. ----
+   It is on in the online leagues that play their first match after SD_FROM; the leagues that go on play to the end with the tickets.
+   The level of the home club comes with its entry (sd), so the match is the same on every phone and on the server */
+const SD_FROM=Date.parse('2027-01-01T19:00:00Z'),SD_INC=[9e5,12e5,16e5,21e5,27e5],SD_ICE=[HOME,.05,.06,.08,.10];
+const sdOn=c=>!!c?.net&&+c.net.first>=SD_FROM,sdSeats=l=>STAD_CAP[l-1].reduce((a,v)=>a+v,0);
+/* the level at that moment: a step that ends before it counts already */
+const sdAt=(c,at)=>{const s=stadOf(c);return Math.min(5,s.lvl+(s.end&&s.end<=at&&s.step===2?1:0));};
+/* the home ice of a side: of the usual strength if nothing is known */
+const sdIce=x=>SD_ICE[(x?.sd||1)-1]||HOME;
+const SDX={ru:{lv:'Уровень',seats:'Вместимость',inc:'Доход за домашний матч',ice:'Домашний лёд',iceS:'Чем выше, тем чаще побеждаете дома',build:'Стройка',next:l=>`Строим уровень ${l}`,step:(k,l)=>`Шаг ${k} из 3 до уровня ${l}`,h:'16 ч',go:p=>'Строить · '+p,poor:p=>'Не хватает денег · '+p,max:'Лучшая арена лиги: строить больше нечего',last:'Прошлый домашний матч',all:n=>`Всего за ${n} ${n%10===1&&n%100!==11?'матч':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'матча':'матчей'}`,none:'ещё не было',now:'сейчас',after:l=>'на уровне '+l,
+  nm:['Городской каток','Ледовый дворец','Большая арена','Супер-арена','Ледяной храм']},
+ en:{lv:'Level',seats:'Capacity',inc:'Income per home game',ice:'Home ice',iceS:'The higher it is, the more often you win at home',build:'Building',next:l=>`Building level ${l}`,step:(k,l)=>`Step ${k} of 3 to level ${l}`,h:'16 h',go:p=>'Build · '+p,poor:p=>'Not enough money · '+p,max:'The best arena: nothing left to build',last:'Last home game',all:n=>`Total in ${n} game${n===1?'':'s'}`,none:'none yet',now:'now',after:l=>'at level '+l,
+  nm:['City rink','Ice palace','Big arena','Super arena','Ice temple']}};
+/* the arena from the street, in the colours of the club: a small hall first, a giant of glass and light at the end */
+function sdArena(c,l,run){const [a,b0]=COLS[c.col]||COLS[0],b=b0,W=[150,186,222,258,292][l-1],H=[34,46,58,70,82][l-1],R=[12,16,20,26,32][l-1],x=(320-W)/2,y=150-H,o=[],rc=(x,y,w,h,f,more='')=>o.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" ${more}/>`);
+ const id='sda'+l;
+ o.push(`<defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="#0a1740"/><stop offset=".7" stop-color="#27509a"/><stop offset="1" stop-color="#5b8fd6"/></linearGradient><linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient><linearGradient id="${id}g" x2="0" y2="1"><stop stop-color="#fff6c9"/><stop offset="1" stop-color="#ffb53a"/></linearGradient><linearGradient id="${id}b" y1="1" x2="0" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`);
+ rc(-300,0,920,180,`url(#${id}s)`);
+ for(const [sx,sy,r] of [[22,18,1],[58,36,.8],[96,14,.9],[140,26,.7],[205,12,1],[240,34,.8],[286,20,1],[304,48,.7],[12,58,.7]])o.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="#fff" opacity=".8"/>`);
+ /* searchlights of the two highest */
+ if(l>=4)for(const [bx,t] of l===5?[[40,-26],[100,-8],[220,8],[280,26]]:[[60,-20],[260,20]])o.push(`<path d="M${bx-2} 150L${bx+t*3-13} 0h26L${bx+2} 150z" fill="url(#${id}b)" opacity=".55"/>`);
+ /* the town behind */
+ for(const [bx,w,h] of [[0,26,34],[28,18,48],[48,24,28],[250,20,38],[272,22,54],[296,24,32]])rc(bx,150-h,w,h,'#16305f');
+ for(const [bx,by] of [[6,124],[14,130],[33,110],[38,120],[276,104],[284,112],[280,124],[302,126],[256,120]])rc(bx,by,3,3,'#ffd97a');
+ rc(-300,148,920,300,'#dfeaf6');rc(-300,148,920,4,'#b9cde3');
+ /* the roof */
+ o.push(`<path d="M${x-6} ${y}Q160 ${y-R*2} ${x+W+6} ${y}z" fill="${a}"/><path d="M${x-6} ${y}Q160 ${y-R*2} ${x+W+6} ${y}z" fill="url(#${id}w)"/>`);
+ if(l>=3)for(const k of [-2,-1,0,1,2])o.push(`<path d="M${160+k*W/5.4} ${(y-1).toFixed(1)}Q${160+k*W/8} ${y-R*.7} ${160+k*W/16} ${(y-R+.5).toFixed(1)}" stroke="#ffffff55" stroke-width="1.2" fill="none"/>`);
+ if(l===5)o.push(`<path d="M${x+6} ${y-5}Q160 ${y-R*2-5} ${x+W-6} ${y-5}" fill="none" stroke="#ffe9a0" stroke-width="2.600"/>`);
+ rc(x-6,y-3,W+12,6,b);
+ /* the walls */
+ rc(x,y+3,W,H-3,a);rc(x,y+3,W,H-3,`url(#${id}w)`);
+ const rows=[1,1,2,2,3][l-1],cols=[8,10,12,14,16][l-1],gw=W*.92/cols,top=y+8,rh=(H-26)/rows;
+ if(rh>4)for(let r=0;r<rows;r++)for(let i=0;i<cols;i++)rc(x+W*.04+i*gw+1,top+r*rh,gw-2,rh-3,l>=2||i%2?`url(#${id}g)`:'#20406f',`opacity="${(.78+((i*7+r*3)%5)*.05).toFixed(2)}"`);
+ /* pillars of light */
+ if(l>=4)for(let i=0;i<=4;i++)rc(x+W*i/4-2+(i===0?2:i===4?-2:0),y+3,4,H-3,b);
+ /* the entrance with the crest and the doors */
+ const ew=[40,48,58,68,80][l-1];rc(160-ew/2,150-17,ew,17,'#0c1c3a');for(let i=0;i<Math.round(ew/10);i++)rc(160-ew/2+2+i*(ew-4)/Math.round(ew/10)+.8,150-14,(ew-4)/Math.round(ew/10)-1.6,14,'#ffe9a8');rc(160-ew/2-4,150-20,ew+8,4,b);
+ const cs=[22,26,31,36,42][l-1];o.push(`<circle cx="160" cy="${(y+2).toFixed(1)}" r="${cs*.62}" fill="#0c1c3a" stroke="${b}" stroke-width="2"/><svg x="${160-cs/2}" y="${(y+2-cs/2).toFixed(1)}" width="${cs}" height="${cs}" viewBox="0 0 100 100">${emblem(c)}</svg>`);
+ /* flags */
+ for(let i=0;i<[0,2,4,4,6][l-1];i++){const s=i%2?1:-1,fx=160+s*(W/2-10-(i>>1)*26);o.push(`<path d="M${fx} ${y-2}v-20" stroke="#dfeaf6" stroke-width="1.200"/><path d="M${fx} ${y-22}l11 3.500-11 3.500z" fill="${i%4<2?b:a}" stroke="#fff" stroke-width=".4"/>`);}
+ /* lamps, trees, people */
+ for(const tx of [14,306,...l<5?[40,280]:[]])if(Math.abs(tx-160)>W/2+8)o.push(`<path d="M${tx} 130l9 20h-18z" fill="#2c6b56"/><path d="M${tx} 130l4 8.500h-8z" fill="#eef6ff"/>`);
+ const n=[4,9,15,22,30][l-1];for(let i=0;i<n;i++){const px=160+((i*61+17)%200-100)*(.45+l*.13),py=158+((i*37)%15),cl=[a,b,'#22365c','#8a2d3a','#2c6b56'][i%5];o.push(`<g transform="translate(${px.toFixed(1)} ${py})"><path d="M-2.200 6v-4.500a2.200 2.200 0 0 1 4.400 0V6z" fill="${cl}"/><circle cy="-2" r="1.700" fill="#f2c9a4"/></g>`);}
+ if(run){const cx=x+W-4;o.push(`<g stroke="#ffc531" stroke-width="2.200" fill="none"><path d="M${cx} 150V24M${cx+6} 150V24M${cx-70} 24H${cx+28}M${cx+3} 12L${cx-60} 24M${cx+3} 12L${cx+24} 24M${cx+3} 12V24"/><path stroke-width="1" d="${Array.from({length:12},(_,i)=>`M${cx} ${150-i*10.500}l6 -10.500`).join('')}"/></g><path d="M${cx-54} 24V${y-26}" stroke="#e8eef6" stroke-width="1"/><path d="M${cx-64} ${y-26}h20v5h-20z" fill="#d8662a"/><g stroke="#ffd98a" stroke-width="1.300" opacity=".95"><path d="M${x-5} 150V${y}M${x+9} 150V${y}M${x+23} 150V${y}M${x-5} ${150-H*.25}h28M${x-5} ${150-H*.5}h28M${x-5} ${150-H*.75}h28M${x-5} 150l28 ${-H*.5}"/></g>`);}
+ return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${o.join('')}</svg>`;}
 
 /* ---- the screen ---- */
 const STDX={ru:{title:'Стадион',next:(f)=>`Следующий домашний матч: ${f}`,none:'Домашних матчей впереди нет',
@@ -9774,7 +9822,15 @@ function scoutScreen(c){const x=SC[lang],y=OF[lang],s=scoutOf(c);
 /* ---- the stadium ---- */
 function yArena(l){const r=(x,y,w,h,q,c,d,k)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="none" stroke="${c}" stroke-width="${k}" stroke-dasharray="${d}"/>`;
  return `<svg viewBox="0 0 240 132" aria-hidden="true"><rect x="3" y="3" width="234" height="126" rx="63" fill="#0a1a33" stroke="#4a6f94" stroke-width="1.5"/>${l>1?r(12,12,216,108,54,'#5b8cff','5 1.500',10):r(12,12,216,108,54,'#2c4777','5 1.500',10)}${l>2?r(22.500,22.500,195,87,43.500,'#ffcf4a','4 2',4):r(22.500,22.500,195,87,43.500,'#7a6420','4 2',4)}${r(33,33,174,66,33,'#4fd0e0','5 1.500',12)}<rect x="44" y="44" width="152" height="44" rx="22" fill="#f3faff" stroke="#b9d3ea" stroke-width="1.500"/><path d="M92 44v44M148 44v44" stroke="#2466d6" stroke-width="2"/><path d="M120 44v44" stroke="#d8323c" stroke-width="2"/><circle cx="120" cy="66" r="9" fill="none" stroke="#2466d6" stroke-width="1.500"/></svg>`;}
-function paintStad(c){const box=$('caStad');box.hidden=view!=='stad'||!c;if(box.hidden){stadSig='';return;}
+function paintSd(c,box){const x=SDX[lang]||SDX.en,loc=lang==='ru'?'ru':'en',s=stadOf(c),l=s.lvl,top=l>=5,run=s.end&&s.end>srvNow(),n=top?l:l+1,sig='sd'+lang+l+':'+s.step+':'+!!run+':'+c.col+c.sym+c.shape+(s.last?.at||0);
+ const num=v=>v.toLocaleString(loc),row=(ic,t,v,w,sub)=>`<div class="sdR"><i aria-hidden="true">${ic}</i><span><small>${t}</small>${sub?`<em>${sub}</em>`:''}</span><b>${v}</b>${top?'':`<u aria-hidden="true">›</u><b class="g">${w}</b>`}</div>`,
+  dots=k=>`<span class="sdD" role="img" aria-label="${k}/5">${[1,2,3,4,5].map(i=>`<i class="${i<=k?'on':''}"></i>`).join('')}</span>`;
+ if(sig!==stadSig){stadSig=sig;box.innerHTML=`<div class="sdA"><div class="sdP">${sdArena(c,l,run)}<div class="sdH"><small>${x.lv} ${l}</small><b>${x.nm[l-1]}</b></div></div><div class="ysdv">${[1,2,3,4,5].map(k=>`<div class="${k<=l?'done':k===n?'nxt':'lock'}${k===l?' cur':''}"><small>${lang==='ru'?'Ур.':'Lv.'} ${k}</small><b>${num(sdSeats(k))}</b>${k===l+1?`<span>${[0,1,2].map(q=>`<i class="${q<s.step?'on':q===s.step&&s.end?'run':''}"></i>`).join('')}</span>`:''}</div>`).join('')}</div></div>
+ <div class="sdB">${row('<svg viewBox="0 0 24 24"><path d="M3 20v-5l6-3v3l6-3v3l6-3v8z" fill="#7fc4ff"/><circle cx="6" cy="8" r="2.500" fill="#cfe8ff"/><circle cx="12" cy="6" r="2.500" fill="#cfe8ff"/><circle cx="18" cy="8" r="2.500" fill="#cfe8ff"/></svg>',x.seats,num(sdSeats(l)),num(sdSeats(n)))}${row('<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="#2fae66"/><circle cx="12" cy="12" r="3.400" fill="#d6ffe4"/></svg>',x.inc,shortPrice(SD_INC[l-1]),shortPrice(SD_INC[n-1]))}${row('<svg viewBox="0 0 24 24"><path d="M12 2l9 8v12H3V10z" fill="#ffcf4a"/><path d="M8 12h8M12 8v8M9 9l6 6M15 9l-6 6" stroke="#1457a8" stroke-width="1.700" stroke-linecap="round"/></svg>',x.ice,dots(l),dots(n),x.iceS)}<div class="sdJob"></div><div class="sdL"><small>${x.last}</small><b class="g">${s.last?'+'+shortPrice(s.last.v):x.none}</b>${s.n?`<small>${x.all(s.n)}</small><b class="g">${shortPrice(s.sum)}</b>`:''}</div></div>`;}
+ const job=box.querySelector('.sdJob'),cost=top?0:stadCost(s),poor=!top&&cashOf(c)<cost;
+ const h=top?`<b class="sdM">${x.max}</b>`:run?`<div class="ysdw"><b>${x.next(n)} · ${s.step+1}/3</b>${timer(s.end)}</div><div class="sdBar"><i style="width:${Math.round((1-(s.end-srvNow())/STAD_MS)*100)}%"></i></div>${skipBtn('stad:0','')}`:`<div class="ysdw"><b>${x.step(s.step+1,n)}</b><small>${x.h}</small></div><button class="ybtn" data-stad="start"${poor?' data-poor="1"':''}>${poor?x.poor(shortPrice(cost)):x.go(shortPrice(cost))}</button>`;
+ if(job.dataset.h!==h){job.dataset.h=h;job.innerHTML=h;}}
+function paintStad(c){const box=$('caStad');box.hidden=view!=='stad'||!c;box.classList.toggle('sdN',!!c&&sdOn(c));if(box.hidden){stadSig='';return;}if(sdOn(c)){paintSd(c,box);return;}
  const x=STDX[lang]||STDX.en,loc=lang==='ru'?'ru':'en',s=stadOf(c),sig=lang+':'+s.lvl+':'+s.step+':'+!!s.end;
  if(sig!==stadSig){stadSig=sig;box.innerHTML=`<div class="ysdl"><div class="ysda">${yArena(s.lvl)}</div><div class="ysdv">${[1,2,3,4,5].map(l=>`<div class="${l<=s.lvl?'done':l===s.lvl+1?'nxt':'lock'}${l===s.lvl?' cur':''}"><small>${lang==='ru'?'Ур.':'Lv.'} ${l}</small><b>${STAD_CAP[l-1].reduce((a,v)=>a+v,0).toLocaleString(loc)}</b>${l===s.lvl+1?`<span>${[0,1,2].map(k=>`<i class="${k<s.step?'on':k===s.step&&s.end?'run':''}"></i>`).join('')}</span>`:''}</div>`).join('')}</div><div class="sdJob"></div></div>
  <div class="ysdr"><div class="ysdn"><span class="sdNx"></span><u class="sdIn"></u></div><div class="ysdt">${[0,1,2].map(i=>`<div class="sdT" style="${yHue(['#2fa8b8','#4a6fd8','#b8942a'][i])}"><b>${x.tiers[i]}</b><small>${x.seats(STAD_CAP[s.lvl-1][i])}</small><strong class="sdPv"></strong><small>${x.price[0]+x.price.slice(1).toLowerCase()}</small>
@@ -10818,7 +10874,7 @@ function stSides(S,r,ids){const when=+roundDate(S.from,r),q=Math.max(0,r-1),at=r
   return withGoalie(plainSide(r?myRoster(S,q):S.teams[id].roster,{...botTactics(S,id),...JSON.parse(JSON.stringify(snap?.tac||{}))},S.botSeed||S.seed));});}
 function stRuns(S,r,a,b){const g=S.sched[r].games.findIndex(z=>z[0]===a&&z[1]===b),R=gameRules(S,r,g,+roundDate(S.from,r)),sides=stSides(S,r,[a,b]),n=q=>S.teams[q].n||q,out=[];
  if(sides.some(x=>!x||x.short||!x.gk||x.people.length<MIN_ALL-2))return null;
- for(let k=0;k<ST_RUNS;k++){const T=sides.map(x=>prepare(x,R.old,R.goal2));T.home=true;for(const q of ['long','next','cup','goal','goal2','style','pull','v87','arc5'])T[q]=R[q];
+ for(let k=0;k<ST_RUNS;k++){const T=sides.map(x=>prepare(x,R.old,R.goal2));T.home=true;for(const q of ['long','next','cup','goal','goal2','style','pull','v87','arc5'])T[q]=R[q];T.ice=sdIce(sides[0]);
   const m=simulate(seeded(`studsim:${S.seed}:${r}:${n(a)}:${n(b)}:${k}`),T,null,R.old);out.push({s:m.score.slice(),ot:m.end==='ot',so:m.end==='so'});}
  return out.some(z=>z.s[0]===z.s[1])?null:out;}
 function stPick(S,r,a,b,runs){const n=q=>S.teams[q].n||q,rnd=seeded(`stud:${S.seed}:${r}:${n(a)}:${n(b)}`),win=q=>q.s[0]>q.s[1],wa=runs.filter(win).length,all=runs.reduce((s,q)=>s+q.s[0]-q.s[1],0),home=wa*2===runs.length?all?all>0:rnd()<.5:wa*2>runs.length,key=q=>q.s.join(':'),
