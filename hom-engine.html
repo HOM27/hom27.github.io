@@ -2355,7 +2355,8 @@ async function trophySync(){if(!netReady()||Date.now()-trophyAt<30000)return;tro
   if((a||b)&&typeof paintDots==='function')try{paintDots();}catch(e){}}catch(e){}}
 setTimeout(trophySync,3000);setInterval(trophySync,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)trophySync();});
 /* ---- the News screen: what changed in every version, newest first ---- */
-const NEWS=[{v:'3.07',ru:['Состав: нижняя строка с разделами больше не пропадает. Из состава, статистики и тактики можно сразу перейти на рынок, к тренерам или в любой другой раздел.'],en:['Roster: the row of sections at the bottom no longer disappears. From the lineup, the stats and the tactics you can go straight to the market, the coaches or any other section.']},
+const NEWS=[{v:'3.08',ru:['Сервер реже берёт паузу: паки, покупки и продажи подряд идут ровнее.','Карточка вратаря: на узких экранах слово «Отражено» больше не налезает на соседний столбец.'],en:['The server pauses less often: packs, purchases and sales in a row run more smoothly.','Goalie card: on narrow screens the headings of the statistics no longer overlap.']},
+{v:'3.07',ru:['Состав: нижняя строка с разделами больше не пропадает. Из состава, статистики и тактики можно сразу перейти на рынок, к тренерам или в любой другой раздел.'],en:['Roster: the row of sections at the bottom no longer disappears. From the lineup, the stats and the tactics you can go straight to the market, the coaches or any other section.']},
 {v:'3.06',ru:['Сервер отвечает быстрее: покупки, паки, продажи и сохранение идут с меньшей задержкой.'],en:['The server answers faster: purchases, packs, sales and saving have a shorter delay.']},
 {v:'3.05',ru:['Выходной: над таймером теперь написано «До конца выходного», а не «До начала». Так на главном экране клуба и в главном меню.','Массаж, талисман, тактический блокнот, командный дух и +1 от тренера для игроков с 99 больше не сгорают в выходной: они действуют до ближайшего настоящего матча вашей команды.'],en:['Day off: the timer now says “Day off ends in” instead of “Starts in”, on the club’s home screen and in the main menu.','The massage, the lucky charm, the playbook, the team spirit and the +1 of a coach for players rated 99 are no longer lost on a day off: they work until the next real game of your team.']},
 {v:'3.04',ru:['Отклик ещё быстрее: вкладки, рынок, тренировки и карточки игроков открываются в несколько раз легче для телефона. Внешний вид не изменился.'],en:['An even quicker response: tabs, the market, training and player cards are several times lighter for the phone. Nothing looks different.']},
@@ -5087,6 +5088,12 @@ function stillIn(S){const po=S.po;if(!po)return true;const all=[...po.playin,...
 function tableOrder(meet,canon){return table=>{const level=new Map();if(meet)for(const t of table){const l=level.get(t.pts);l?l.push(t):level.set(t.pts,[t]);}const mutual=new Map(table.map(t=>[t.id,meet?level.get(t.pts).reduce((s,u)=>s+(u!==t?t.vs.get(t.id+':'+u.id)||0:0),0):0])),diff=t=>t.gf-t.ga;
  return [...table].sort((x,y)=>y.pts-x.pts||(meet?mutual.get(y.id)-mutual.get(x.id)||diff(y)-diff(x)||y.w-x.w:y.w-x.w||diff(y)-diff(x))||y.gf-x.gf||(canon?canon[x.id]-canon[y.id]:x.id-y.id));};}
 let seasonCache=null;
+/* v3.08, the server only: it answers many managers in turn, and the matches already played are the same whatever a manager does to his squad.
+   homSeasons: the last seasons as they were built, by their sign; homPlayed: what the matches of a league gave to one club (results, tables, numbers), put into a season built anew after a purchase or a sale.
+   Both are good only for the very same entries of the league (d), and never for a request that brings the squads of the others with it (homSq) */
+const homSeasons=new Map(),homPlayed=new Map();let homSq=false;
+const PLAYED=['sched','po','out','outL','players','poPlayers','special','poSpecial','per','perPo','pimT','pimPo','mood','places','ranks','results','played','table','home','away','cupG'];
+function homKeep(map,key,v,n){map.delete(key);map.set(key,v);for(const k of map.keys()){if(map.size<=n)break;map.delete(k);}return v;}
 function seasonOf(c){officeOf(c);
  /* players bought by earlier versions count from now on */
  let dated=false;for(const p of c.bought||[])if(!p.at){p.at=srvNow();dated=true;}if(dated)saveClubs();
@@ -5095,6 +5102,10 @@ function seasonOf(c){officeOf(c);
 elapsed=c.net?Math.min(clock,netData(c.net.id).upto):clock,
 seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.born:''),sig=[typeof nick==='string'?nick:'',c.net?c.net.members.map(m=>m.manager||'').join('|'):'',seed,rules.teams,rules.total,elapsed,Object.values(rules.cup),c.rule89,c.rule93,c.rule94,c.rule99,c.rule101,c.rule102,c.rule111,from,c.shape,c.sym,c.col,c.net&&[c.net.me,netData(c.net.id).ver,mkData(c.net.id).sqVer,slot],bought.map(p=>p.num+'@'+p.at),sold.map(p=>p.num+'@'+p.at),taken.map(p=>p.team+':'+p.num+'@'+p.at),absent.map(a=>a.n+'@'+a.from+'x'+a.g),JSON.stringify(dressed),JSON.stringify(setup),JSON.stringify(moves),JSON.stringify(c.edits),Math.floor(srvNow()/36e5)].join('|');
  if(seasonCache?.sig===sig)return seasonCache;
+ const srv=onServer&&!!c.net&&!homSq,srvD=srv?netData(c.net.id):null;let playedKey='',had=null;
+ if(srv){const q=homSeasons.get(sig);if(q&&q.d===srvD){homKeep(homSeasons,sig,q,6);return seasonCache=q.S;}
+  playedKey=[typeof nick==='string'?nick:'',c.net.members.map(m=>m.n+':'+(m.manager||'')).join('|'),seed,rules.teams,rules.total,elapsed,JSON.stringify(rules.cup),c.rule87,c.rule89,c.rule93,c.rule94,c.rule99,c.rule101,c.rule102,c.rule111,+from,c.net.me,srvD.ver,Math.floor(srvNow()/36e5)].join('|');
+  had=homPlayed.get(playedKey);if(had&&had.d!==srvD)had=null;}
  const S={sig,seed,rule:c.rule87,hurtFrom:c.rule89,longFrom:c.rule101,engineFrom:c.rule93,nextFrom:c.rule111,fair:!!c.rule94,from,played:0,reg:rules.total,sched:[],po:null,out:new Map(),outL:[],bought:bought.map(p=>seasonLook(c,p)),sold,taken,absent,moves,dressed,setup,...rules,teams:buildTeams(c,rules.teams,seed),players:new Map(),poPlayers:new Map(),next:new Map(),results:[],...c.net&&{net:c.net.id}};
  if(c.net){S.canon=S.teams.map(t=>t.k);S.local=[];S.canon.forEach((k,i)=>S.local[k]=i);if(rules.cup.div>1&&S.canon.length%rules.cup.div===0)divSetup(S,rules.cup);}
  S.cupR=rules.cup;/* the calendar plans the knockout days ahead from these rules */
@@ -5111,7 +5122,8 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  const split=()=>S.teams.map((t,id)=>({id,gp:0,w:0,l:0,otl:0,gf:0,ga:0,pts:0})),home=split(),away=split(),cupG=split();
  const table=S.teams.map((t,id)=>({id,gp:0,w:0,l:0,otl:0,gf:0,ga:0,pts:0,form:[],vs:new Map()})),order=tableOrder(!(c.rule99>=+roundDate(from,rules.total)),S.canon);
  S.places=[];S.ranks=[];
- for(let r=0;;r++){let day;
+ if(had){homKeep(homPlayed,playedKey,had,4);for(const k of PLAYED)S[k]=had.v[k];}
+ else for(let r=0;;r++){let day;
   if(r<S.reg)day={kind:'reg',...c.net?netPairs(S,r):pairsOf(rules.teams,r),ser:[]};
   else if(elapsed<S.reg)break;
   else{S.po||(S.po=newCup(order(table).map(t=>t.id),rules.cup,S.divN>1?Array.from({length:S.divN},(_,d)=>order(table).filter(t=>S.dv[t.id]===d).map(t=>t.id).slice(0,rules.cup.per)):null));day=cupDay(S.po);if(!day)break;}
@@ -5137,12 +5149,14 @@ seed=c.net?'net:'+c.net.id:slot+':'+c.name+(c.era?':'+c.era:'')+(c.born?':'+c.bo
  S.total=S.sched.length;
  /* my squad shows the positions of today */
  if(moves)S.teams[0].roster=S.teams[0].roster.map(p=>{const pos=posNow(moves,p);return pos===p.pos?p:{...p,pos,pos0:p.pos};});
- S.table=order(table);for(const t of table)delete t.vs;
+ if(!had){S.table=order(table);for(const t of table)delete t.vs;}
  /* home and away tables, and the goals of the knockout, from the same results */
- const byPts=(x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.id-y.id;S.home=home.sort(byPts);S.away=away.sort(byPts);S.cupG=cupG;
+ if(!had){const byPts=(x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.id-y.id;S.home=home.sort(byPts);S.away=away.sort(byPts);S.cupG=cupG;}
+ if(srv&&!had){const v={};for(const k of PLAYED)v[k]=S[k];homKeep(homPlayed,playedKey,{d:srvD,v},4);}
  followMoves(S,c);
  S.rank=id=>S.divN>1?S.table.filter(t=>S.dv[t.id]===S.dv[id]).findIndex(t=>t.id===id)+1:S.table.findIndex(t=>t.id===id)+1;
  if(S.divN>1){S.dTable=Array.from({length:S.divN},(_,d)=>S.table.filter(t=>S.dv[t.id]===d));S.overall=id=>S.table.findIndex(t=>t.id===id)+1;}
+ if(srv)homKeep(homSeasons,sig,{d:srvD,S},6);
  return seasonCache=S;}
 /* the statistics follow the player: sold to a club of this league, he is listed with it, all his numbers together;
    sold out of the league, he stays in the lists with no club (team null) */
@@ -8387,7 +8401,7 @@ let homFar=0;const homWhere=()=>Date.now()<homFar?'':'?forceFunctionRegion=eu-we
 const homCall=async body=>{let r;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),25000);
  try{try{r=await fetch(SB_URL+'/functions/v1/hom'+homWhere(),{method:'POST',cache:'no-store',signal:stop.signal,headers:{apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+await cloudToken()},body:JSON.stringify(body)});}catch(e){homLost();throw cloudError('net');}
   const j=await r.json().catch(()=>null);/* v2.51: a server that ran out of time answers with a text of its own: it is an error too */
-  if(!j||typeof j!=='object'||(!r.ok&&!j.err)){homLost();return {err:'server'};}return j;}finally{clearTimeout(t);}};
+  if(!j||typeof j!=='object'||(!r.ok&&!j.err)){if(r.status!==546)homLost();return {err:'server'};}return j;}finally{clearTimeout(t);}};
 const netCall=(fn,body={})=>{const p=cloudRest('rpc/'+fn,{method:'POST',body});try{return typeof srvShow==='function'?srvShow(fn,p):p;}catch(e){return p;}};
 const netProblem=code=>{const x=NL[lang];return code==='net'?x.off:code==='PGRST202'||code==='table'?x.sql:code==='gone'?CL[lang].gone:x.err[code]||x.other;};
 const netOk=()=>{try{return localStorage.getItem('hom-netok')==='1';}catch(e){return false;}};
@@ -9408,7 +9422,7 @@ function yStat(c,S,team,num,goal,split){const h=HU[lang].th,y=STX[lang],cols=goa
  row=(t,s)=>`<div><b>${t}</b>${cells(s).map((v,i)=>`<span${!goal&&i===3||goal&&i===1?' class="y"':''}>${v}</span>`).join('')}</div>`,
  /* v2.84: he has played for more than one club: a line for each of them, then all together */
  part=(t,s,reg)=>{const L=split&&s?.parts?.filter(q=>q.gp)||[];/* bought after the last round: his new club stands there at once, with no games yet */if(reg&&L.length&&s.team!=null&&!L.some(q=>q.team===s.team))L.push({team:s.team,at:1e9,gp:0,g:0,a:0,pm:0,pim:0,sa:0,ga:0,so:0});if(L.length<2)return row(t,s);return `<div class="ystp"><b>${t}</b></div>${[...L].sort((a,b)=>a.at-b.at).map(q=>row(`<span class="ystc">${teamIcon(S,q.team)}<i>${safe(teamName(S,q.team))}</i></span>`,q)).join('')}${row(y.all,s).replace('<div>','<div class="ysta">')}`;};
- return `<div class="ycard ystt" style="--c:${cols.length}"><div class="h"><small>${LK[lang].season}</small>${cols.map(t=>`<small>${t}</small>`).join('')}</div>${part(y.season,S.career(team,num),1)}${part(y.po,S.careerPo?.(team,num))}</div>`;}
+ return `<div class="ycard ystt" style="--c:${cols.length}${goal?';--w:5.8':''}"><div class="h"><small>${LK[lang].season}</small>${cols.map(t=>`<small>${t}</small>`).join('')}</div>${part(y.season,S.career(team,num),1)}${part(y.po,S.careerPo?.(team,num))}</div>`;}
 /* the left part of the card: the portrait on the colour of the club */
 function yPhoto(p,colors,foot,extra=''){return `<div class="yph" style="--a:${yMx(yPick(colors||['#3a5f8c','#7fb0dc']),75)}"><button class="ybk pcX" data-act="cardX" aria-label="${CARD[lang].close}">←</button><b class="yphn">#${shown(card.from==='club'?p.orig:shirt(p))}</b><span class="yface">${portrait({...p,num:shown(p.orig??shirt(p))},CARD[lang].photo+': '+p.name.en,colors)}</span>${extra}<footer>${foot}</footer></div>`;}
 function statPage(c,S,p,mine,rival,gone,colors,flag){const x=CARD[lang],y=STX[lang],team=card.team||0,goal=p.pos==='G',role=mine?roleOf(c,p.num):'',name=p.name.en;
@@ -11159,7 +11173,7 @@ function homDo(op,a,state){
   const S=Number.isInteger(a.slot)&&a.slot>=0&&a.slot<=4?a.slot:0;slot=S;clubs.length=0;clubs[S]=null;
   /* v2.80: the league as it was taken apart for the request before is used again as long as the door gives the very same lists (they only grow, or are new ones) */
   const lid=state?.net&&Array.isArray(a.netRaw)?state.net.id:'',hk=lid?homNets.get(lid):null,hj=Array.isArray(a.netJoins)?a.netJoins:null,same=!!hk&&hk.raw===a.netRaw&&hk.rn===a.netRaw.length&&hk.upto===(a.netUpto|0)&&hk.joins===hj&&hk.jn===(hj?hj.length:0)&&hk.jUpto===(a.netJUpto|0)&&hk.sims===a.netSims&&hk.sn===(a.netSims?.length|0);
-  netMem.clear();mkMem.clear();
+  netMem.clear();mkMem.clear();homSq=!!(state?.net&&Array.isArray(a.netSq));
   if(same){cloud={uid:state.net.uid};netMem.set(lid,hk.d);}
   else if(lid){cloud={uid:state.net.uid};netAdd(netData(state.net.id),a.netRaw,a.netUpto|0);
    /* the matches already played, kept by the server: [round, [match, match...]] */
