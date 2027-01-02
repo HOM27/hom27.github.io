@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "io.github.hom27.hockey",
+   "sha256_cert_fingerprints": [
+    "AC:BB:2E:5F:37:AB:C0:01:A6:91:21:B6:BD:27:23:B5:18:E7:DF:52:0B:A4:45:81:22:9B:50:BD:F9:B0:EC:4E"
+   ]
+  }
+ }
+]
