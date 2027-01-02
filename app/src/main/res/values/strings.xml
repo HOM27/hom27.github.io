@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HOM</string>
+    <string name="offline">No internet connection</string>
+    <string name="retry">Try again</string>
+    <string name="old_title">Update needed</string>
+    <string name="old_text">The component “Android System WebView” is too old on this phone, so the game may look wrong. Please update it or the system of the phone.</string>
+    <string name="go_on">Play anyway</string>
+</resources>

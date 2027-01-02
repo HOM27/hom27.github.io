@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HOM</string>
+    <string name="offline">Нет интернета</string>
+    <string name="retry">Ещё раз</string>
+    <string name="old_title">Нужно обновление</string>
+    <string name="old_text">На телефоне старый компонент «Android System WebView», игра может выглядеть криво. Обновите его или систему телефона.</string>
+    <string name="go_on">Всё равно играть</string>
+</resources>
