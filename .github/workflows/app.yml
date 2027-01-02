@@ -1,0 +1,28 @@
+name: HOM app
+on:
+  push:
+    branches: [app]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13
+      - run: mkdir -p app/src/main/assets/game && cp site/index.html site/version.txt app/src/main/assets/game/
+      - run: gradle assembleDebug --no-daemon && cp app/build/outputs/apk/debug/*.apk HOM-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HOM-test
+          path: HOM-test.apk
