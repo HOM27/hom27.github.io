@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HOM</string>
     <string name="offline">Brak internetu</string>
     <string name="retry">Spróbuj ponownie</string>
     <string name="old_title">Potrzebna aktualizacja</string>
     <string name="old_text">Składnik „Android System WebView” na tym telefonie jest zbyt stary, gra może wyglądać źle. Zaktualizuj go lub system telefonu.</string>
     <string name="go_on">Graj mimo to</string>
+    <string name="trouble">Gra nie mogła się uruchomić. Wyślij zdjęcie tego ekranu twórcy gry.</string>
 </resources>

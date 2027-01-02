@@ -7,16 +7,16 @@ android {
         applicationId 'io.github.hom27.hockey'
         minSdk 26
         targetSdk 36
-        versionCode 10
-        versionName '1.1.0'
+        versionCode 11
+        versionName '1.1.1'
     }
     signingConfigs {
         // Only for the test app, which has a name of its own. The key for Google Play is never kept here.
         test { storeFile file('test.keystore'); storePassword 'android'; keyAlias 'test'; keyPassword 'android' }
     }
     buildTypes {
-        debug { applicationIdSuffix '.test'; versionNameSuffix '-test'; signingConfig signingConfigs.test; debuggable false }
-        release { minifyEnabled false }
+        debug { applicationIdSuffix '.test'; versionNameSuffix '-test'; resValue 'string', 'app_label', 'HOM 2'; signingConfig signingConfigs.test; debuggable false }
+        release { minifyEnabled false; resValue 'string', 'app_label', 'HOM' }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

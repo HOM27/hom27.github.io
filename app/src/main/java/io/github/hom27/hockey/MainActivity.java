@@ -17,9 +17,11 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -30,6 +32,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.ByteArrayInputStream;
@@ -50,10 +53,27 @@ public class MainActivity extends Activity {
     private WebView web;
     private GameFiles files;
     private volatile boolean noPage;
+    private boolean shown;
+    private static int falls;
+    private final StringBuilder notes = new StringBuilder();
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Trouble.watch(getApplicationContext());
+        String before = Trouble.last(this);
+        if (before != null) {
+            trouble(before);
+            return;
+        }
+        try {
+            build();
+        } catch (Throwable e) {
+            trouble(Trouble.text(e));
+        }
+    }
+
+    private void build() {
         files = new GameFiles(getApplicationContext());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -76,6 +96,10 @@ public class MainActivity extends Activity {
         open();
         root.addView(splash, full());
         whole();
+        // the game did not appear in time: say why instead of an endless opening screen
+        root.postDelayed(() -> {
+            if (!shown && !isFinishing() && !(offline != null && offline.getVisibility() == View.VISIBLE)) trouble("The game did not open in 40 seconds\n" + notes);
+        }, 40000);
         PackageInfo view = WebView.getCurrentWebViewPackage();
         int version = view == null ? 0 : major(view.versionName);
         if (version > 0 && version < OLDEST_WEBVIEW)
@@ -100,10 +124,21 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         // the app has its own page for «no internet», the helper of the site is not needed here
-        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+        try {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+                }
+            });
+        } catch (RuntimeException | LinkageError e) {
+            note("no service worker control: " + e);
+        }
+        web.setWebChromeClient(new WebChromeClient() {
             @Override
-            public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) {
-                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) note(m.message() + " @" + m.lineNumber());
+                return true;
             }
         });
         web.setWebViewClient(new Client());
@@ -148,12 +183,14 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageCommitVisible(WebView v, String url) {
-            if (!noPage && !url.endsWith("/" + GATE)) splash.animate().alpha(0f).setDuration(250).withEndAction(() -> splash.setVisibility(View.GONE));
+            if (!noPage && !url.endsWith("/" + GATE)) shown = true;
+            if (shown) splash.animate().alpha(0f).setDuration(250).withEndAction(() -> splash.setVisibility(View.GONE));
         }
 
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
             if (r.isForMainFrame()) {
+                note("page: " + e.getErrorCode() + " " + e.getDescription());
                 noPage = true;
                 showOffline();
             }
@@ -161,13 +198,43 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            // the phone took the memory away: open the game again instead of closing the app
+            // the phone took the memory away: open the game again instead of closing the app, but not for ever
             root.removeView(v);
             v.destroy();
             web = null;
-            if (!isFinishing()) recreate();
+            falls++;
+            if (isFinishing()) return true;
+            if (falls > 2) trouble("The part of the phone that draws the game stopped " + falls + " times, crash: " + d.didCrash() + "\n" + notes);
+            else recreate();
             return true;
         }
+    }
+
+    private void note(String text) {
+        if (notes.length() < 1500) notes.append(text, 0, Math.min(300, text.length())).append('\n');
+    }
+
+    /** What went wrong, in words that can be sent as a photo. */
+    private void trouble(String why) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(28), dp(20), dp(28), dp(20));
+        box.setBackgroundColor(getColor(R.color.ground));
+        TextView t = new TextView(this);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(13);
+        t.setText(getString(R.string.trouble) + "\n\n" + Trouble.phone() + "\n" + why);
+        Button b = new Button(this);
+        b.setText(R.string.retry);
+        b.setOnClickListener(v -> {
+            falls = 0;
+            recreate();
+        });
+        box.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(t);
+        box.addView(scroll);
+        setContentView(box);
     }
 
     private void showOffline() {
@@ -246,7 +313,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
-        if (has) whole();
+        if (has && root != null) whole();
     }
 
     /** The game itself puts its steps into the history: each press goes one screen back, from the main menu the app closes. */
